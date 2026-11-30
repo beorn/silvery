@@ -42,8 +42,18 @@ export function contentKeySize(key: string): number {
  * Cache *set* copies; *get* does not (hit path).
  */
 export function isolateString(text: string): string {
-  if (text.length === 0) return text
-  return Buffer.from(text, "utf16le").toString("utf16le")
+  const chunks: string[] = []
+  const codeUnits: number[] = []
+  // Copy code units, preserving lone surrogates and BOMs in every runtime.
+  // Bounded chunks avoid the argument limit and never retain a parent slice.
+  for (let offset = 0; offset < text.length; offset += 8192) {
+    codeUnits.length = Math.min(8192, text.length - offset)
+    for (let i = 0; i < codeUnits.length; i++) {
+      codeUnits[i] = text.charCodeAt(offset + i)
+    }
+    chunks.push(String.fromCharCode(...codeUnits))
+  }
+  return chunks.join("")
 }
 
 export function setIsolated<V extends LruValue>(

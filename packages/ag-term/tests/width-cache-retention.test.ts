@@ -18,7 +18,7 @@
  * @testonly none
  */
 import { describe, test, expect, vi } from "vitest"
-import { createBoundedStringCache } from "../src/bounded-cache.ts"
+import { createBoundedStringCache, isolateString } from "../src/bounded-cache.ts"
 import { createMeasurer, DisplayWidthCache } from "../src/unicode.ts"
 
 /** Matches @cto e84ed6d7: 2 bytes per key char + 48, 2 MiB per cache. */
@@ -32,6 +32,25 @@ function forceGC(): void {
   const nodeGc = (globalThis as { gc?: () => void }).gc
   if (typeof nodeGc === "function") nodeGc()
 }
+
+test("isolated keys preserve UTF-16 without Node's Buffer", () => {
+  const keys = [
+    "",
+    "ordinary\0text",
+    "café 日本語 😀",
+    "\ud800high\udc00low",
+    "\ufeffleading and embedded\ufeffBOM",
+    ("x".repeat(8191) + "😀\ud800\ufeff\udc00").repeat(130),
+  ]
+  let isolated: string[]
+  vi.stubGlobal("Buffer", undefined)
+  try {
+    isolated = keys.map(isolateString)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+  expect(isolated).toEqual(keys)
+})
 
 describe("DisplayWidthCache: entry count is not a byte bound", () => {
   // Proves: a key over the cap is measured but never retained, so one long
