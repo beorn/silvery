@@ -15,10 +15,8 @@
  */
 
 import type { Theme } from "@silvery/ansi"
-// The `@silvery/ansi/schemes` re-export of ansi16DarkTheme is pre-populated with
-// Sterling flat tokens; `@silvery/ansi`'s is not. Bare-test render paths need
-// the flat tokens to resolve `$fg-accent` / `$bg-surface-subtle` etc.
-import { ansi16DarkTheme } from "@silvery/ansi/schemes"
+// The ANSI owner's default already includes Sterling flat tokens.
+import { ansi16DarkTheme } from "@silvery/ansi"
 
 // ============================================================================
 // Active Theme (fallback only — not set by ThemeProvider)
@@ -31,7 +29,7 @@ import { ansi16DarkTheme } from "@silvery/ansi/schemes"
  * has no pushContextTheme frame on the stack, e.g. a bare test that renders
  * without ThemeProvider.
  *
- * `@silvery/ansi/schemes`'s `ansi16DarkTheme` ships with Sterling flat tokens baked
+ * `@silvery/ansi`'s `ansi16DarkTheme` ships with Sterling flat tokens baked
  * in, so bare-test render paths resolve `$fg-accent` / `$bg-surface-subtle` /
  * etc. without needing an explicit ThemeProvider.
  */

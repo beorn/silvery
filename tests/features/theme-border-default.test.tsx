@@ -2,18 +2,13 @@
  * Regression: `$border-default` must resolve to a visible color on every
  * shipped Theme.
  *
- * Prior bug (2026-04-20): km-tui card borders rendered white on dark
- * backgrounds. Root cause: `@silvery/ag-react` re-exported
- * `ansi16DarkTheme` and `detectTheme` from `@silvery/ansi`, which build
- * legacy Theme objects WITHOUT Sterling flat tokens (`border-default`,
- * `fg-muted`, etc.). Looking up `theme["border-default"]` returned
- * `undefined`; `resolveThemeColor` then returned undefined; `parseColor`
- * returned `null`; the renderer painted the default terminal fg (white on
- * most dark terminals).
+ * Missing Sterling flat tokens once made card borders fall back to the
+ * terminal's foreground color (white on most dark terminals). The ANSI
+ * owner's default themes now include those tokens; the catalog re-exports
+ * the same objects.
  *
- * Fix: re-export from `@silvery/ansi/schemes` instead, where every Theme is run
- * through `inlineSterlingTokens`. This test locks the invariant for every
- * public theme surface that km-tui and other apps consume.
+ * This test covers public theme surfaces and the renderer's implicit
+ * fallback, which must match an explicitly supplied ANSI-16 dark theme.
  */
 
 import { describe, expect, test } from "vitest"
@@ -116,5 +111,13 @@ describe("theme: $border-default renders as a visible border (not terminal-defau
       fgLuma,
       `border fg RGB=(${fg.r},${fg.g},${fg.b}) luma=${fgLuma} should be below 0.5 on a dark theme`,
     ).toBeLessThan(0.5)
+
+    // Removing the explicit theme must preserve the same resolved border.
+    app.rerender(
+      <Box borderStyle="round" borderColor="$border-default" padding={0}>
+        <Text>x</Text>
+      </Box>,
+    )
+    expect(app.cell(0, 0)).toEqual(corner)
   })
 })
