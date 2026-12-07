@@ -5,6 +5,12 @@
       "name": "flexily",
       "repository": "beorn/flexily",
       "commit": "79d194f94927049ad0a269cb718f4e12b060e343"
+    },
+    {
+      "name": "@termless/core",
+      "repository": "beorn/termless",
+      "commit": "8e194ca891540e65d125a04e2417b9228b090bce",
+      "pack": true
     }
   ]
 }

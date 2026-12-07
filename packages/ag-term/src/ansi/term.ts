@@ -47,7 +47,7 @@ import {
   emulatorFromBackend,
   type Cell,
   type Cursor,
-} from "@termless/core"
+} from "@termless/core/terminal" // not the package root: its backend registry reaches every backend (#41726)
 import {
   micros,
   type Emulator,

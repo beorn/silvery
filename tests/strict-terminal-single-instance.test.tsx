@@ -86,7 +86,7 @@ describe("SILVERY_STRICT terminal backends — single ESM instance", () => {
   test("sync accessors return the ESM-graph @termless module instances", async () => {
     await preloadStrictTerminalBackends({ ghostty: true, initGhosttyWasm: false })
 
-    const core = await import("@termless/core")
+    const core = await import("@termless/core/terminal")
     const xterm = await import("@termless/xtermjs")
     const ghostty = await import("@termless/ghostty")
 

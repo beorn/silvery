@@ -41,7 +41,8 @@
 import type { TermEmulatorBackend } from "./ansi/types"
 
 interface BackendCache {
-  core: typeof import("@termless/core") | null
+  /** `@termless/core/terminal`, never the package root: the root reaches every backend through its registry (#41726). */
+  core: typeof import("@termless/core/terminal") | null
   /** The io vocabulary (`Emulator`, `Event`, `micros`) — unterm A2's consumer surface. */
   io: typeof import("@termless/core/io") | null
   xterm: typeof import("@termless/xtermjs") | null
@@ -99,7 +100,7 @@ export async function preloadStrictTerminalBackends(
 
   // core + xtermjs are always needed by both verifiers (the fresh-render
   // comparison terminal is xterm even in ghostty mode).
-  cache.core ??= await import("@termless/core")
+  cache.core ??= await import("@termless/core/terminal")
   cache.io ??= await import("@termless/core/io")
   cache.xterm ??= await import("@termless/xtermjs")
 
@@ -121,9 +122,9 @@ function missing(specifier: string, extra = ""): never {
   )
 }
 
-/** Sync accessor for `@termless/core`. Throws loud if not preloaded. */
-export function getTermlessCore(): typeof import("@termless/core") {
-  return backendCache().core ?? missing("@termless/core")
+/** Sync accessor for `@termless/core/terminal`. Throws loud if not preloaded. */
+export function getTermlessCore(): typeof import("@termless/core/terminal") {
+  return backendCache().core ?? missing("@termless/core/terminal")
 }
 
 /** Sync accessor for `@termless/core/io`. Throws loud if not preloaded. */
