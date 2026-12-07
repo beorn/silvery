@@ -9,7 +9,7 @@
     {
       "name": "@termless/core",
       "repository": "beorn/termless",
-      "commit": "8e194ca891540e65d125a04e2417b9228b090bce",
+      "commit": "0a6b70152ef66cac52bf9c730634586d14887e4e",
       "pack": true
     }
   ]
