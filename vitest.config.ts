@@ -32,7 +32,6 @@ export default defineConfig({
       "**/.ci-siblings/**",
       // Playwright-driven — run via `bun run test:showcase`, not vitest.
       "tests/web/**",
-      "tests/site-smoke.test.ts",
       // pty memleak harness needs a serial worker (km runs it in the
       // vendor-serial project); excluded from the parallel standalone run.
       "tests/perf/termless-memleak-harness.test.tsx",

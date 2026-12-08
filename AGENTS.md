@@ -101,9 +101,19 @@ Related trap: "xterm" the terminal _protocol_ and "xterm.js" the _library_ are d
 
 ## Mandatory: New Props Require Tests
 
-**Every new prop in `packages/ag/src/types.ts` (BoxProps, TextProps, etc.) MUST have at least one test in `tests/` that exercises it through the render pipeline at SILVERY_STRICT=2.**
+**A new prop in `packages/ag/src/types.ts` (BoxProps, TextProps, etc.) adds a case to its family's file at SILVERY_STRICT=2.** One file per family; never a new file per prop (@cto 4a430236, test cut #42491):
 
-Tests must use realistic-scale fixtures (50+ nodes), not 2-3 node toy components. Many pipeline bugs only compound at scale — false-positive cascades, stack overflows from recursive walks, cumulative paint errors. Synthetic micro-tests pass while real apps crash.
+| Family | File |
+|---|---|
+| layout | `tests/features/min-width-protocol.test.tsx` |
+| text | `tests/features/attr-props-overlay.test.tsx` |
+| border/outline | `tests/features/outline-incremental.test.tsx` |
+| scroll | `tests/features/scroll-offset-dirty.test.tsx` |
+| selection | `tests/features/selection-e2e.test.tsx` |
+| focus | `tests/features/tab-focus.test.tsx` |
+| anchoring (`cursorOffset`, `anchorRef`, `decorations`) | `tests/features/overlay-anchor-strict.test.tsx` |
+
+Cases use realistic-scale fixtures (50+ nodes, shared within the family file), not 2-3 node toy components. Many pipeline bugs only compound at scale — false-positive cascades, stack overflows from recursive walks, cumulative paint errors. Synthetic micro-tests pass while real apps crash.
 
 **Why:** `outlineStyle` was added speculatively without a test. When km finally used it, the entire feature broke (incremental cascade false positives, stack overflow, stale pixels). Hours of debugging. Speculative completeness is the norm in silvery — that's fine, but every speculatively-added prop must have a regression test from day one. See `tests/features/outline-incremental.test.tsx` for the canonical pattern.
 
@@ -262,10 +272,7 @@ files:
 
 Key tests:
 
-- `tests/features/selection-drag-vs-click.test.tsx`
-- `tests/features/selection-shrink-visual.test.tsx`
-- `tests/features/selection-fragments.test.tsx`
-- `tests/features/softwrap-selection-fragments.test.tsx`
+- `tests/features/selection-e2e.test.tsx` (the selection prop family file)
 - `tests/selection.test.ts`
 
 If a report says selection is scoped correctly but highlights/copies blank
@@ -535,7 +542,7 @@ const app = render(
 )
 ```
 
-Counter-example (the misdiagnosis trap): `tests/features/wrap-nested-flexgrow.test.tsx` has a `.skip`-ed test that documents the antipattern. The wrap bug filed as `@si/text/14447-wrap-measurement` was this artifact, not a flexily defect.
+Counter-example (the misdiagnosis trap): a test harness that wraps the subject in a collapsing parent reproduces this antipattern, not a layout bug. The wrap bug filed as `@si/text/14447-wrap-measurement` was this artifact, not a flexily defect.
 
 ### createTermless -- full ANSI, real terminal emulator
 
