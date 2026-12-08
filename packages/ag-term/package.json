@@ -308,7 +308,7 @@
     "@termless/ghostty": ">=0.9.1 <1.0.0",
     "@termless/xtermjs": ">=0.9.1 <1.0.0",
     "flexily": "0.8.5",
-    "loggily": "0.13.0",
+    "loggily": "0.14.0",
     "lru-cache": "11.5.4"
   },
   "peerDependencies": {
@@ -469,12 +469,12 @@
     "ansi-styles": "6.2.3",
     "boolbase": "2.0.0",
     "css-select": "7.0.0",
-    "css-what": "8.0.0",
+    "css-what": "8.1.0",
     "dom-serializer": "3.1.1",
     "domelementtype": "3.0.0",
     "domhandler": "6.0.1",
     "domutils": "4.0.2",
-    "entities": "8.1.0",
+    "entities": "8.0.0",
     "get-east-asian-width": "1.6.0",
     "is-fullwidth-code-point": "5.1.0",
     "nth-check": "3.0.1",
@@ -483,7 +483,7 @@
     "slice-ansi": "9.0.1",
     "string-width": "8.3.0",
     "strip-ansi": "7.2.0",
-    "ws": "8.22.0",
+    "ws": "8.21.1",
     "yoga-wasm-web": "0.3.3"
   }
 }

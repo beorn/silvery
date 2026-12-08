@@ -157,7 +157,7 @@
     "@silvery/signals": "0.30.0",
     "@silvery/syntax": "0.30.0",
     "@types/mdast": "4.0.4",
-    "loggily": "0.13.0",
+    "loggily": "0.14.0",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm-autolink-literal": "2.1.2",
     "mdast-util-gfm-strikethrough": "2.0.1",
@@ -243,7 +243,7 @@
     "format": "esm"
   },
   "inlinedDependencies": {
-    "react-reconciler": "0.33.0",
-    "scheduler": "0.27.0"
+    "react-reconciler": "0.34.0",
+    "scheduler": "0.28.0"
   }
 }
