@@ -14,6 +14,7 @@ import React from "react"
 import { describe, test, expect, vi } from "vitest"
 import { createRenderer } from "@silvery/test"
 import { SelectList } from "../src/ui/components/SelectList"
+import { Text } from "../src/components/Text"
 import type { SelectOption } from "../src/ui/components/SelectList"
 
 // ============================================================================
@@ -88,9 +89,7 @@ describe("SelectList default UX: full-row bg on cursor", () => {
     const r = createRenderer({ cols: 40, rows: 10 })
 
     // Get what $cursor resolves to via direct reference
-    const { Text } = require("../src/components/Text")
-    const React2 = require("react")
-    const appDirect = r(React2.createElement(Text, { color: "$cursor" }, "X"))
+    const appDirect = r(<Text color="$cursor">X</Text>)
     const expectedFg = appDirect.cell(0, 0).fg
 
     const app = r(<SelectList items={OPTIONS} />)
