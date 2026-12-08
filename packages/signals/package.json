@@ -26,7 +26,7 @@
     "build": "tsdown"
   },
   "dependencies": {
-    "alien-signals": "~3.2.1"
+    "alien-signals": "3.2.1"
   },
   "tsdown": {
     "clean": true,

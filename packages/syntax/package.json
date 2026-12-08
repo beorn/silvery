@@ -37,8 +37,8 @@
     "build": "tsdown"
   },
   "dependencies": {
-    "lru-cache": "11.5.3",
-    "shiki": "4.4.3"
+    "lru-cache": "11.5.4",
+    "shiki": "4.6.1"
   },
   "tsdown": {
     "clean": true,

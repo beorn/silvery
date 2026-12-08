@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "loggily": "^0.6.0",
-    "react": "^19.0.0",
+    "react": "19.3.1",
     "silvery": "0.26.0"
   },
   "tsdown": {
