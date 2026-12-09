@@ -1173,6 +1173,13 @@ export const hostConfig = {
     // No-op
   },
 
+  // react-reconciler 0.34 calls this on every commit whose lanes are all
+  // transition or retry lanes (a startTransition update, a Suspense boundary
+  // revealing). A terminal has no active view transition to wait for (#42331).
+  suspendOnActiveViewTransition() {
+    // No-op
+  },
+
   waitForCommitToBeReady() {
     return null
   },
