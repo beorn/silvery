@@ -50,15 +50,6 @@ import {
   strictLayoutOverflowCheck,
 } from "./pipeline/layout-phase"
 import { renderPhase, clearBgConflictWarnings } from "./pipeline/render-phase"
-import { renderDecorationPass } from "./pipeline/decoration-phase"
-import {
-  classifyPlan,
-  commitSectionedPlan,
-  isRenderPlanEnabled,
-  RecordingBuffer,
-  wrapPrevBufferForRecording,
-} from "./pipeline/render-plan"
-import { withPlanCapture } from "./pipeline/render-sink"
 import { createRenderPostState, type RenderPostState } from "./pipeline/render-post-state"
 export { createRenderPostState, type RenderPostState } from "./pipeline/render-post-state"
 import { applyBackdrop, hasBackdropMarkers, type ColorLevel } from "./pipeline/backdrop"
@@ -580,61 +571,13 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
     let buffer: TerminalBuffer
     {
       const t = performance.now()
-      // Phase 2 Step 7: SILVERY_RENDER_PLAN wires the plan/commit substrate
-      // at the production entry point. Closes the Check 1 gap from Phase 1
-      // derisking (the flag was previously read by tests only).
-      //
-      // When enabled, the render-phase walk is wrapped in `withPlanCapture`:
-      // every renderer emits into one frame-shared PlanSink and nothing paints
-      // the walk buffer, because no renderer reads its own output (#12642).
-      // renderPhase's buffer is then an untouched copy of the previous frame
-      // (or a blank one after a resize), which is exactly what the plan
-      // commits onto, so it is reused instead of cloned a second time. The
-      // commit applies the structural order transfer → cleanup → paint →
-      // overlay → post-state, which makes cleanup/paint interleaving bugs
-      // unrepresentable at the frame boundary.
-      if (isRenderPlanEnabled()) {
-        const layout = root.boxRect
-        if (!layout) {
-          throw new Error("doRender: SILVERY_RENDER_PLAN enabled but root has no boxRect")
-        }
-        const captured = withPlanCapture(layout.width, layout.height, () =>
-          renderPhase(root, prevBuffer, ctx, postState, { ...opts, deferDecoration: true }),
-        )
-        const { plan } = captured
-        if (captured.result === prevBuffer) {
-          // No-op frame: renderPhase skipped the walk and handed back the
-          // previous frame itself, so there is nothing to commit or decorate.
-          const opCount =
-            plan.transferOps.length +
-            plan.cleanupOps.length +
-            plan.paintOps.length +
-            plan.overlayOps.length +
-            plan.postStateOps.length
-          if (opCount !== 0) {
-            throw new Error(
-              `doRender: renderPhase returned the previous frame but the plan holds ${opCount} op(s); committing them would mutate the previous frame`,
-            )
-          }
-          buffer = prevBuffer
-        } else {
-          commitSectionedPlan(captured.result, plan)
-          // #12642: outlines draw onto the committed frame, outside the
-          // capture, so their snapshots read finished cells.
-          renderDecorationPass(captured.result, root, postState, ctx)
-          buffer = captured.result
-        }
-      } else {
-        buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
-      }
+      // renderPhase captures the walk into a sectioned render plan, commits it
+      // in structural order and draws outlines on the committed frame
+      // (#12642); a no-op frame hands back prevBuffer itself.
+      buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
       tContent = performance.now() - t
       log.debug?.(`content: ${tContent.toFixed(2)}ms`)
     }
-    // Substrate references retained for the parity-test suite + Phase 6/7.
-    void wrapPrevBufferForRecording
-    void RecordingBuffer
-    void classifyPlan
-
     // Backdrop-fade pass — runs after content + decoration, before output.
     //
     // Incremental invariant: fast-path cells carry the PREVIOUS frame's
