@@ -243,24 +243,24 @@ export function renderPhase(
       const frameSink: RenderSink = createFrameSink(buffer)
       if (hasPrevBuffer) clearPreviousOutlines(buffer, postState)
       renderNodeToBuffer(
-      root,
-      buffer,
-      frameSink,
-      {
-        scrollOffset: 0,
-        clipBounds: undefined,
-        hasPrevBuffer: !!hasPrevBuffer,
-        ancestorCleared: false,
-        bufferIsCloned: !!hasPrevBuffer,
-        ancestorLayoutChanged: false,
-        inheritedBg: { color: null, ancestorRect: null },
-        inheritedFg: null,
-        selectableMode: true,
-        fresh: !!opts?.fresh,
-      },
-      ctx,
-      passState,
-    )
+        root,
+        buffer,
+        frameSink,
+        {
+          scrollOffset: 0,
+          clipBounds: undefined,
+          hasPrevBuffer: !!hasPrevBuffer,
+          ancestorCleared: false,
+          bufferIsCloned: !!hasPrevBuffer,
+          ancestorLayoutChanged: false,
+          inheritedBg: { color: null, ancestorRect: null },
+          inheritedFg: null,
+          selectableMode: true,
+          fresh: !!opts?.fresh,
+        },
+        ctx,
+        passState,
+      )
     })
     // Structural order: transfer → cleanup → paint → overlay → post-state, so
     // a clear can never land after a paint (wrong-order sibling-stomp is
@@ -3225,6 +3225,4 @@ function clearNodeRegion(
     }
     sink.emitClearRect(rect.x, rect.y, rect.width, rect.height, clearBg)
   }
-
 }
-
