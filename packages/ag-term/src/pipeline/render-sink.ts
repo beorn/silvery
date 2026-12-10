@@ -135,7 +135,7 @@ export interface RenderSink {
   /**
    * Remove stale prev-frame pixels in `rect`, writing space chars with
    * the inherited bg `bg`. Destructive; lives in `cleanupOps`. Used by
-   * `clearNodeRegion`, `clearExcessArea`, `clearDescendantOverflowRegions`,
+   * `clearNodeRegion`, `excessClearRects`, `clearDescendantOverflowRegions`,
    * scroll viewport clears.
    */
   emitClearRect(

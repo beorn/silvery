@@ -14,7 +14,7 @@ import { hyperlinkUri } from "@silvery/ansi"
  *                                     → renderOwnContent
  *                                     → renderScrollContainerChildren / renderNormalChildren
  *   Helpers: clearDirtyFlags, hasChildPositionChanged, computeChildClipBounds
- *   Region clearing: clearNodeRegion, clearExcessArea
+ *   Region clearing: clearNodeRegion, the excess clear (excessClearRects)
  */
 
 import { createLogger } from "loggily"
@@ -312,7 +312,7 @@ export function renderPhase(
  * Called at the end of each renderPhase pass. This prevents:
  * 1. The O(N) staleness bug where prevLayout drifts from boxRect
  *    causing !rectEqual to always be true on subsequent frames.
- * 2. Stale old-bounds references in clearExcessArea on doRender iteration 2+.
+ * 2. Stale old-bounds references in the excess clear on doRender iteration 2+.
  * 3. Asymmetry between incremental and fresh renders — doFreshRender's layout
  *    phase syncs prevLayout before content, so without this, the real render
  *    has null/stale prevLayout while fresh has synced prevLayout, causing
@@ -942,7 +942,6 @@ function renderNodeToBuffer(
       instr.enabled,
       instr.stats,
       nodeState.inheritedBg,
-      hasPrevBuffer,
     )
 
     // Determine if this node's own content (border, bg, text) needs repainting.
@@ -1275,28 +1274,12 @@ function executeRegionClearing(
   instrumentEnabled: boolean,
   stats: RenderPhaseStats,
   threadedInheritedBg: NodeRenderState["inheritedBg"],
-  hasPrevBuffer: boolean,
 ): void {
-  // `sink` is the frame-shared RenderSink threaded from renderPhase.
-  // (km-silvery.paint-clear-invariant Phase 2 Step 4a; Smell #2 from the
-  // 2026-04-27 dual-pro review consolidates ad-hoc local sinks onto this
-  // single threaded one so PlanSink-authoritative is a signature change.)
-  //
-  // Smell #3 (Kimi K2.6 winner) — single coordinator pattern:
-  //   - clearNodeRegion handles "fill the node's NEW rect with inherited bg
-  //     because we have stale pixels and no own bg fill". One responsibility.
-  //   - clearExcessArea handles "node shrank, fill the OLD-minus-NEW area
-  //     with inherited bg". Different responsibility, different geometry.
-  //   - Both are bounded by the SAME stale-pixel precondition
-  //     (bufferIsCloned && hasPrevBuffer). Pre-decouple, clearNodeRegion
-  //     unconditionally tail-called clearExcessArea — meaning excess
-  //     clearing could fire on a fresh buffer (no stale pixels) when
-  //     contentRegionCleared=true && hasPrevBuffer=false && ancestorCleared=true.
-  //   - Post-decouple, executeRegionClearing is the SOLE coordinator: it
-  //     calls clearNodeRegion when its own gate is true, and INDEPENDENTLY
-  //     calls clearExcessArea when the shrink-cleanup gate is true. Step 4
-  //     of paint-clear-l5-final (delete clearExcessArea entirely, fold into
-  //     sectioned cleanupOps) becomes a single-call-site edit.
+  // The one clearing coordinator, two independent clears: the node-region
+  // clear fills the node's NEW rect with inherited bg (stale pixels, no own
+  // bg fill); the excess clear fills OLD-minus-NEW when the node shrank. Both
+  // emit into `sink`, the frame-shared RenderSink, so they land in the plan's
+  // cleanupOps and commit before every paint.
 
   if (contentRegionCleared) {
     if (instrumentEnabled) stats.clearOps++
@@ -3157,13 +3140,8 @@ function _clearDescendantOverflow(
  * Single responsibility: fill the node's `layout` rect with `clearBg`,
  * clipped to the parent's bounds and to the colored ancestor's bounds.
  *
- * Smell #3 (paint-clear-step2-followups) — pre-decouple, this function
- * tail-called `clearExcessArea` unconditionally. That meant excess
- * clearing could fire on a fresh buffer when contentRegionCleared=true
- * but bufferIsCloned/hasPrevBuffer were false. Post-decouple,
- * `executeRegionClearing` is the SOLE coordinator: it calls
- * `clearNodeRegion` AND `clearExcessArea` independently when their
- * respective gates are true.
+ * The excess clear (old-minus-new after a shrink) is not this function's
+ * job: `executeRegionClearing` runs it independently, under its own gate.
  *
  * Clipping: clips to parent's boxRect (prevents overflow) and to the
  * colored ancestor's bounds (prevents bg color bleeding into siblings).
@@ -3248,9 +3226,5 @@ function clearNodeRegion(
     sink.emitClearRect(rect.x, rect.y, rect.width, rect.height, clearBg)
   }
 
-  // Excess-area clearing is the responsibility of executeRegionClearing —
-  // see Smell #3 in paint-clear-step2-followups. clearNodeRegion no longer
-  // tail-calls clearExcessArea so that Step 4 (delete clearExcessArea
-  // entirely once the sectioned cleanupOps land) is a single edit site.
 }
 

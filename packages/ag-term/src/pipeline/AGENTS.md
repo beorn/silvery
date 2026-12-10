@@ -463,13 +463,13 @@ Without two-pass, an absolute child rendered before a dirty normal-flow sibling 
 
 When a node's content area changed but it has no `backgroundColor`, stale pixels from the clone remain visible. `clearNodeRegion` fills the node's rect with inherited bg (from `nodeState.inheritedBg`, threaded top-down — O(1) per node).
 
-When a node shrinks, the excess area (old bounds minus new bounds) is also cleared via `clearExcessArea()`. This excess clearing clips to the colored ancestor's bounds to prevent inherited bg from bleeding into sibling areas.
+When a node shrinks, the excess area (old bounds minus new bounds) is also cleared via `excessClearRects()`. This excess clearing clips to the colored ancestor's bounds to prevent inherited bg from bleeding into sibling areas.
 
 **Important:** Excess area clearing runs independently of `contentRegionCleared`. Even when `contentRegionCleared=false` (e.g., absolute children with `forceRepaint=true` where `hasPrevBuffer=false` + `ancestorCleared=false`), the cloned buffer still has stale pixels in the old-but-not-new area that must be cleared. This also applies to nodes WITH `backgroundColor` — `renderBox` fills only the new (smaller) region.
 
 ### Descendant Overflow Clearing
 
-When a child overflows its parent (e.g., text content extending beyond the parent's rect with `overflow:visible`), `clearExcessArea` on the child clips to the immediate parent's content area (inside border/padding). This leaves stale pixels in ancestor border/padding areas and beyond ancestor rects.
+When a child overflows its parent (e.g., text content extending beyond the parent's rect with `overflow:visible`), `excessClearRects` on the child clips to the immediate parent's content area (inside border/padding). This leaves stale pixels in ancestor border/padding areas and beyond ancestor rects.
 
 `hasDescendantOverflowChanged()` recursively checks if any descendant's `prevLayout` extended beyond THIS node's rect and had `layoutChangedThisFrame`. When detected, `contentAreaAffected=true` triggers the node to clear its own region (restoring borders) and `clearDescendantOverflowRegions()` clears overflow beyond the node's rect.
 
@@ -485,15 +485,15 @@ When a child overflows its parent (e.g., text content extending beyond the paren
 
 1. Layout phase: `propagateLayout` saves `node.prevLayout = node.boxRect`, recomputes rect, sets `node.layoutChangedThisFrame = !rectEqual(old, new)`
 2. Render phase: reads `node.layoutChangedThisFrame` for skip decisions, clears it after processing
-3. End of render phase: `syncPrevLayout` sets `prevLayout = boxRect` for all nodes, ensuring `clearExcessArea` and `hasChildPositionChanged` use correct coordinates on multi-pass doRender iterations
+3. End of render phase: `syncPrevLayout` sets `prevLayout = boxRect` for all nodes, ensuring `excessClearRects` and `hasChildPositionChanged` use correct coordinates on multi-pass doRender iterations
 
-`prevLayout` is still used by `clearExcessArea` (old bounds for excess clearing) and `hasChildPositionChanged` (sibling position shift detection), but NOT for the primary `layoutChanged` decision.
+`prevLayout` is still used by `excessClearRects` (old bounds for excess clearing) and `hasChildPositionChanged` (sibling position shift detection), but NOT for the primary `layoutChanged` decision.
 
-## clearExcessArea Guards
+## excessClearRects Guards
 
-`clearExcessArea` fills old-minus-new bounds when a node shrinks. Two guards prevent border corruption:
+`excessClearRects` computes the old-minus-new strips the excess clear fills when a node shrinks (render-phase.ts `executeRegionClearing` emits them). Two guards prevent border corruption:
 
-1. **Position-change guard**: When a node MOVED (prev.x ≠ layout.x or prev.y ≠ layout.y), clearExcessArea is skipped entirely. The right/bottom excess formulas mix new-x with old-y coordinates, creating phantom rectangles at wrong positions. The parent handles old-pixel cleanup instead.
+1. **Position-change guard**: When a node MOVED (prev.x ≠ layout.x or prev.y ≠ layout.y), excessClearRects returns no strips. The right/bottom excess formulas mix new-x with old-y coordinates, creating phantom rectangles at wrong positions. The parent handles old-pixel cleanup instead.
 
 2. **Parent border inset**: Excess clearing always clips to the immediate parent's content area (inside border/padding), even when the inherited bg comes from a colored ancestor. Without this, a child's bottom excess extends into the parent's border row and overwrites border characters with spaces.
 
@@ -513,7 +513,7 @@ When a child overflows its parent (e.g., text content extending beyond the paren
 
 7. **getCellBg coupling (mostly resolved).** Text bg inheritance uses `nodeState.inheritedBg` (threaded top-down, O(1) per node) instead of reading the buffer via `getCellBg()`. This decouples text rendering from buffer state, fixing mismatches where overflow text read stale bg from the cloned buffer. The `getCellBg` fallback is still used by external callers of `renderTextLine` that don't pass `inheritedBg` (e.g., scroll indicators in render-box.ts).
 
-8. **Descendant overflow must be detected recursively, against the CONTENT area.** When a child overflows its parent and shrinks, `clearExcessArea` clips to the immediate parent's content area. If the overflow extends into a grandparent's border/padding, the grandparent must detect and handle it — otherwise a child-level clear overwrites the grandparent's border (parent-first render order). `_hasDescendantOverflowChanged()` (layout-phase.ts) follows `subtreeDirty` paths and compares descendants against the node's **content area** (rect minus border + padding), NOT its full rect — a descendant that sits EXACTLY on the node's border column (`prevRight === full nodeRight`) still reached into a cell the node owns (its border glyph), so a strict-`>` full-rect check has an off-by-the-border blind spot. See LESSONS.md "Descendant Overflow into a Bordered Ancestor's Border Column (2026-06-28)" (`@si/render/20529`).
+8. **Descendant overflow must be detected recursively, against the CONTENT area.** When a child overflows its parent and shrinks, `excessClearRects` clips to the immediate parent's content area. If the overflow extends into a grandparent's border/padding, the grandparent must detect and handle it — otherwise a child-level clear overwrites the grandparent's border (parent-first render order). `_hasDescendantOverflowChanged()` (layout-phase.ts) follows `subtreeDirty` paths and compares descendants against the node's **content area** (rect minus border + padding), NOT its full rect — a descendant that sits EXACTLY on the node's border column (`prevRight === full nodeRight`) still reached into a cell the node owns (its border glyph), so a strict-`>` full-rect check has an off-by-the-border blind spot. See LESSONS.md "Descendant Overflow into a Bordered Ancestor's Border Column (2026-06-28)" (`@si/render/20529`).
 
 9. **The descendant-overflow CLEAR must be intersected with intermediate clips, and its left/right strips must clamp to `clipBounds`.** `_clearDescendantOverflow` erases a retreating descendant's overflow OUTSIDE the clearing node's rect — cells that belong to siblings/ancestors. That is only safe where the descendant actually PAINTED those cells. Two premise-breakers: (a) an OPAQUE descendant clipped by an INTERMEDIATE `overflow:hidden` ancestor never painted the overflow (`nodeEmitsOwnPixels` only gates transparent overflowers, not clipped-away paint), and (b) the left/right strips historically did not clamp to `clipBounds` at all (only above/below did). The clear must start from the clearing node's own child clip and narrow through the recursion at each clipping child, both with `childPaintClip` (the painter's rule: hidden content rects and scroll viewports), AND clamp all four strips to it. A scroll container's descendants keep unscrolled layout boxes, so without the viewport clip their "overflow" lands on rows they never painted (LESSONS.md 2026-09-30, ag-code 19383). The cells cleared were painted LAST frame, so each level's clip is `overflowClearClip`: this frame's `childPaintClip` united with the same rule on last frame's rect and hidden counts (`childPaintClip(…, "previous")`). This frame's clip alone kept the rows a shrinking scroll viewport vacated (26846). Two gaps remain, both measured: the recursion projects every descendant with the clearing node's scroll offset, not its scroll container's (26842, a `test.fails` row); and a transparent box's own paint beyond a parent that does not clip (its border, its overflow indicator, its children's rows when it shrinks without a changed descendant) is cleared by nobody, since `nodeEmitsOwnPixels` treats a bg-less box as painting nothing and `currentClearRect` clips the box's own clears to its parent. See LESSONS.md "Descendant-Overflow Clear Ignored Intermediate Clips → Stomped a Sibling Divider (2026-07-09)" (`@si/render/20989`) — the opaque-text sibling of the `@si/render/20598` transparent-box case.
 
