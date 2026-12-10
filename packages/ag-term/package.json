@@ -304,9 +304,9 @@
     "@silvery/scope": "0.31.1",
     "@silvery/signals": "0.31.1",
     "@silvery/syntax": "0.31.1",
-    "@termless/core": ">=0.12.0 <1.0.0",
-    "@termless/ghostty": ">=0.12.0 <1.0.0",
-    "@termless/xtermjs": ">=0.12.0 <1.0.0",
+    "@termless/core": ">=0.9.1 <1.0.0",
+    "@termless/ghostty": ">=0.9.1 <1.0.0",
+    "@termless/xtermjs": ">=0.9.1 <1.0.0",
     "flexily": "0.8.5",
     "loggily": "0.14.0",
     "lru-cache": "11.5.4"
