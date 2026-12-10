@@ -3,6 +3,10 @@
  *           retaining native User Timing state for the life of a Silvery host.
  * @level    l2 — fresh Bun children drive the real reconciler without a terminal.
  * @consumer @ag/dutiful-and-maddoc-grow-without-bound
+ *
+ * react-reconciler 0.34 (silvery 592c6d0ad) draws its component tracks with console.timeStamp, which keeps no entry, and
+ * uses performance.measure only for some events. A two-commit run can then record no measure at all, so the proof that
+ * the probe saw development React's timeline counts both: measures plus console.timeStamp calls.
  */
 import { describe, expect, test } from "vitest"
 import { fileURLToPath } from "node:url"
@@ -12,9 +16,16 @@ interface ProbeResult {
   readonly commits: number
   readonly measures: number
   readonly marks: number
+  readonly timeStamps: number
 }
 
 const probeSource = String.raw`
+  let timeStamps = 0
+  const timeStamp = console.timeStamp
+  console.timeStamp = (...args) => {
+    timeStamps++
+    return typeof timeStamp === "function" ? timeStamp.apply(console, args) : undefined
+  }
   const [{ default: React }, { Box, Text }, { createContainer, createFiberRoot, reconciler }, { ensureDefaultLayoutEngine }] = await Promise.all([
     import("react"),
     import("@silvery/ag-react"),
@@ -44,6 +55,7 @@ const probeSource = String.raw`
     commits,
     measures: performance.getEntriesByType("measure").length,
     marks: performance.getEntriesByType("mark").length,
+    timeStamps,
   }))
 `
 
@@ -54,7 +66,7 @@ describe("React performance timeline ownership", () => {
       runProbe("development", 40),
     ])
 
-    expect(twoCommits.measures).toBeGreaterThan(0)
+    expect(twoCommits.measures + twoCommits.timeStamps).toBeGreaterThan(0)
     expect(fortyCommits.measures).toBe(twoCommits.measures)
     expect(fortyCommits.marks).toBe(twoCommits.marks)
   })
@@ -64,6 +76,7 @@ describe("React performance timeline ownership", () => {
 
     expect(result.measures).toBe(0)
     expect(result.marks).toBe(0)
+    expect(result.timeStamps).toBe(0)
   })
 })
 
