@@ -20,7 +20,6 @@ import {
   type Style,
   type TerminalBuffer,
   type UnderlineStyle,
-  createMutableCell,
 } from "../buffer"
 import type {
   AgNode,
@@ -734,8 +733,6 @@ function applyBgSegmentsToLine(
   const rightClip = maxCol !== undefined ? Math.min(maxCol, sink.width) : sink.width
   const leftClip = minCol !== undefined ? Math.max(minCol, 0) : 0
 
-  // Reusable cell for readCellInto to avoid per-character allocation
-  const bgCell = createMutableCell()
   const gWidthFn = ctx ? ctx.measurer.graphemeWidth : graphemeWidth
   const clipParityTextColumns = isClipParityEnabled()
     ? collectClipParityTextColumns(lineText, x, leftClip, rightClip, gWidthFn)
@@ -766,10 +763,11 @@ function applyBgSegmentsToLine(
             lineTextPreview: clipParityLinePreview,
           })
         }
-        buffer.readCellInto(cellX, y, bgCell)
-        bgCell.bg = segment.bg
-        sink.emitSetCell(cellX, y, bgCell, selectable)
       }
+      // #12642: write-only. The cells already hold this line's glyphs; change
+      // only their bg and selectable flag instead of reading them back.
+      sink.emitFillBg(col, y, width, 1, segment.bg)
+      sink.emitSetSelectable(col, y, width, 1, selectable)
     },
   )
 }
@@ -794,7 +792,6 @@ function applySelectableSpansToLine(
   if (y < 0 || y >= sink.height) return
   const rightClip = maxCol !== undefined ? Math.min(maxCol, sink.width) : sink.width
   const leftClip = minCol !== undefined ? Math.max(minCol, 0) : 0
-  const cell = createMutableCell()
   const graphemeWidthFn = ctx ? ctx.measurer.graphemeWidth : graphemeWidth
 
   forEachTextSegmentCell(
@@ -807,16 +804,14 @@ function applySelectableSpansToLine(
     rightClip,
     graphemeWidthFn,
     (span, col, width) => {
-      for (let offset = 0; offset < width; offset++) {
-        const cellX = col + offset
-        buffer.readCellInto(cellX, y, cell)
-        sink.emitSetCell(
-          cellX,
-          y,
-          { ...cell, preserveHyperlink: true },
-          lineHasContent && resolveUserSelect(span.node) !== "none",
-        )
-      }
+      // #12642: write-only; the span's cells keep everything but the flag.
+      sink.emitSetSelectable(
+        col,
+        y,
+        width,
+        1,
+        lineHasContent && resolveUserSelect(span.node) !== "none",
+      )
     },
   )
 }

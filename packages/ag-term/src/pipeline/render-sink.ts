@@ -192,6 +192,13 @@ export interface RenderSink {
   emitFillBg(x: number, y: number, width: number, height: number, bg: Color): void
 
   /**
+   * Set or clear the selectable flag on existing cells in `rect` without
+   * repainting them (glyphs, colors, attrs and hyperlinks stay). Lives in
+   * `paintOps`, after the paint that wrote the cells (#12642).
+   */
+  emitSetSelectable(x: number, y: number, width: number, height: number, selectable: boolean): void
+
+  /**
    * Restyle existing cells in `rect` (fg / attrs only — bg via fillBg).
    * Used by the text style-only fast path. Lives in `paintOps`.
    */
@@ -360,6 +367,16 @@ export class BufferSink implements RenderSink {
     this.buffer.fillBg(x, y, width, height, bg)
   }
 
+  emitSetSelectable(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    selectable: boolean,
+  ): void {
+    this.buffer.setSelectableRegion(x, y, width, height, selectable)
+  }
+
   emitRestyleRegion(x: number, y: number, width: number, height: number, style: Style): void {
     this.buffer.restyleRegion(x, y, width, height, style)
   }
@@ -505,6 +522,17 @@ export class TeeSink implements RenderSink {
   emitFillBg(x: number, y: number, width: number, height: number, bg: Color): void {
     this.primary.emitFillBg(x, y, width, height, bg)
     this.secondary.emitFillBg(x, y, width, height, bg)
+  }
+
+  emitSetSelectable(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    selectable: boolean,
+  ): void {
+    this.primary.emitSetSelectable(x, y, width, height, selectable)
+    this.secondary.emitSetSelectable(x, y, width, height, selectable)
   }
 
   emitRestyleRegion(x: number, y: number, width: number, height: number, style: Style): void {
@@ -733,6 +761,16 @@ export class PlanSink implements RenderSink {
 
   emitFillBg(x: number, y: number, width: number, height: number, bg: Color): void {
     this.paintOps.push({ kind: "fillBg", x, y, width, height, bg })
+  }
+
+  emitSetSelectable(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    selectable: boolean,
+  ): void {
+    this.paintOps.push({ kind: "setSelectable", x, y, width, height, selectable })
   }
 
   emitRestyleRegion(x: number, y: number, width: number, height: number, style: Style): void {

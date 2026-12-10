@@ -519,6 +519,14 @@ export type PaintOp =
   | { kind: "setCell"; x: number; y: number; cell: SelectableCellPatch }
   | { kind: "fillBg"; x: number; y: number; width: number; height: number; bg: Color }
   | {
+      kind: "setSelectable"
+      x: number
+      y: number
+      width: number
+      height: number
+      selectable: boolean
+    }
+  | {
       kind: "paintFill"
       x: number
       y: number
@@ -842,6 +850,9 @@ function applyPaint(buffer: TerminalBuffer, op: PaintOp): void {
       return
     case "fillBg":
       buffer.fillBg(op.x, op.y, op.width, op.height, op.bg)
+      return
+    case "setSelectable":
+      buffer.setSelectableRegion(op.x, op.y, op.width, op.height, op.selectable)
       return
     case "paintFill":
       buffer.fill(op.x, op.y, op.width, op.height, op.cell)
