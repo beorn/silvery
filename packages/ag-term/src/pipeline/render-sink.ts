@@ -7,43 +7,23 @@
  *
  * Two adapters land in this file:
  *
- *   - `BufferSink`: forwards every emit to the corresponding
- *     `TerminalBuffer` mutator (e.g. `emitClear → buffer.fill(...,{char,
- *     bg})`). Behaviour-equivalent to direct buffer mutation; used by the
- *     legacy path during the Phase 2 transition.
- *   - `PlanSink`: builds a `SectionedRenderPlan` directly. Routes ops
- *     into `transferOps / cleanupOps / paintOps / overlayOps /
- *     postStateOps` based on the method called. No heuristics.
+ *   - `PlanSink`: builds a `SectionedRenderPlan`. Routes ops into
+ *     `transferOps / cleanupOps / paintOps / overlayOps / postStateOps`
+ *     by the method called. No heuristics. This is the production path:
+ *     `renderPhase` runs the walk inside `withPlanCapture`, and every
+ *     renderer's `createFrameSink` returns the frame-shared PlanSink, so
+ *     the walk paints nothing and the plan is the frame's only output.
+ *   - `BufferSink`: forwards every emit to the matching `TerminalBuffer`
+ *     mutator (e.g. `emitClear → buffer.fill(...,{char, bg})`). Only a
+ *     renderer called outside a capture (a test driving one renderer
+ *     directly) gets it.
  *
- * Migration: renderers currently call `buffer.fill(...)` /
- * `buffer.setCell(...)` directly. Phase 2 Step 3 replaces those calls
- * with sink calls. The `BufferSink` is functionally identical to direct
- * buffer mutation, so a single-call migration of one renderer (e.g.
- * `renderBox`) can land WITHOUT changing default behaviour. Once every
- * call site routes through a sink, the SILVERY_RENDER_PLAN flag swaps
- * the sink (BufferSink → PlanSink) at one entry point in `ag.ts` and
- * the production wire-through closes the Check 1 derisking gap from
- * Phase 1.
+ * No renderer reads the buffer it writes (#12642 removed the last
+ * read-after-write sites), so a plan needs no backing buffer.
  *
- * NOT yet covered (REMAINING for follow-up sessions):
- *   - Renderer migration: every `buffer.fill` / `buffer.setCell` site in
- *     render-box.ts / render-text.ts / render-phase.ts /
- *     decoration-phase.ts must route through the sink. Estimated 50-100
- *     call sites. Each call site requires intent review (clear vs
- *     paint vs transfer).
- *   - Intra-frame buffer reads (`getCellBg`, dirty rows) are unaffected
- *     by the sink — the renderer still reads from the working buffer.
- *     The PlanSink papers over this by also writing to a backing buffer
- *     for reads. Phase 2 Step 6 audits and eliminates these reads.
- *
- * COMPLETED IN STEP 5 (paint-clear-l5-step5-outline-snapshots):
- *   - Outline snapshots no longer live on `TerminalBuffer`. They moved to
- *     `RenderPostState` (see render-post-state.ts), owned by `createAg`
- *     and threaded through `renderPhase(root, prev, ctx, postState)`.
- *     The `setOutlineSnapshots` sink method survives so the plan-shape
- *     can capture outline-snapshot intent for parity tests, but the
- *     BufferSink implementation is now a no-op — the buffer no longer
- *     carries cross-frame state.
+ * Outline snapshots live on `RenderPostState` (render-post-state.ts),
+ * owned by `createAg`. The `setOutlineSnapshots` sink method only records
+ * outline intent in the plan; `BufferSink`'s is a no-op.
  */
 
 import type { CellAttrs, CellPatch, Color, Style } from "../buffer"
@@ -86,11 +66,8 @@ function cloneStyle(style: Style): Style {
  *   - emitOverlay*   → overlayOps
  *   - setPostState*  → postStateOps
  *
- * Phase 2 Step 6.1: the sink also carries the frame's `width` / `height`
- * so renderers don't need to read those off `buffer.width` /
- * `buffer.height`. This eliminates ~30 universal read sites and is the
- * prerequisite for `BackedPlanSink` (a sink that stands alone — no
- * BufferSink fallback for reads).
+ * The sink also carries the frame's `width` / `height` so renderers
+ * don't read those off `buffer.width` / `buffer.height`.
  */
 export interface RenderSink {
   /** Frame width in cells. Replaces `buffer.width` reads in renderers. */
@@ -250,27 +227,20 @@ export interface RenderSink {
    * pass so the next frame can restore the under-cells before drawing the
    * new outlines. Lives in `postStateOps` for plan-shape capture.
    *
-   * Step 5 of paint-clear-invariant L5 retired the buffer-side storage:
-   * the authoritative snapshot list now lives on `RenderPostState` (see
+   * The authoritative snapshot list lives on `RenderPostState` (see
    * render-post-state.ts), owned by `createAg` and mutated directly by
-   * `renderDecorationPass` / `clearPreviousOutlines`. This sink method is
-   * retained for plan capture only — `BufferSink.setOutlineSnapshots` is
-   * a no-op, `PlanSink.setOutlineSnapshots` records the op for parity
-   * tests, and the parity replay path treats the op as informational
-   * (the parity buffer is throwaway, so no carrier mutation is needed).
+   * `renderDecorationPass` / `clearPreviousOutlines`. This sink method
+   * only records the op in the plan: `BufferSink.setOutlineSnapshots` is
+   * a no-op, and committing the plan treats the op as informational.
    */
   setOutlineSnapshots(snapshots: ReadonlyArray<{ x: number; y: number; cell: CellPatch }>): void
 }
 
 /**
  * `RenderSink` implementation that mutates a `TerminalBuffer` directly.
- * Behavior-equivalent to the legacy direct-mutation path. Used during
- * the Phase 2 transition: renderers route through the sink, but with
- * `BufferSink` the actual buffer mutation is unchanged.
- *
- * Once every renderer call site routes through a sink, swapping
- * `BufferSink` for `PlanSink` at one entry point flips the renderer
- * onto the plan/commit substrate.
+ * `createFrameSink` returns it only outside a `withPlanCapture` scope,
+ * i.e. when a renderer is driven on its own (tests). A frame render never
+ * uses it: `renderPhase` captures, so every emit lands in the plan.
  */
 export class BufferSink implements RenderSink {
   constructor(private readonly buffer: TerminalBuffer) {}
@@ -417,9 +387,8 @@ export class BufferSink implements RenderSink {
     // carrier owned by `createAg` and are written directly by
     // `renderDecorationPass` / `clearPreviousOutlines` (see
     // decoration-phase.ts). The sink op is preserved in the API so the
-    // PlanSink path can still capture outline-snapshot intent for parity
-    // tests, but the BufferSink side is now a no-op — the buffer no longer
-    // carries this state.
+    // PlanSink can record outline-snapshot intent in the plan; here it is a
+    // no-op — the buffer no longer carries this state.
   }
 }
 
@@ -428,9 +397,8 @@ export class BufferSink implements RenderSink {
 // ---------------------------------------------------------------------------
 
 /**
- * The PlanSink that the current frame's BufferSink instances should also
- * record to (when SILVERY_RENDER_PLAN is enabled). Set by `withPlanCapture`
- * around a render-phase call; null at all other times.
+ * The frame-shared PlanSink every renderer emits into. Set by
+ * `withPlanCapture` around the render walk; null at all other times.
  *
  * Module-level state because every renderer in render-phase / render-box /
  * render-text / decoration-phase constructs its own local sink. The
@@ -442,12 +410,8 @@ let _frameCapturePlanSink: PlanSink | null = null
  * Run `fn` with frame-level plan capture enabled. Returns the plan
  * captured during `fn` along with whatever `fn` returned.
  *
- * Production wire path for SILVERY_RENDER_PLAN: ag.ts wraps the
- * `renderPhase()` call in `withPlanCapture(...)` and gets back both the
- * rendered buffer (already mutated by BufferSink-on-real-buffer) and the
- * matching `SectionedRenderPlan`. The plan can then be replayed onto a
- * fresh clone for parity verification, or used directly when buffer-read
- * elimination (Step 6) lets PlanSink stand alone.
+ * `renderPhase` wraps its render walk in `withPlanCapture(...)`, then
+ * commits the returned plan onto the frame buffer and decorates it.
  */
 export function withPlanCapture<T>(
   width: number,
@@ -480,21 +444,14 @@ export function createFrameSink(buffer: TerminalBuffer): RenderSink {
 
 /**
  * `RenderSink` implementation that builds a `SectionedRenderPlan` directly
- * — no heuristics, no backing buffer for reads (yet — see file header
- * REMAINING). Each emit method routes the op into the corresponding
- * section.
+ * — no heuristics, no backing buffer. Each emit method routes the op into
+ * the corresponding section.
  *
- * This is the L4 substrate: ops land in their section by API call, not
- * by classification of post-hoc mutations. Wrong-order paint becomes
- * unrepresentable because a clear API call cannot land in `paintOps` —
- * it goes through `emitClearRect` which writes to `cleanupOps`.
- *
- * Limitation: the sink has no buffer to back reads. Renderers that
- * currently read from the buffer mid-frame (`getCellBg`, dirty row
- * checks, outline snapshot reads) will not work with `PlanSink`
- * directly. Phase 2 Step 4 audits and eliminates those reads. Until
- * then, `PlanSink` is for synthetic plans + tests; production routing
- * waits on Step 4.
+ * Ops land in their section by API call, not by classification of
+ * post-hoc mutations. Wrong-order paint is unrepresentable because a
+ * clear API call cannot land in `paintOps` — it goes through
+ * `emitClearRect` which writes to `cleanupOps`. It needs no buffer for
+ * reads because no renderer reads what it wrote (#12642).
  */
 export class PlanSink implements RenderSink {
   readonly transferOps: TransferOp[] = []

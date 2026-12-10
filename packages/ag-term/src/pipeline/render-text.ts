@@ -2700,8 +2700,8 @@ function restyleTextSegments(
   const leftClip = minCol !== undefined ? Math.max(minCol, 0) : 0
 
   // Route through the sink (not buffer) so the op is captured into the render
-  // plan under SILVERY_RENDER_PLAN — a direct buffer write is dropped when
-  // commitSectionedPlan replays the plan onto a fresh frame buffer.
+  // plan — a direct buffer write is dropped when commitSectionedPlan commits
+  // the plan onto the frame buffer.
   const restyle = (col: number, row: number, w: number, s: Style): void => {
     const left = Math.max(col, leftClip)
     const right = Math.min(col + w, maxCol)

@@ -170,7 +170,7 @@ export type OverlayOp = {
  *
  * Selectability is deliberately not post-state. It is encoded into every
  * clear/paint/transfer op that writes cells so sectioned replay stamps the
- * same SELECTABLE_FLAG bits as the direct BufferSink path.
+ * same SELECTABLE_FLAG bits a direct cell write would.
  */
 export type PostStateOp =
   | {

@@ -59,9 +59,7 @@ export function renderBox(
 ): void {
   // Phase 2 Step 4b: paint emissions route through a RenderSink so the
   // intent of each op is declared at the call site (paintFill vs fillBg).
-  // BufferSink is behavior-equivalent to direct buffer mutation; once
-  // every renderer routes through a sink, swapping in PlanSink at one
-  // entry point will flip onto the plan/commit substrate.
+  // Inside renderPhase this is the frame-shared PlanSink.
   const sink: RenderSink = createFrameSink(buffer)
 
   const { scrollOffset, clipBounds } = nodeState

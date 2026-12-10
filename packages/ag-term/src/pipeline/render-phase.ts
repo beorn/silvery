@@ -134,8 +134,7 @@ function textHyperlinkSignature(node: AgNode): string {
  * @param ctx Pipeline context (instrumentation, measurer)
  * @param postState Cross-frame post-state carrier (outline snapshots, etc.).
  *   Owned by `createAg`; passed in here rather than read from the buffer so
- *   the decoration phase can run against either a BufferSink-mutated buffer
- *   or a PlanSink-committed buffer (Phase 2 Step 5 of paint-clear-invariant L5).
+ *   the decoration phase can run on the committed frame buffer.
  *   When omitted (legacy callers), a fresh empty post-state is used per call —
  *   correct for fresh renders, but means outline cleanup is lost across frames
  *   if the caller doesn't hold the post-state externally.
@@ -210,11 +209,10 @@ export function renderPhase(
 
     // Single frame-shared RenderSink. Smell #2 from the 2026-04-27 dual-pro
     // review (Kimi K2.6 winner): every helper used to call createFrameSink(buffer)
-    // ad hoc, fabricating up to 7 sinks per frame. With BufferSink that was
-    // behaviorally idempotent because all sinks point-mutate the same buffer.
-    // With PlanSink (Step 3, paint-clear-l5-final), independent sinks would
-    // build 7 fragmented plans. Threading ONE sink through the tree walk makes
-    // PlanSink-authoritative a signature change rather than a multi-site refactor.
+    // ad hoc, fabricating up to 7 sinks per frame; with PlanSink, independent
+    // sinks would build 7 fragmented plans. ONE sink is threaded through the
+    // tree walk, and createFrameSink returns the same capture sink anywhere a
+    // helper still builds its own.
     // Default selection state is semantic, not a blanket paint mode: root
     // userSelect defaults to "text", but only text-rendering operations stamp
     // SELECTABLE_FLAG. Box backgrounds, padding, and cleanup writes stay
@@ -965,7 +963,7 @@ function renderNodeToBuffer(
 
     if (needsOwnRepaint) {
       // STRICT bordered-rect-clip: track which AgNode is currently
-      // emitting cells so the BufferSink hook can resolve "the nearest
+      // emitting cells so the sinks' emitSetCell hook can resolve "the nearest
       // bordered ancestor" when SILVERY_STRICT=bordered-rect-clip is set.
       // Stack discipline mirrors withPlanCapture in render-sink.ts.
       pushRenderingNode(node)
