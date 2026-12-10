@@ -145,7 +145,15 @@ export function renderPhase(
   prevBuffer?: TerminalBuffer | null,
   ctx?: PipelineContext,
   postState: RenderPostState = createRenderPostState(),
-  opts?: { fresh?: boolean },
+  opts?: {
+    fresh?: boolean
+    /**
+     * #12642: the caller runs `renderDecorationPass` itself, on the buffer it
+     * commits the render plan to, so outline snapshots read finished cells
+     * instead of the walk buffer.
+     */
+    deferDecoration?: boolean
+  },
 ): TerminalBuffer {
   const layout = root.boxRect
   if (!layout) {
@@ -264,7 +272,7 @@ export function renderPhase(
     // snapshots on the `postState` carrier for the next frame's
     // `clearPreviousOutlines` (Phase 2 Step 5 — snapshots no longer live on
     // the buffer).
-    renderDecorationPass(buffer, root, postState, ctx)
+    if (!opts?.deferDecoration) renderDecorationPass(buffer, root, postState, ctx)
 
     if (instr.enabled) {
       Object.assign(instr.stats, passState.detectorCounts)

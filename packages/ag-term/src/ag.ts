@@ -50,6 +50,7 @@ import {
   strictLayoutOverflowCheck,
 } from "./pipeline/layout-phase"
 import { renderPhase, clearBgConflictWarnings } from "./pipeline/render-phase"
+import { renderDecorationPass } from "./pipeline/decoration-phase"
 import {
   classifyPlan,
   commitSectionedPlan,
@@ -602,7 +603,7 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
           throw new Error("doRender: SILVERY_RENDER_PLAN enabled but root has no boxRect")
         }
         const captured = withPlanCapture(layout.width, layout.height, () =>
-          renderPhase(root, prevBuffer, ctx, postState, opts),
+          renderPhase(root, prevBuffer, ctx, postState, { ...opts, deferDecoration: true }),
         )
         void captured.result
         const replay =
@@ -610,6 +611,9 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
             ? prevBuffer.clone()
             : new TerminalBuffer(layout.width, layout.height)
         commitSectionedPlan(replay, captured.plan)
+        // #12642: outlines draw onto the committed frame, outside the capture,
+        // so their snapshots read finished cells rather than the walk buffer.
+        renderDecorationPass(replay, root, postState, ctx)
         buffer = replay
       } else {
         buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
