@@ -7,6 +7,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-10
+
+### Fixed
+
+- `silvery` 0.31.0 imports `@termless/core/terminal`, a subpath that only `@termless/core` 0.12.0 and later export, but still declared `@termless/core` as `>=0.9.1 <1.0.0`. A project whose lockfile held `@termless/core` 0.11.x could not load silvery's terminal entry ("Cannot find package '@termless/core'"). Every `@termless/*` range is now `>=0.12.0 <1.0.0`.
+
 ## [0.31.0] - 2026-12-10
 
 ### Changed
