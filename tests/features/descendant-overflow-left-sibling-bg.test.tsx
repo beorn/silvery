@@ -1173,14 +1173,18 @@ describe("regression: a descendant-overflow clear reaches last frame's viewport 
  * @consumer any vertical scroller whose rows are wider than it (26842); public scroll users.
  * @testonly none
  */
-describe("known gap: a descendant-overflow clear uses the clearing node's offset (26842)", () => {
+describe("a shortening wide row in a scrolled scroller clears where it painted (26842)", () => {
   // A 20-column vertical scroller at offset 3 holds rows 40 columns wide; a
   // scroll container clips vertically only, so each row paints past its right
   // edge. Row 5's text shortens from 40 to 22 columns. It paints at row
   // 1 + 5 - 3 = 3; the clear projects it with the offset its ancestors paint
   // at (0), clears row 6 and keeps the stale columns 22..39 on row 3.
   //
-  // Pinned as a failure until 26842 lands. Projecting each child with the
+  // Pinned as a failure until #12642's steps 6-8 (one render path; the
+  // excess clear's hasPrevBuffer guard removed) made this row pass; which of
+  // the two cured it was not isolated. 26842 itself (the descendant-overflow
+  // clear's offset) is not shown fixed: the probe below was not re-run.
+  // Earlier note: projecting each child with the
   // offset the painter gives it (paintChildStates, sticky children included)
   // passes this row and all 46 wide-row transitions of @dev/review2's probe,
   // and 54 more of the 37,500 random transitions, but newly fails 10 there,
@@ -1220,7 +1224,7 @@ describe("known gap: a descendant-overflow clear uses the clearing node's offset
     )
   }
 
-  test.fails("a shortening wide row in a scrolled vertical scroller clears where it painted", () => {
+  test("a shortening wide row in a scrolled vertical scroller clears where it painted", () => {
     const render = createRenderer({ cols: COLS, rows: 24 })
     const app = render(<WideRows len5={40} scrollOffset={3} />)
     try {
@@ -1355,5 +1359,118 @@ describe("regression: a theme-only wrapper names the same inherited background f
     } finally {
       app.unmount()
     }
+  })
+})
+
+// Folded from absolute-shrink-bg-preserve.test.tsx (deleted unfolded by #42491; restored for #12642, whose step 7
+// deletes the hasPrevBuffer guard on clearExcessArea that this repro proves). Bug: km-silvery.ai-chat-incremental-
+// mismatch — an absolute child that shrinks in place must not clear its vacated cells over a normal-flow sibling's
+// fresh paint.
+describe("absolute-positioned child shrink does not stomp sibling bg", () => {
+  test("scrollbar shrink preserves normal-flow row bg at vacated cell", () => {
+    // 5×5 fixture mirroring the AI-chat layout signature:
+    //   - outer Box (parent of normal-flow + absolute scrollbar)
+    //   - 5 normal-flow rows
+    //   - last row has explicit backgroundColor (= the user-input row that
+    //     just got submitted in the AI-chat repro)
+    //   - absolute "scrollbar" child at col 4, height varies
+    function Harness({
+      thumbHeight,
+      lastRowHasBg,
+    }: {
+      thumbHeight: number
+      lastRowHasBg: boolean
+    }) {
+      return (
+        <Box position="relative" width={5} height={5} flexDirection="column">
+          <Text>row0.</Text>
+          <Text>row1.</Text>
+          <Text>row2.</Text>
+          <Text>row3.</Text>
+          {lastRowHasBg ? (
+            <Box width={5} backgroundColor="red">
+              <Text>row4!</Text>
+            </Box>
+          ) : (
+            <Text>row4.</Text>
+          )}
+          {/* Absolute "scrollbar" — covers col 4 from top, height variable */}
+          <Box
+            position="absolute"
+            top={0}
+            right={0}
+            width={1}
+            height={thumbHeight}
+            flexDirection="column"
+            backgroundColor="cyan"
+          />
+        </Box>
+      )
+    }
+
+    // Frame N: scrollbar covers all 5 rows, last row has no bg
+    const render = createRenderer({ cols: 5, rows: 5 })
+    const app = render(<Harness thumbHeight={5} lastRowHasBg={false} />)
+    // Sanity: scrollbar is at (4, 0..4)
+    expect(app.cell(4, 0).bg).toMatchObject({ r: 0, g: 128, b: 128 })
+    expect(app.cell(4, 4).bg).toMatchObject({ r: 0, g: 128, b: 128 })
+
+    // Frame N+1: scrollbar shrinks to height 2 AND last row gains red bg.
+    // SILVERY_STRICT auto-checks incremental == fresh — without the fix,
+    // this rerender throws IncrementalRenderMismatchError at (4, 4).
+    app.rerender(<Harness thumbHeight={2} lastRowHasBg={true} />)
+
+    // Sanity: cell (4, 4) — col 4 of last row — should have bg=red, NOT
+    // the absolute child's inherited bg (null) and NOT cyan (the absolute
+    // child no longer covers row 4).
+    expect(app.cell(4, 4).bg).toMatchObject({ r: 128, g: 0, b: 0 })
+    // The absolute child still covers (4, 0) and (4, 1) with cyan
+    expect(app.cell(4, 0).bg).toMatchObject({ r: 0, g: 128, b: 128 })
+    expect(app.cell(4, 1).bg).toMatchObject({ r: 0, g: 128, b: 128 })
+    // The absolute child no longer covers (4, 2) — should be inherited
+    // (the bg of whatever normal-flow content is at row 2, here null)
+    expect(app.cell(4, 2).bg).toBeNull()
+  })
+
+  test("absolute child shrink + first-pass sibling repaint at vacated row", () => {
+    // Variant: a normal-flow sibling at the vacated row already had a bg in
+    // the previous frame and changes its content (forces re-render). This
+    // exercises the case where the parent's absoluteChildMutated cascade
+    // re-renders normal-flow siblings, and the absolute child's stale
+    // excess-clear would corrupt the fresh sibling paint.
+    function Harness({ thumbHeight, label }: { thumbHeight: number; label: string }) {
+      return (
+        <Box position="relative" width={10} height={3} flexDirection="column">
+          <Text>aaaaaaaaaa</Text>
+          <Text>bbbbbbbbbb</Text>
+          <Box width={10} backgroundColor="green">
+            <Text>{label}</Text>
+          </Box>
+          <Box
+            position="absolute"
+            top={0}
+            right={0}
+            width={1}
+            height={thumbHeight}
+            backgroundColor="magenta"
+          />
+        </Box>
+      )
+    }
+
+    const render = createRenderer({ cols: 10, rows: 3 })
+    const app = render(<Harness thumbHeight={3} label="hello" />)
+    // Initial: scrollbar covers col 9 of all 3 rows
+    expect(app.cell(9, 0).bg).toMatchObject({ r: 128, g: 0, b: 128 })
+    expect(app.cell(9, 2).bg).toMatchObject({ r: 128, g: 0, b: 128 })
+
+    // Shrink scrollbar to height 1, change green-bg row's label
+    app.rerender(<Harness thumbHeight={1} label="world" />)
+
+    // (9, 0) still magenta (covered by scrollbar)
+    expect(app.cell(9, 0).bg).toMatchObject({ r: 128, g: 0, b: 128 })
+    // (9, 2) — vacated by scrollbar — should be GREEN (the row's bg),
+    // NOT magenta (stale) and NOT null (excess-clear corruption).
+    expect(app.cell(9, 2).bg).toMatchObject({ r: 0, g: 128, b: 0 })
   })
 })

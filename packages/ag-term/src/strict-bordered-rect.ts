@@ -17,8 +17,8 @@
  *   1. Push the current rendering AgNode onto a module-level stack right
  *      before `renderOwnContent` dispatches to renderBox/renderText. Pop
  *      after.
- *   2. The `BufferSink.emitSetCell` hook (the single canonical
- *      single-cell paint site) reads the top of stack. Walk node.parent
+ *   2. The `emitSetCell` hook of both sinks (`PlanSink`, used by every
+ *      frame render, and `BufferSink`) reads the top of stack. Walk node.parent
  *      until a node with `borderStyle != null` is found. That's the
  *      bordered ancestor.
  *   3. Skip the assertion when the bordered ancestor has `overflow="hidden"`

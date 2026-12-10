@@ -14,7 +14,7 @@ import { hyperlinkUri } from "@silvery/ansi"
  *                                     → renderOwnContent
  *                                     → renderScrollContainerChildren / renderNormalChildren
  *   Helpers: clearDirtyFlags, hasChildPositionChanged, computeChildClipBounds
- *   Region clearing: clearNodeRegion, clearExcessArea
+ *   Region clearing: clearNodeRegion, the excess clear (excessClearRects)
  */
 
 import { createLogger } from "loggily"
@@ -44,7 +44,8 @@ import { clearPreviousOutlines, renderDecorationPass } from "./decoration-phase"
 import { parseColor } from "./render-helpers"
 import { clearBgConflictWarnings, renderText, setBgConflictMode } from "./render-text"
 import { collectPlainText } from "./collect-text"
-import { createFrameSink, type RenderSink } from "./render-sink"
+import { createFrameSink, withPlanCapture, type RenderSink } from "./render-sink"
+import { commitSectionedPlan } from "./render-plan"
 import {
   popRenderingNode,
   pushRenderingNode,
@@ -133,8 +134,7 @@ function textHyperlinkSignature(node: AgNode): string {
  * @param ctx Pipeline context (instrumentation, measurer)
  * @param postState Cross-frame post-state carrier (outline snapshots, etc.).
  *   Owned by `createAg`; passed in here rather than read from the buffer so
- *   the decoration phase can run against either a BufferSink-mutated buffer
- *   or a PlanSink-committed buffer (Phase 2 Step 5 of paint-clear-invariant L5).
+ *   the decoration phase can run on the committed frame buffer.
  *   When omitted (legacy callers), a fresh empty post-state is used per call —
  *   correct for fresh renders, but means outline cleanup is lost across frames
  *   if the caller doesn't hold the post-state externally.
@@ -209,13 +209,10 @@ export function renderPhase(
 
     // Single frame-shared RenderSink. Smell #2 from the 2026-04-27 dual-pro
     // review (Kimi K2.6 winner): every helper used to call createFrameSink(buffer)
-    // ad hoc, fabricating up to 7 sinks per frame. With BufferSink that was
-    // behaviorally idempotent because all sinks point-mutate the same buffer.
-    // With PlanSink (Step 3, paint-clear-l5-final), independent sinks would
-    // build 7 fragmented plans. Threading ONE sink through the tree walk makes
-    // PlanSink-authoritative a signature change rather than a multi-site refactor.
-    const frameSink: RenderSink = createFrameSink(buffer)
-
+    // ad hoc, fabricating up to 7 sinks per frame; with PlanSink, independent
+    // sinks would build 7 fragmented plans. ONE sink is threaded through the
+    // tree walk, and createFrameSink returns the same capture sink anywhere a
+    // helper still builds its own.
     // Default selection state is semantic, not a blanket paint mode: root
     // userSelect defaults to "text", but only text-rendering operations stamp
     // SELECTABLE_FLAG. Box backgrounds, padding, and cleanup writes stay
@@ -234,28 +231,39 @@ export function renderPhase(
     // frame size changed the buffer starts blank, and restoring would write last
     // frame's under-cells onto it as stale content no clear removes — the walk
     // assumes a blank buffer. `renderDecorationPass` replaces the snapshots below.
-    if (hasPrevBuffer) clearPreviousOutlines(buffer, postState)
-
+    //
+    // #12642: the walk runs inside `withPlanCapture`, so every write lands in
+    // one SectionedRenderPlan and nothing paints `buffer` — no renderer reads
+    // its own output. `buffer` stays an untouched copy of the previous frame
+    // (or a blank one after a resize) until the plan commits onto it.
     const t1 = instr.enabled ? performance.now() : 0
-    renderNodeToBuffer(
-      root,
-      buffer,
-      frameSink,
-      {
-        scrollOffset: 0,
-        clipBounds: undefined,
-        hasPrevBuffer: !!hasPrevBuffer,
-        ancestorCleared: false,
-        bufferIsCloned: !!hasPrevBuffer,
-        ancestorLayoutChanged: false,
-        inheritedBg: { color: null, ancestorRect: null },
-        inheritedFg: null,
-        selectableMode: true,
-        fresh: !!opts?.fresh,
-      },
-      ctx,
-      passState,
-    )
+    const { plan } = withPlanCapture(layout.width, layout.height, () => {
+      const frameSink: RenderSink = createFrameSink(buffer)
+      if (hasPrevBuffer) clearPreviousOutlines(buffer, postState)
+      renderNodeToBuffer(
+        root,
+        buffer,
+        frameSink,
+        {
+          scrollOffset: 0,
+          clipBounds: undefined,
+          hasPrevBuffer: !!hasPrevBuffer,
+          ancestorCleared: false,
+          bufferIsCloned: !!hasPrevBuffer,
+          ancestorLayoutChanged: false,
+          inheritedBg: { color: null, ancestorRect: null },
+          inheritedFg: null,
+          selectableMode: true,
+          fresh: !!opts?.fresh,
+        },
+        ctx,
+        passState,
+      )
+    })
+    // Structural order: transfer → cleanup → paint → overlay → post-state, so
+    // a clear can never land after a paint (wrong-order sibling-stomp is
+    // unrepresentable).
+    commitSectionedPlan(buffer, plan)
     const tRender = instr.enabled ? performance.now() - t1 : 0
 
     // Decoration phase: draw outlines AFTER content rendering. Walks the full
@@ -263,7 +271,8 @@ export function renderPhase(
     // frame and cheap to redraw (~5000 cells at worst). Populates fresh
     // snapshots on the `postState` carrier for the next frame's
     // `clearPreviousOutlines` (Phase 2 Step 5 — snapshots no longer live on
-    // the buffer).
+    // the buffer). It runs on the committed frame, outside the capture, so its
+    // snapshots read finished cells and its outlines paint the frame directly.
     renderDecorationPass(buffer, root, postState, ctx)
 
     if (instr.enabled) {
@@ -301,7 +310,7 @@ export function renderPhase(
  * Called at the end of each renderPhase pass. This prevents:
  * 1. The O(N) staleness bug where prevLayout drifts from boxRect
  *    causing !rectEqual to always be true on subsequent frames.
- * 2. Stale old-bounds references in clearExcessArea on doRender iteration 2+.
+ * 2. Stale old-bounds references in the excess clear on doRender iteration 2+.
  * 3. Asymmetry between incremental and fresh renders — doFreshRender's layout
  *    phase syncs prevLayout before content, so without this, the real render
  *    has null/stale prevLayout while fresh has synced prevLayout, causing
@@ -931,7 +940,6 @@ function renderNodeToBuffer(
       instr.enabled,
       instr.stats,
       nodeState.inheritedBg,
-      hasPrevBuffer,
     )
 
     // Determine if this node's own content (border, bg, text) needs repainting.
@@ -955,7 +963,7 @@ function renderNodeToBuffer(
 
     if (needsOwnRepaint) {
       // STRICT bordered-rect-clip: track which AgNode is currently
-      // emitting cells so the BufferSink hook can resolve "the nearest
+      // emitting cells so the sinks' emitSetCell hook can resolve "the nearest
       // bordered ancestor" when SILVERY_STRICT=bordered-rect-clip is set.
       // Stack discipline mirrors withPlanCapture in render-sink.ts.
       pushRenderingNode(node)
@@ -1264,49 +1272,36 @@ function executeRegionClearing(
   instrumentEnabled: boolean,
   stats: RenderPhaseStats,
   threadedInheritedBg: NodeRenderState["inheritedBg"],
-  hasPrevBuffer: boolean,
 ): void {
-  // `sink` is the frame-shared RenderSink threaded from renderPhase.
-  // (km-silvery.paint-clear-invariant Phase 2 Step 4a; Smell #2 from the
-  // 2026-04-27 dual-pro review consolidates ad-hoc local sinks onto this
-  // single threaded one so PlanSink-authoritative is a signature change.)
-  //
-  // Smell #3 (Kimi K2.6 winner) — single coordinator pattern:
-  //   - clearNodeRegion handles "fill the node's NEW rect with inherited bg
-  //     because we have stale pixels and no own bg fill". One responsibility.
-  //   - clearExcessArea handles "node shrank, fill the OLD-minus-NEW area
-  //     with inherited bg". Different responsibility, different geometry.
-  //   - Both are bounded by the SAME stale-pixel precondition
-  //     (bufferIsCloned && hasPrevBuffer). Pre-decouple, clearNodeRegion
-  //     unconditionally tail-called clearExcessArea — meaning excess
-  //     clearing could fire on a fresh buffer (no stale pixels) when
-  //     contentRegionCleared=true && hasPrevBuffer=false && ancestorCleared=true.
-  //   - Post-decouple, executeRegionClearing is the SOLE coordinator: it
-  //     calls clearNodeRegion when its own gate is true, and INDEPENDENTLY
-  //     calls clearExcessArea when the shrink-cleanup gate is true. Step 4
-  //     of paint-clear-l5-final (delete clearExcessArea entirely, fold into
-  //     sectioned cleanupOps) becomes a single-call-site edit.
+  // The one clearing coordinator, two independent clears: the node-region
+  // clear fills the node's NEW rect with inherited bg (stale pixels, no own
+  // bg fill); the excess clear fills OLD-minus-NEW when the node shrank. Both
+  // emit into `sink`, the frame-shared RenderSink, so they land in the plan's
+  // cleanupOps and commit before every paint.
 
   if (contentRegionCleared) {
     if (instrumentEnabled) stats.clearOps++
     clearNodeRegion(node, sink, layout, scrollOffset, clipBounds, threadedInheritedBg)
   }
-  // Promote the four-condition runtime guard to a structural invariant:
-  // requireExcessClearGate is the SOLE constructor of ExcessClearGate, and
-  // clearExcessArea takes the gate as its first parameter. The wrong-order
-  // call site (excess-clear during a second-pass dispatch where
-  // hasPrevBuffer=false but bufferIsCloned=true) is unrepresentable —
-  // requireExcessClearGate returns null in that case, so the typed `if
-  // (excessGate)` check is the only path to the call.
-  // Tracking: km-silvery.paint-clear-invariant.
-  const excessGate = requireExcessClearGate(
-    bufferIsCloned,
-    layoutChanged,
-    node.prevLayout,
-    hasPrevBuffer,
-  )
-  if (excessGate) {
-    clearExcessArea(excessGate, node, sink, layout, scrollOffset, clipBounds, threadedInheritedBg)
+  // Excess clear: the node shrank, so clear OLD-minus-NEW with the inherited
+  // bg, clipped to the colored ancestor's content area (excessClearRects) so
+  // inherited color never bleeds into a sibling with a different bg. Needs
+  // stale pixels (a cloned buffer), a changed rect and the old rect. A
+  // second-pass (absolute/sticky) clear is safe too: clears commit in
+  // cleanupOps before every paint (#12642 removed the hasPrevBuffer guard,
+  // silvery 168b4989; descendant-overflow-left-sibling-bg.test.tsx keeps the
+  // repro).
+  if (bufferIsCloned && layoutChanged && node.prevLayout != null) {
+    for (const rect of excessClearRects(
+      node.prevLayout,
+      layout,
+      node.parent,
+      threadedInheritedBg.ancestorRect,
+      scrollOffset,
+      clipBounds,
+    )) {
+      sink.emitClearRect(rect.x, rect.y, rect.width, rect.height, threadedInheritedBg.color)
+    }
   }
 
   // Clear descendant overflow regions: areas where descendants' previous layouts
@@ -3143,13 +3138,8 @@ function _clearDescendantOverflow(
  * Single responsibility: fill the node's `layout` rect with `clearBg`,
  * clipped to the parent's bounds and to the colored ancestor's bounds.
  *
- * Smell #3 (paint-clear-step2-followups) — pre-decouple, this function
- * tail-called `clearExcessArea` unconditionally. That meant excess
- * clearing could fire on a fresh buffer when contentRegionCleared=true
- * but bufferIsCloned/hasPrevBuffer were false. Post-decouple,
- * `executeRegionClearing` is the SOLE coordinator: it calls
- * `clearNodeRegion` AND `clearExcessArea` independently when their
- * respective gates are true.
+ * The excess clear (old-minus-new after a shrink) is not this function's
+ * job: `executeRegionClearing` runs it independently, under its own gate.
  *
  * Clipping: clips to parent's boxRect (prevents overflow) and to the
  * colored ancestor's bounds (prevents bg color bleeding into siblings).
@@ -3232,112 +3222,5 @@ function clearNodeRegion(
       cellLog.debug?.(msg)
     }
     sink.emitClearRect(rect.x, rect.y, rect.width, rect.height, clearBg)
-  }
-
-  // Excess-area clearing is the responsibility of executeRegionClearing —
-  // see Smell #3 in paint-clear-step2-followups. clearNodeRegion no longer
-  // tail-calls clearExcessArea so that Step 4 (delete clearExcessArea
-  // entirely once the sectioned cleanupOps land) is a single edit site.
-}
-
-/**
- * Brand-typed witness that the four excess-clear preconditions hold:
- *   bufferIsCloned && layoutChanged && node.prevLayout != null && hasPrevBuffer
- *
- * Only constructed by `requireExcessClearGate`. `clearExcessArea` requires it
- * as its first parameter, so the wrong-order call site (excess-clear during a
- * second-pass walk where hasPrevBuffer=false but bufferIsCloned=true) cannot
- * be expressed — TypeScript narrowing forbids passing `null` where the brand
- * is required, and there is no other way to obtain a value of this type.
- *
- * Why brand instead of a plain boolean: a boolean parameter can be derived
- * incorrectly at the call site (e.g., a future refactor flattens the four
- * conditions into three and forgets the second-pass distinction). The brand
- * forces every call to flow through `requireExcessClearGate`, where the
- * derivation is centralized and audited. A second-pass dispatch site that
- * tries to call `clearExcessArea` directly will not type-check because it
- * cannot construct the gate without going through the factory, which always
- * returns null when `hasPrevBuffer === false`.
- *
- * Tracking: km-silvery.paint-clear-invariant. Promotes the runtime guard at
- * silvery 168b4989 (the `&& hasPrevBuffer` term in `needsExcessClear`) to a
- * structural invariant. The full L5 win — deleting clearExcessArea entirely
- * in favor of sectioned cleanupOps — depends on Phase 2 Steps 5/6 retiring
- * BufferSink as authoritative output (see render-plan.ts).
- */
-declare const ExcessClearGateBrand: unique symbol
-export type ExcessClearGate = {
-  readonly [ExcessClearGateBrand]: never
-  readonly prevLayout: NonNullable<AgNode["prevLayout"]>
-}
-
-/**
- * Construct an `ExcessClearGate` if and only if all four preconditions hold.
- * Returns null otherwise. This is the SOLE constructor for the brand.
- *
- * Preconditions (each enforces one structural invariant):
- *   - bufferIsCloned: there are stale pixels to clear (false for fresh buffers).
- *   - layoutChanged: the node's rect changed this frame (no shrink → no excess).
- *   - prevLayout != null: we have an old rect to compute the excess from.
- *   - hasPrevBuffer: the buffer at this node's position contains the *previous
- *     frame's* pixels (not first-pass-painted current-frame siblings — the
- *     latter is what second-pass absolute/sticky/overlap-forced dispatch sites
- *     pass with hasPrevBuffer=false). Excess-clearing on top of fresh sibling
- *     paint corrupts the in-progress frame; see km-silvery.ai-chat-incremental-mismatch.
- */
-export function requireExcessClearGate(
-  bufferIsCloned: boolean,
-  layoutChanged: boolean,
-  prevLayout: AgNode["prevLayout"],
-  hasPrevBuffer: boolean,
-): ExcessClearGate | null {
-  if (!bufferIsCloned) return null
-  if (!layoutChanged) return null
-  if (prevLayout == null) return null
-  if (!hasPrevBuffer) return null
-  // The brand field is compile-time-only (declared as a unique symbol with
-  // no runtime emission); `as ExcessClearGate` is the canonical assertion
-  // pattern and is local to this single factory function.
-  return { prevLayout } as unknown as ExcessClearGate
-}
-
-/**
- * Clear the excess area when a node shrinks (old bounds were larger than new).
- *
- * Requires an `ExcessClearGate` as the first parameter — only obtainable via
- * `requireExcessClearGate`, which checks the four preconditions. This makes
- * the wrong-order second-pass call site (the bug that motivated silvery
- * 168b4989) structurally unrepresentable: a caller cannot write
- * `clearExcessArea(...)` without first flowing through the factory, which
- * returns null when hasPrevBuffer=false (the second-pass case).
- *
- * Clips to the COLORED ANCESTOR's content area (not immediate parent's full
- * rect) to prevent inherited color from bleeding into sibling areas with
- * different bg.
- *
- * IMPORTANT: Uses content area (inside border/padding), not full boxRect.
- * Without this, excess clearing of a child that previously filled the parent's
- * content area will extend into the parent's border row, overwriting border
- * chars.
- */
-function clearExcessArea(
-  gate: ExcessClearGate,
-  node: AgNode,
-  sink: RenderSink,
-  layout: NonNullable<AgNode["boxRect"]>,
-  scrollOffset: number,
-  clipBounds: ClipBounds | undefined,
-  inherited: NodeRenderState["inheritedBg"],
-): void {
-  const rects = excessClearRects(
-    gate.prevLayout,
-    layout,
-    node.parent,
-    inherited.ancestorRect,
-    scrollOffset,
-    clipBounds,
-  )
-  for (const rect of rects) {
-    sink.emitClearRect(rect.x, rect.y, rect.width, rect.height, inherited.color)
   }
 }

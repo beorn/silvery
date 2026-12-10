@@ -50,14 +50,6 @@ import {
   strictLayoutOverflowCheck,
 } from "./pipeline/layout-phase"
 import { renderPhase, clearBgConflictWarnings } from "./pipeline/render-phase"
-import {
-  classifyPlan,
-  commitSectionedPlan,
-  isRenderPlanEnabled,
-  RecordingBuffer,
-  wrapPrevBufferForRecording,
-} from "./pipeline/render-plan"
-import { withPlanCapture } from "./pipeline/render-sink"
 import { createRenderPostState, type RenderPostState } from "./pipeline/render-post-state"
 export { createRenderPostState, type RenderPostState } from "./pipeline/render-post-state"
 import { applyBackdrop, hasBackdropMarkers, type ColorLevel } from "./pipeline/backdrop"
@@ -579,49 +571,13 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
     let buffer: TerminalBuffer
     {
       const t = performance.now()
-      // Phase 2 Step 7: SILVERY_RENDER_PLAN wires the plan/commit substrate
-      // at the production entry point. Closes the Check 1 gap from Phase 1
-      // derisking (the flag was previously read by tests only).
-      //
-      // When enabled, the render-phase walk is wrapped in `withPlanCapture`
-      // which TeeSinks every emission to BOTH the BufferSink (for reads
-      // and direct mutation — cells are still on the buffer for getCellBg /
-      // outline snapshot capture / dirty-row inspection) AND a frame-shared
-      // PlanSink that builds the SectionedRenderPlan in lock-step.
-      //
-      // After the walk, the sectioned plan is committed onto a fresh frame
-      // buffer and becomes the authoritative result. The BufferSink-mutated
-      // buffer remains the read substrate during the walk so renderers that
-      // still need intra-frame reads keep working, but final pixels now use
-      // the structural order: transfer → cleanup → paint → overlay →
-      // post-state. That makes cleanup/paint interleaving bugs
-      // unrepresentable at the frame boundary.
-      if (isRenderPlanEnabled()) {
-        const layout = root.boxRect
-        if (!layout) {
-          throw new Error("doRender: SILVERY_RENDER_PLAN enabled but root has no boxRect")
-        }
-        const captured = withPlanCapture(layout.width, layout.height, () =>
-          renderPhase(root, prevBuffer, ctx, postState, opts),
-        )
-        void captured.result
-        const replay =
-          prevBuffer && prevBuffer.width === layout.width && prevBuffer.height === layout.height
-            ? prevBuffer.clone()
-            : new TerminalBuffer(layout.width, layout.height)
-        commitSectionedPlan(replay, captured.plan)
-        buffer = replay
-      } else {
-        buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
-      }
+      // renderPhase captures the walk into a sectioned render plan, commits it
+      // in structural order and draws outlines on the committed frame
+      // (#12642); a no-op frame hands back prevBuffer itself.
+      buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
       tContent = performance.now() - t
       log.debug?.(`content: ${tContent.toFixed(2)}ms`)
     }
-    // Substrate references retained for the parity-test suite + Phase 6/7.
-    void wrapPrevBufferForRecording
-    void RecordingBuffer
-    void classifyPlan
-
     // Backdrop-fade pass — runs after content + decoration, before output.
     //
     // Incremental invariant: fast-path cells carry the PREVIOUS frame's

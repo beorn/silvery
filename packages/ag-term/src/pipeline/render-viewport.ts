@@ -9,9 +9,9 @@
  * through the render-sink directly, never through {@link renderText}.
  *
  * IMPORTANT: writes go through {@link RenderSink.emitSetCell}, NOT
- * `buffer.setCell`. Under `SILVERY_RENDER_PLAN` (default ON) the silvery
- * pipeline captures sink emissions into a plan and commits them onto a
- * replay buffer — direct buffer mutations are silently dropped. Routing
+ * `buffer.setCell`. The silvery pipeline captures sink emissions into a
+ * plan and commits them onto the frame buffer — direct buffer mutations
+ * are silently dropped. Routing
  * through the sink keeps viewport cells in the plan so they survive
  * commitSectionedPlan.
  *
@@ -145,7 +145,7 @@ function emitOpaqueBlit(
  * surface from {@link IslandOutputOwner}) instead of
  * `node.viewportState.buffer`. Same routing — through {@link RenderSink}'s
  * `emitSetCell`, not direct buffer writes — so the cells survive
- * `commitSectionedPlan` under `SILVERY_RENDER_PLAN`.
+ * `commitSectionedPlan`.
  *
  * When the host node has no `islandState` (factory still mounting) or the
  * guest's `init()` hasn't resolved yet (`handle === null`, lifecycle

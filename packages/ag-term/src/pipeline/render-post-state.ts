@@ -7,15 +7,9 @@
  * forced the decoration phase to read intra-frame buffer state (an explicit
  * goal of the L5 plan to retire — see render-plan.ts:31). Hoisting snapshots
  * onto a dedicated post-state object decouples the decoration phase from any
- * particular buffer instance: it can run against the BufferSink-mutated buffer
- * OR the PlanSink-committed buffer interchangeably, with cleanup state owned
- * by the orchestrator (`createAg`) rather than the buffer.
- *
- * Steps 6 and 7 follow in subsequent sessions:
- *   - Step 6: eliminate intra-frame buffer reads (`getCellBg`, dirty rows,
- *     applyBgSegmentsToLine readCellInto in render-text.ts).
- *   - Step 7: switch authoritative output to the PlanSink-committed buffer in
- *     ag.ts and retire the BufferSink path entirely.
+ * particular buffer instance: it runs on the committed frame buffer after the
+ * plan commits (#12642), with cleanup state owned by the orchestrator
+ * (`createAg`) rather than the buffer.
  *
  * The shape is intentionally minimal: one mutable field today
  * (`outlineSnapshots`). Future cross-frame state (scroll-shift book-keeping,

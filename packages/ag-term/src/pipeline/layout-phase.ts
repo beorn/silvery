@@ -639,7 +639,7 @@ function _prevHasResidueOutside(
  *      `node` must clear them via its own `clearNodeRegion` (when
  *      transparent) or `renderBox` fill (when bg-bearing). Without this
  *      flag, `node`'s contentAreaAffected may be FALSE — the painter's
- *      `clearExcessArea` SKIPS due to the position-change guard, and
+ *      `excessClearRects` SKIPS due to the position-change guard, and
  *      `node`'s fast-path-with-subtreeDirty doesn't trigger any cleanup.
  *      The cell carries forward bg from the prev frame indefinitely.
  *

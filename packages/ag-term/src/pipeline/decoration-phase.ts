@@ -26,10 +26,8 @@
  *
  * The snapshots live on a `RenderPostState` carrier owned by `createAg`
  * (Phase 2 Step 5 of paint-clear-invariant L5; see render-post-state.ts).
- * They no longer travel with the TerminalBuffer — that decoupling lets the
- * decoration phase run against either the BufferSink-mutated buffer OR a
- * PlanSink-committed buffer interchangeably, which is the prerequisite for
- * Step 7 (PlanSink-authoritative output).
+ * They no longer travel with the TerminalBuffer, so the decoration phase
+ * runs on the committed frame buffer after the plan commits (#12642).
  *
  * This pattern generalizes to other overlays (focus rings, hover halos,
  * selection borders) — any decoration that draws outside its owning node.

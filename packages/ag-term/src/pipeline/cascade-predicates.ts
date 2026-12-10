@@ -217,7 +217,7 @@
 // │                           │            │ || height mismatch  │                            │                 │                    │
 // │──────────────────────────│────────────│─────────────────────│────────────────────────────│─────────────────│────────────────────│
 // │ bufferIsCloned            │ render     │ set once at render- │ implicit (per-frame)       │ per-render-pass │ NO — guards        │
-// │ (threaded state)          │            │ Phase entry from    │                            │                 │ clearExcessArea    │
+// │ (threaded state)          │            │ Phase entry from    │                            │                 │ excessClearRects    │
 // │                           │            │ hasPrevBuffer       │                            │                 │ (no stale pixels   │
 // │                           │            │                     │                            │                 │ on fresh buffer)   │
 // │──────────────────────────│────────────│─────────────────────│────────────────────────────│─────────────────│────────────────────│
@@ -439,7 +439,7 @@
 // 12. Sticky children stale positioning — cloned buffer has pixels from previous
 //     frames' sticky render positions; stickyForceRefresh pre-clears and forces
 //     all first-pass children to re-render
-// 13. Node shrunk (clearExcessArea) — old bounds were larger; excess pixels remain
+// 13. Node shrunk (excessClearRects) — old bounds were larger; excess pixels remain
 //     in the right/bottom margin of the old rect
 // 14. Node hidden/unhidden — Suspense boundary toggled visibility
 // 15. display="none" toggled — node occupies 0x0 space but old pixels may remain

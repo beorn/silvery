@@ -1210,6 +1210,39 @@ export class TerminalBuffer {
   }
 
   /**
+   * Set or clear the selectable flag on every cell in a rectangular region,
+   * WITHOUT modifying glyphs, colors, attrs, wide flags or hyperlinks. The
+   * write-only replacement for "read the cell, write it back with a new
+   * selectable flag" (#12642: the renderer never reads its own output).
+   */
+  setSelectableRegion(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    selectable: boolean,
+  ): void {
+    const endX = Math.min(x + width, this.width)
+    const endY = Math.min(y + height, this.height)
+    const startX = Math.max(0, x)
+    const startY = Math.max(0, y)
+    if (startX >= endX || startY >= endY) return
+    for (let cy = startY; cy < endY; cy++) this._dirtyRows[cy] = 1
+    if (this._minDirtyRow === -1 || startY < this._minDirtyRow) this._minDirtyRow = startY
+    if (endY - 1 > this._maxDirtyRow) this._maxDirtyRow = endY - 1
+    for (let cy = startY; cy < endY; cy++) {
+      const rowBase = cy * this.width
+      for (let cx = startX; cx < endX; cx++) {
+        const idx = rowBase + cx
+        const packed = (this.cells[idx] ?? 0) >>> 0
+        this.cells[idx] = selectable
+          ? (packed | SELECTABLE_FLAG) >>> 0
+          : (packed & ~SELECTABLE_FLAG) >>> 0
+      }
+    }
+  }
+
+  /**
    * OR-combine SGR attribute bits into every cell in a rectangular region —
    * WITHOUT modifying glyphs, fg, bg, wide flags, selectable flag, or any
    * other per-cell state.
