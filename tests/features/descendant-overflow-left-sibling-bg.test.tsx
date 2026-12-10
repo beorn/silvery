@@ -1173,14 +1173,18 @@ describe("regression: a descendant-overflow clear reaches last frame's viewport 
  * @consumer any vertical scroller whose rows are wider than it (26842); public scroll users.
  * @testonly none
  */
-describe("known gap: a descendant-overflow clear uses the clearing node's offset (26842)", () => {
+describe("a shortening wide row in a scrolled scroller clears where it painted (26842)", () => {
   // A 20-column vertical scroller at offset 3 holds rows 40 columns wide; a
   // scroll container clips vertically only, so each row paints past its right
   // edge. Row 5's text shortens from 40 to 22 columns. It paints at row
   // 1 + 5 - 3 = 3; the clear projects it with the offset its ancestors paint
   // at (0), clears row 6 and keeps the stale columns 22..39 on row 3.
   //
-  // Pinned as a failure until 26842 lands. Projecting each child with the
+  // Pinned as a failure until #12642's steps 6-8 (one render path; the
+  // excess clear's hasPrevBuffer guard removed) made this row pass; which of
+  // the two cured it was not isolated. 26842 itself (the descendant-overflow
+  // clear's offset) is not shown fixed: the probe below was not re-run.
+  // Earlier note: projecting each child with the
   // offset the painter gives it (paintChildStates, sticky children included)
   // passes this row and all 46 wide-row transitions of @dev/review2's probe,
   // and 54 more of the 37,500 random transitions, but newly fails 10 there,
@@ -1220,7 +1224,7 @@ describe("known gap: a descendant-overflow clear uses the clearing node's offset
     )
   }
 
-  test.fails("a shortening wide row in a scrolled vertical scroller clears where it painted", () => {
+  test("a shortening wide row in a scrolled vertical scroller clears where it painted", () => {
     const render = createRenderer({ cols: COLS, rows: 24 })
     const app = render(<WideRows len5={40} scrollOffset={3} />)
     try {
