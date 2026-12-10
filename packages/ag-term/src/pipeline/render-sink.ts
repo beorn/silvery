@@ -423,161 +423,6 @@ export class BufferSink implements RenderSink {
   }
 }
 
-/**
- * `RenderSink` that fans every emission out to a PRIMARY sink and a
- * SECONDARY sink. Used by the SILVERY_RENDER_PLAN production wiring:
- *
- *   - primary = `BufferSink(buffer)`: keeps direct buffer mutation so
- *     intra-frame buffer reads (`getCellBg`, dirty rows, snapshot reads)
- *     return correct values during the render walk. Read-elimination is
- *     the Phase 2 Step 6 follow-up.
- *   - secondary = `PlanSink`: captures the same emissions into a
- *     `SectionedRenderPlan` for parity verification or for committing
- *     onto a fresh clone in plan-mode.
- *
- * The Tee fans every method to both sinks unconditionally. Since both
- * are in lock-step, the plan captures exactly the ops that were applied
- * to the buffer.
- */
-export class TeeSink implements RenderSink {
-  constructor(
-    private readonly primary: RenderSink,
-    private readonly secondary: RenderSink,
-  ) {}
-
-  get width(): number {
-    return this.primary.width
-  }
-  get height(): number {
-    return this.primary.height
-  }
-
-  emitScrollRegion(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    delta: number,
-    clearCell?: CellPatch,
-    selectable?: boolean,
-  ): void {
-    this.primary.emitScrollRegion(x, y, width, height, delta, clearCell, selectable)
-    this.secondary.emitScrollRegion(x, y, width, height, delta, clearCell, selectable)
-  }
-
-  emitRestoreCell(
-    x: number,
-    y: number,
-    cell: CellPatch,
-    source?: TerminalBuffer,
-    restoreStart?: number,
-    sourceStart?: number,
-    restoreWidth?: number,
-  ): void {
-    this.primary.emitRestoreCell(x, y, cell, source, restoreStart, sourceStart, restoreWidth)
-    this.secondary.emitRestoreCell(x, y, cell, source, restoreStart, sourceStart, restoreWidth)
-  }
-
-  emitClearRect(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    bg: Color,
-    selectable?: boolean,
-  ): void {
-    this.primary.emitClearRect(x, y, width, height, bg, selectable)
-    this.secondary.emitClearRect(x, y, width, height, bg, selectable)
-  }
-
-  emitClearCells(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    cell: CellPatch,
-    selectable?: boolean,
-  ): void {
-    this.primary.emitClearCells(x, y, width, height, cell, selectable)
-    this.secondary.emitClearCells(x, y, width, height, cell, selectable)
-  }
-
-  emitSetCell(x: number, y: number, cell: CellPatch, selectable?: boolean): void {
-    this.primary.emitSetCell(x, y, cell, selectable)
-    this.secondary.emitSetCell(x, y, cell, selectable)
-  }
-
-  emitPaintFill(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    cell: CellPatch,
-    selectable?: boolean,
-  ): void {
-    this.primary.emitPaintFill(x, y, width, height, cell, selectable)
-    this.secondary.emitPaintFill(x, y, width, height, cell, selectable)
-  }
-
-  emitFillBg(x: number, y: number, width: number, height: number, bg: Color): void {
-    this.primary.emitFillBg(x, y, width, height, bg)
-    this.secondary.emitFillBg(x, y, width, height, bg)
-  }
-
-  emitSetSelectable(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    selectable: boolean,
-  ): void {
-    this.primary.emitSetSelectable(x, y, width, height, selectable)
-    this.secondary.emitSetSelectable(x, y, width, height, selectable)
-  }
-
-  emitRestyleRegion(x: number, y: number, width: number, height: number, style: Style): void {
-    this.primary.emitRestyleRegion(x, y, width, height, style)
-    this.secondary.emitRestyleRegion(x, y, width, height, style)
-  }
-
-  emitMergeAttrs(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    attrs: CellAttrs,
-    underlineColor?: Color,
-  ): void {
-    this.primary.emitMergeAttrs(x, y, width, height, attrs, underlineColor)
-    this.secondary.emitMergeAttrs(x, y, width, height, attrs, underlineColor)
-  }
-
-  emitFadeRegion(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    amount: number,
-    options: BackdropOptions,
-  ): void {
-    this.primary.emitFadeRegion(x, y, width, height, amount, options)
-    this.secondary.emitFadeRegion(x, y, width, height, amount, options)
-  }
-
-  setRowMeta(
-    row: number,
-    meta: { softWrapped?: boolean; lastContentCol?: number; wrapJoinSpace?: boolean },
-  ): void {
-    this.primary.setRowMeta(row, meta)
-    this.secondary.setRowMeta(row, meta)
-  }
-
-  setOutlineSnapshots(snapshots: ReadonlyArray<{ x: number; y: number; cell: CellPatch }>): void {
-    this.primary.setOutlineSnapshots(snapshots)
-    this.secondary.setOutlineSnapshots(snapshots)
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Frame-shared sink factory
 // ---------------------------------------------------------------------------
@@ -621,19 +466,16 @@ export function withPlanCapture<T>(
 }
 
 /**
- * Construct the right sink for a renderer call site. By default
- * (`SILVERY_RENDER_PLAN` not set), returns a plain `BufferSink(buffer)`.
- *
- * When inside a `withPlanCapture` scope, returns a `TeeSink` that fans
- * every emission to BOTH the BufferSink AND the frame-shared PlanSink.
- * This is how every local sink construction in render-phase /
- * render-box / render-text / decoration-phase contributes to a single
- * SectionedRenderPlan for the frame.
+ * Construct the right sink for a renderer call site. Inside a
+ * `withPlanCapture` scope it returns the frame-shared PlanSink, so every
+ * local sink construction in render-phase / render-box / render-text /
+ * decoration-phase contributes to one SectionedRenderPlan and nothing paints
+ * the walk buffer (#12642: no renderer reads its own output, so the walk paint
+ * the old TeeSink also made was pure cost). Outside a capture it returns a
+ * `BufferSink(buffer)` that paints `buffer` directly.
  */
 export function createFrameSink(buffer: TerminalBuffer): RenderSink {
-  const direct = new BufferSink(buffer)
-  if (_frameCapturePlanSink === null) return direct
-  return new TeeSink(direct, _frameCapturePlanSink)
+  return _frameCapturePlanSink ?? new BufferSink(buffer)
 }
 
 /**
@@ -738,6 +580,9 @@ export class PlanSink implements RenderSink {
   }
 
   emitSetCell(x: number, y: number, cell: CellPatch, selectable?: boolean): void {
+    // STRICT bordered-rect-clip: the walk emits here only (#12642), so the
+    // check BufferSink runs on a direct paint runs here too.
+    assertCellInsideBorderedRect(x, y, { char: cell.char, fg: cell.fg, bg: cell.bg })
     this.paintOps.push({ kind: "setCell", x, y, cell: this.selectableCell(cell, selectable) })
   }
 

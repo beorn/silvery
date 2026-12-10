@@ -584,18 +584,14 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
       // at the production entry point. Closes the Check 1 gap from Phase 1
       // derisking (the flag was previously read by tests only).
       //
-      // When enabled, the render-phase walk is wrapped in `withPlanCapture`
-      // which TeeSinks every emission to BOTH the BufferSink (for reads
-      // and direct mutation — cells are still on the buffer for getCellBg /
-      // outline snapshot capture / dirty-row inspection) AND a frame-shared
-      // PlanSink that builds the SectionedRenderPlan in lock-step.
-      //
-      // After the walk, the sectioned plan is committed onto a fresh frame
-      // buffer and becomes the authoritative result. The BufferSink-mutated
-      // buffer remains the read substrate during the walk so renderers that
-      // still need intra-frame reads keep working, but final pixels now use
-      // the structural order: transfer → cleanup → paint → overlay →
-      // post-state. That makes cleanup/paint interleaving bugs
+      // When enabled, the render-phase walk is wrapped in `withPlanCapture`:
+      // every renderer emits into one frame-shared PlanSink and nothing paints
+      // the walk buffer, because no renderer reads its own output (#12642).
+      // renderPhase's buffer is then an untouched copy of the previous frame
+      // (or a blank one after a resize), which is exactly what the plan
+      // commits onto, so it is reused instead of cloned a second time. The
+      // commit applies the structural order transfer → cleanup → paint →
+      // overlay → post-state, which makes cleanup/paint interleaving bugs
       // unrepresentable at the frame boundary.
       if (isRenderPlanEnabled()) {
         const layout = root.boxRect
@@ -605,16 +601,29 @@ export function createAg(root: AgNode, options?: CreateAgOptions): Ag {
         const captured = withPlanCapture(layout.width, layout.height, () =>
           renderPhase(root, prevBuffer, ctx, postState, { ...opts, deferDecoration: true }),
         )
-        void captured.result
-        const replay =
-          prevBuffer && prevBuffer.width === layout.width && prevBuffer.height === layout.height
-            ? prevBuffer.clone()
-            : new TerminalBuffer(layout.width, layout.height)
-        commitSectionedPlan(replay, captured.plan)
-        // #12642: outlines draw onto the committed frame, outside the capture,
-        // so their snapshots read finished cells rather than the walk buffer.
-        renderDecorationPass(replay, root, postState, ctx)
-        buffer = replay
+        const { plan } = captured
+        if (captured.result === prevBuffer) {
+          // No-op frame: renderPhase skipped the walk and handed back the
+          // previous frame itself, so there is nothing to commit or decorate.
+          const opCount =
+            plan.transferOps.length +
+            plan.cleanupOps.length +
+            plan.paintOps.length +
+            plan.overlayOps.length +
+            plan.postStateOps.length
+          if (opCount !== 0) {
+            throw new Error(
+              `doRender: renderPhase returned the previous frame but the plan holds ${opCount} op(s); committing them would mutate the previous frame`,
+            )
+          }
+          buffer = prevBuffer
+        } else {
+          commitSectionedPlan(captured.result, plan)
+          // #12642: outlines draw onto the committed frame, outside the
+          // capture, so their snapshots read finished cells.
+          renderDecorationPass(captured.result, root, postState, ctx)
+          buffer = captured.result
+        }
       } else {
         buffer = renderPhase(root, prevBuffer, ctx, postState, opts)
       }
