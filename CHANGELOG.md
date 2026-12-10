@@ -7,9 +7,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-10
+
 ### Changed
 
+- Each frame is now drawn once. Since 0.30.0 the render pipeline drew every frame twice: into the real buffer, and again as a captured render plan committed onto a fresh clone of the previous buffer, so the two could be compared. The pipeline now has one path: the tree walk emits into the plan, and the plan is committed onto one clone. On a 10,000-row list this removes about 2.5-3 ms of main-thread time from each drawn frame. Output is unchanged.
+- The `SILVERY_RENDER_PLAN` environment variable is gone, since there is no second path left to switch to; setting it has no effect. The internal render-plan helpers that served the dual path (`RecordingBuffer`, `TeeSink`, `captureRenderPlan`, `commitPlanByPriority`, `classifyPlan`, `isRenderPlanEnabled`) were removed from the unpublished `@silvery/ag-term` workspace package; no published entry point exported them.
 - **Breaking for `import { z } from "@silvery/commander"`:** zod moved off the main entry to its own subpath, `@silvery/commander/z`. The main entry used to re-export `z` from `./z.ts`, so an unbundled consumer evaluated that module on import: 95 zod modules on every process start, including for programs that never touch `z`. Import it as `import { z } from "@silvery/commander/z"`. (38877)
+
+### Fixed
+
+- `@silvery/syntax`'s bounded caches copy a string key without Node's `Buffer`, so they now work in a browser and keep every UTF-16 key intact, lone surrogates and BOMs included.
 
 ## [0.30.0] - 2026-11-25
 

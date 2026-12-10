@@ -1,6 +1,6 @@
 {
   "name": "silvery",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "React for modern terminal apps — powerful apps, polished UIs, proudly terminal",
   "keywords": [
     "ansi",
@@ -121,11 +121,11 @@
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.8",
-    "@silvery/ansi": "0.30.0",
-    "@silvery/color": "0.30.0",
-    "@silvery/commander": "0.30.0",
-    "@silvery/signals": "0.30.0",
-    "@silvery/syntax": "0.30.0",
+    "@silvery/ansi": "0.31.0",
+    "@silvery/color": "0.31.0",
+    "@silvery/commander": "0.31.0",
+    "@silvery/signals": "0.31.0",
+    "@silvery/syntax": "0.31.0",
     "@termless/core": ">=0.9.1 <1.0.0",
     "css-select": "7.0.0",
     "css-what": "8.1.0",
