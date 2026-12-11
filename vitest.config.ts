@@ -1,5 +1,4 @@
 import { defineConfig } from "vitest/config"
-import { availableParallelism } from "node:os"
 
 // Standalone test config — km bead @km/all/19772-system-simplification/19780.
 // silvery must be testable from a fresh clone (`git clone … && bun install &&
@@ -38,7 +37,8 @@ export default defineConfig({
     ],
     setupFiles: ["./tests/vitest.setup.ts"],
     testTimeout: 30_000,
-    maxWorkers: Math.max(availableParallelism() - 1, 1),
+    // Shared fleet host cap: availableParallelism() - 1 spawned 31 workers (#44009); CLI --maxWorkers still wins.
+    maxWorkers: 2,
     server: { deps: { inline: ["zod"] } },
     // vitest-worker infra race, seen only on loaded 2-core CI runners: a
     // console log is still in flight over the worker RPC when the test
