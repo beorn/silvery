@@ -46,6 +46,13 @@ export function stripAnsi(text: string): string {
   return text.replace(ANSI_REGEX, "")
 }
 
+const SEVEN_BIT_CSI_RE = /\x1b\[[0-?]*[ -/]*[@-~]/gu
+
+/** Remove complete ESC-prefixed CSI controls, preserving other terminal sequences. */
+export function strip7BitCsi(text: string): string {
+  return text.replace(SEVEN_BIT_CSI_RE, "")
+}
+
 /**
  * Get the display width of a string, excluding ANSI escape codes.
  * Correctly handles CJK characters, emoji, and other wide characters.

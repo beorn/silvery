@@ -144,6 +144,7 @@ export { fgColorCode, bgColorCode } from "./sgr-codes"
 
 export {
   ANSI_REGEX,
+  strip7BitCsi,
   stripAnsi,
   displayLength,
   graphemeDisplayWidth,
