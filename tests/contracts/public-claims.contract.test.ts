@@ -41,8 +41,10 @@ describe("contract: the package's public claims match its code", () => {
   test.each(["package.json", "packages/ag-react/package.json"])(
     "%s peers on a React the renderer runs",
     (path) => {
-      const pkg = JSON.parse(read(path))
-      const range = pkg.peerDependencies?.react
+      const pkg = JSON.parse(read(path)) as {
+        peerDependencies?: { react?: string }
+      }
+      const range = pkg.peerDependencies?.react ?? ""
       expect(range, `${path} must declare a react peer`).toBeTruthy()
       expect(
         admitsReactBefore19_3(range),
