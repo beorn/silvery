@@ -11,6 +11,8 @@ next:
 
 # Terminal Protocols
 
+Run the examples from a checkout of the repository: `bun examples/bin/cli.ts` lists them, and `bun examples/bin/cli.ts <name>` runs one.
+
 Modern terminals support far more than basic ANSI escape codes. Silvery provides comprehensive protocol support: the Kitty keyboard protocol for unambiguous key identification, mouse tracking for click and scroll events, sixel/kitty graphics for inline images, and OSC queries for terminal capability detection.
 
 ## Kitty Keyboard Protocol
