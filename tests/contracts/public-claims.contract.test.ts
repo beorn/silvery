@@ -3,6 +3,7 @@
  * @level l1
  * @consumer Everyone who installs @silvery from npm and reads the README or docs
  * @testonly none
+ * @reach fs-walk vendor/silvery/package.json vendor/silvery/packages/ag-react/package.json vendor/silvery/README.md vendor/silvery/docs vendor/silvery/bin vendor/silvery/src/index.ts vendor/silvery/examples/bin/cli.ts
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"

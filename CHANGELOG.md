@@ -7,6 +7,24 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-24
+
+### Changed
+
+- **Breaking for an install on React 18 or React 19.0 through 19.2:** `silvery` declares its React peer as `^19.3.0`, where it declared `^18.0.0 || ^19.0.0`. The renderer it depends on, `react-reconciler` 0.34.0, peers on `^19.3.0`, so the wider range admitted an install that could not run; the private `@silvery/ag-react` workspace manifest now pins the React it is built against, `19.3.1`. Upgrade React before taking this version. (21452)
+- **Breaking for `silvery <name>` from an npm install:** the CLI spawned `npx @silvery/examples <name>`, and the example package npm serves is 0.18.0 from April, so it ran an example older than the silvery beside it. It now says the examples ship with the repository, names the command to run in a checkout (`bun examples/bin/cli.ts <name>`) and exits 1. Inside a checkout the command, help and exit codes are unchanged. (21452)
+
+### Added
+
+- `@silvery/ansi` exports `strip7BitCsi(text)`, which removes complete ESC-prefixed CSI controls and leaves every other terminal sequence in place.
+
+### Fixed
+
+- The quick start no longer teaches `VirtualList`, which silvery never exported; it uses `ListView` and the props it takes (`nav`, `renderItem(item, index, meta)` reading `meta.isCursor`, `onSelect`). (21452)
+- The "zero native deps" claim is gone from the README, `about`, `why-silvery` and `faq`. `@termless/core` is a runtime dependency whose native backends are optional peers, so those pages now say what holds: pure TypeScript, no WASM, and no native code required unless a native test backend is opted into. (21452)
+- `silvery`'s main entry no longer exports `VERSION`, which reported `0.0.1` in a 0.31.1 package and which nothing imported; `docs/guide/imports.md` no longer promises it. (21452)
+- No README or docs page points at `@silvery/examples` any more, and every `bun examples/...` line in them names a file that exists. The docs site no longer ships six unused example pages and their prebuilt bundles. (21452, 31198)
+
 ## [0.31.1] - 2026-12-10
 
 ### Fixed
