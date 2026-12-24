@@ -21,7 +21,7 @@ The biggest differences at a glance:
 - **Mouse, drag, selection, find, clipboard** — SGR mouse protocol, `onClick`/`onWheel`, text selection, `Ctrl+F` search, OSC 52 clipboard. Ink has none of these.
 - **45+ built-in components** — vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13.
 - **Multi-backend test matrix** — [Termless](https://termless.dev) runs tests across 10+ real terminal parsers (xterm.js, vt100, Ghostty, Kitty, Alacritty, ...). Ink has no equivalent.
-- **Pure TypeScript, no WASM** — synchronous import, normal GC, zero native dependencies.
+- **Pure TypeScript, no WASM** — synchronous import, normal GC, no native code required.
 
 **Where Ink is stronger:**
 

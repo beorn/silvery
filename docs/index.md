@@ -44,7 +44,7 @@ hero:
       link: https://github.com/beorn/silvery
 features:
   - title: Familiar React API
-    details: '<span class="line"><a href="/guide/react-19">React 18 + 19</a> — hooks, refs, effects, suspense, context, portals. Flexbox layout.</span><span class="line"><a href="/guide/silvery-vs-ink#compatibility">98.6% Ink compatible</a> — same Box/Text/useInput you already know.<a class="feature-link" href="/guide/silvery-vs-ink">Ink comparison →</a></span>'
+    details: '<span class="line"><a href="/guide/react-19">React 19.3+</a> — hooks, refs, effects, suspense, context, portals. Flexbox layout.</span><span class="line"><a href="/guide/silvery-vs-ink#compatibility">98.6% Ink compatible</a> — same Box/Text/useInput you already know.<a class="feature-link" href="/guide/silvery-vs-ink">Ink comparison →</a></span>'
   - title: Best-in-Class Performance
     details: '<span class="line"><a href="/guide/silvery-vs-ink#performance">3–27× faster</a> than Ink in mounted rerenders. <a href="/guide/silvery-vs-ink#output-efficiency">10–20× less terminal output</a>.</span><span class="line"><a href="https://beorn.codes/flexily">Flexily</a> layout (or Yoga). Pure TypeScript, no native code required. Bun and Node.js.<a class="feature-link" href="/guide/silvery-vs-ink#performance">Benchmarks →</a></span>'
   - title: Web-like Responsive Layout

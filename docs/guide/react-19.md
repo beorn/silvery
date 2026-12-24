@@ -7,22 +7,22 @@ Silvery is fully compatible with React 19. This guide covers React 19 specific f
 ```json
 {
   "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0"
+    "react": "^19.3.0"
   },
   "dependencies": {
-    "react-reconciler": "^0.33.0"
+    "react-reconciler": "^0.34.0"
   }
 }
 ```
 
-Silvery supports both React 18 and React 19 as peer dependencies. The `react-reconciler` version 0.33+ includes the necessary APIs for React 19 compatibility.
+Silvery requires React 19.3 or newer. Its `react-reconciler` 0.34 peers on `^19.3.0`, so an older React is refused at install instead of failing at render.
 
 ## Reconciler Configuration
 
-Silvery uses `react-reconciler` to integrate with React's rendering system. For React 19 (reconciler 0.33+), the following host config methods are required:
+Silvery uses `react-reconciler` to integrate with React's rendering system. For React 19 (reconciler 0.34+), the following host config methods are required:
 
 ```typescript
-// Update priority management (required for 0.33+)
+// Update priority management (required for 0.34+)
 setCurrentUpdatePriority(priority: number): void
 getCurrentUpdatePriority(): number
 resolveUpdatePriority(): number
@@ -212,7 +212,7 @@ bun pm ls react
 
 ### Console Warnings About Deprecated APIs
 
-Silvery's reconciler implementation uses the modern 0.33+ API. If you see deprecation warnings, they're likely from other dependencies. Check that all dependencies are up to date.
+Silvery's reconciler implementation uses the modern 0.34+ API. If you see deprecation warnings, they're likely from other dependencies. Check that all dependencies are up to date.
 
 ### StrictMode Double Effects
 

@@ -30,7 +30,8 @@ function markdownFiles(dir: string, out: string[] = []): string[] {
 function admitsReactBefore19_3(range: string): boolean {
   return range.split("||").some((branch) => {
     const m = branch.trim().match(/^(?:\^|~|>=|>|=)?\s*v?(\d+)(?:\.(\d+))?/)
-    if (!m) return false
+    // Fail closed: a range we cannot read as a floor ("*", "latest", a tag) must not pass as if it excluded 18.x.
+    if (!m) return true
     const major = Number(m[1])
     const minor = m[2] === undefined ? 0 : Number(m[2])
     return major < 19 || (major === 19 && minor < 3)
@@ -67,6 +68,34 @@ describe("contract: the package's public claims match its code", () => {
   test("no doc advertises an npm tag the published package does not have", () => {
     const docs = ["README.md", ...markdownFiles("docs")]
     const offenders = docs.filter((path) => read(path).includes("@silvery/examples"))
+    expect(offenders).toEqual([])
+  })
+
+  // The peer range is only half the claim: prose that still offers React 18 contradicts the install that refuses it.
+  test("no doc offers a React the peer range refuses", () => {
+    const docs = ["README.md", ...markdownFiles("docs")]
+    const offenders = docs.filter((path) => {
+      const text = read(path)
+      return (
+        text.includes("React 18 + 19") ||
+        text.includes("supports both React 18") ||
+        /"react":\s*"\^?18/.test(text)
+      )
+    })
+    expect(offenders).toEqual([])
+  })
+
+  // "zero native dependencies" is true of Flexily, the pure-TypeScript engine, and of nothing else we ship.
+  test("no doc claims zero native dependencies for anything but Flexily", () => {
+    const docs = ["README.md", ...markdownFiles("docs")]
+    const offenders: string[] = []
+    for (const path of docs) {
+      for (const line of read(path).split("\n")) {
+        if (/(?:zero|no) native (?:dep|dependencies)/.test(line) && !line.includes("Flexily")) {
+          offenders.push(`${path}: ${line}`)
+        }
+      }
+    }
     expect(offenders).toEqual([])
   })
 

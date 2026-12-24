@@ -31,7 +31,7 @@ The biggest differences at a glance:
 - **Still works in production** — despite being unmaintained, Blessed runs in thousands of deployed CLIs. The API is frozen, which means stability for apps that don't need new features.
 - **Zero-config terminal compatibility** — Blessed's terminfo/termcap parser handles obscure terminals. Silvery targets modern terminals (Kitty, Ghostty, WezTerm, iTerm2, Windows Terminal).
 
-**What's the same:** both are pure JavaScript/TypeScript with no native dependencies. Both abstract over raw terminal I/O. Both provide a widget/component tree model. Both handle padding, margin, and borders. Both work with Node.js.
+**What's the same:** both are pure JavaScript/TypeScript with no native code required. Both abstract over raw terminal I/O. Both provide a widget/component tree model. Both handle padding, margin, and borders. Both work with Node.js.
 
 ## Architecture: Imperative vs Declarative
 

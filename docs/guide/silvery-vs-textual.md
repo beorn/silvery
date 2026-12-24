@@ -31,7 +31,7 @@ The biggest differences at a glance:
 - **Hot reload** — CSS changes apply instantly during development without restarting.
 - **Mature widget library** — dozens of built-in widgets with consistent styling, including DataTable, Markdown viewer, DirectoryTree, Sparkline, and RichLog.
 
-**What's the same:** component trees, flexbox-capable layout, mouse support, scrollable containers, focus system, rich text styling, reactive state management, headless testing, clipboard, hyperlinks, pure interpreted language (no native deps). Both aim to make terminal UIs feel like web development.
+**What's the same:** component trees, flexbox-capable layout, mouse support, scrollable containers, focus system, rich text styling, reactive state management, headless testing, clipboard, hyperlinks, pure interpreted language, no native code required. Both aim to make terminal UIs feel like web development.
 
 ## At a Glance
 
