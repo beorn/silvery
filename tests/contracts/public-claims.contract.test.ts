@@ -25,8 +25,7 @@ function markdownFiles(dir: string, out: string[] = []): string[] {
   return out
 }
 
-// The peer range must not admit a React major the renderer cannot run on:
-// react-reconciler 0.34 peers on ^19.3.0, so a range that lets 18.x in breaks the install instead of refusing it.
+// react-reconciler 0.34 peers on ^19.3.0: a range admitting 18.x breaks the install instead of refusing it.
 function admitsReactBefore19_3(range: string): boolean {
   return range.split("||").some((branch) => {
     const m = branch.trim().match(/^(?:\^|~|>=|>|=)?\s*v?(\d+)(?:\.(\d+))?/)
