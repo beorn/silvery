@@ -1,8 +1,6 @@
 // silvery — multi-target rendering framework for React
 // Re-exports from @silvery/* packages
 
-export const VERSION = "0.0.1"
-
 // Curated app-composition surface. @silvery/create remains internal; keep
 // legacy tea()/definePlugin/createSlice out of the public umbrella.
 export { createBaseApp, pipe, useSlice, withRunners, withSlice, withSource } from "@silvery/create"

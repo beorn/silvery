@@ -35,7 +35,7 @@ React 18 + 19 with concurrent mode, Suspense, and flexbox layout. [Drop-in Ink c
 ### Shiny new stuff
 
 - **[Best-in-class performance](https://silvery.dev/guide/silvery-vs-ink#performance-size)** — **3–27× faster** (typically 15–20×) and **10–20× less terminal output** vs Ink 7.0 with its new incremental rendering, in mounted rerender benchmarks. Cell-level dirty tracking, only changed cells emit. Per-node skip for unchanged subtrees. Works in inline mode with native scrollback, not just fullscreen.
-- **Pure TypeScript, zero native deps** — no WASM, no build steps. [Layout via Flexily](https://silvery.dev/guide/layout-engine) (or Yoga). Works on Alpine, CI, Docker, everywhere.
+- **Pure TypeScript** — no WASM, no build steps, no native code required to install or run. [Layout via Flexily](https://silvery.dev/guide/layout-engine) (or Yoga). Works on Alpine, CI, Docker, everywhere.
 - **[Web-like responsive layout](https://silvery.dev/guide/silvery-vs-ink#responsive-layout)** — `useBoxRect()` returns actual dimensions during render. No post-render measurement, no two-pass layout cycle. Enables:
   - [Scroll containers](https://silvery.dev/guide/scrolling) — `overflow="scroll"` with virtualization
   - [Sticky positioning](https://silvery.dev/guide/layout-coordinates) — `position="sticky"` for headers and footers
@@ -73,7 +73,6 @@ Along the way, three principles emerged. Take the best from the web, stay true t
 ### Next steps
 
 - [Quick start](https://silvery.dev/getting-started/quick-start) — install, first app, deploy
-- [Interactive examples](https://silvery.dev/examples) — `npx @silvery/examples` to try them locally
 - [Silvery vs Ink](https://silvery.dev/guide/silvery-vs-ink) — feature comparison and migration guide
 
 > Install from npm; a git install resolves the TypeScript source and runs only under Bun.

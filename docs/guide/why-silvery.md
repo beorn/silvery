@@ -49,7 +49,7 @@ _Synchronous rerender throughput, mocked stdout. Reproduce: `bun run bench`. See
 | Ink 7.0 + Yoga WASM (baseline)     | 116.6 KB            |
 | `silvery/runtime` (core + flexily) | **114.9 KB (tied)** |
 
-Pure TypeScript, zero WASM, zero native dependencies, instant startup (no async WASM init).
+Pure TypeScript, zero WASM, no native code required, instant startup (no async WASM init).
 
 ### Why the speedup
 
@@ -99,7 +99,7 @@ Beyond responsive layout, the renderer provides:
 
 - **Atomic frame commit** — every frame wrapped in DEC mode 2026 (synchronized output). The terminal either sees old frame or new frame, never a half-drawn mixture. No flicker, no tearing, no component dropout during scroll.
 - **ANSI-aware cell compositing** — proper style stacking, not just string concatenation
-- **Pure TypeScript** — no WASM, no C++, no native dependencies. Runs on Node, Bun, and Deno
+- **Pure TypeScript** — no WASM, no C++, no native code required. Runs on Node, Bun, and Deno
 - **Stable memory** — normal JavaScript garbage collection, no WASM heap growth
 - **~99% Ink 7.0 test compatibility** — 918/931 tests pass. Existing Ink code works with minimal changes via the `silvery/ink` compatibility layer
 

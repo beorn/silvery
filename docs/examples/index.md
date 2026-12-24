@@ -2,26 +2,6 @@
 
 Explore Silvery's features through interactive examples:
 
-::: code-group
-
-```bash [npm]
-npx @silvery/examples
-```
-
-```bash [bun]
-bunx @silvery/examples
-```
-
-```bash [pnpm]
-pnpm dlx @silvery/examples
-```
-
-```bash [vp]
-vp @silvery/examples
-```
-
-:::
-
 ## By Feature
 
 | Example                                  | What it teaches                 | Key components                              |

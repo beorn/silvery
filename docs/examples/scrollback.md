@@ -11,26 +11,6 @@ next:
 
 # Scrollback
 
-::: code-group
-
-```bash [npm]
-npx @silvery/examples scrollback
-```
-
-```bash [bun]
-bunx @silvery/examples scrollback
-```
-
-```bash [pnpm]
-pnpm dlx @silvery/examples scrollback
-```
-
-```bash [vp]
-vp @silvery/examples scrollback
-```
-
-:::
-
 Terminal apps that produce output users want to review later — AI agents, test runners, build tools — have a fundamental problem. Traditional TUI frameworks render on the alternate screen buffer, which means the output vanishes when the app exits. You can't scroll back through it, can't Cmd+F to search it, can't select and copy across multiple screens of output.
 
 The usual alternative is raw stdout: just print lines. But then you lose layout, live updates, keyboard input, and interactivity.

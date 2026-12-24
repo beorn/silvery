@@ -118,21 +118,20 @@ function App() {
 await render(<App />).run()
 ```
 
-For large datasets, use `VirtualList` with `interactive` mode — it renders only visible items and handles keyboard navigation (j/k, Page Up/Down, Home/End):
+For large datasets, use `ListView` with `nav` — it renders only the rows in view and handles keyboard navigation (j/k, arrows, Page Up/Down, Home/End):
 
 ```tsx
-import { render, Box, VirtualList, Text } from "silvery"
+import { render, ListView, Text } from "silvery"
 
 const items = Array.from({ length: 1000 }, (_, i) => `Item ${i + 1}`)
 
 function App() {
   return (
-    <VirtualList
+    <ListView
       items={items}
       height={15}
-      itemHeight={1}
-      interactive
-      renderItem={(item, index, meta) => <Text inverse={meta?.isSelected}> {item} </Text>}
+      nav
+      renderItem={(item, _index, meta) => <Text inverse={meta.isCursor}> {item} </Text>}
       onSelect={(index) => console.log(`Selected: ${items[index]}`)}
     />
   )

@@ -49,7 +49,7 @@ When the umbrella import is too broad, import from the specific package.
 
 ### `silvery` -- umbrella
 
-Re-exports `@silvery/ag-react` plus a `VERSION` constant. Also provides compatibility shims:
+Re-exports `@silvery/ag-react`. Also provides compatibility shims:
 
 ```ts
 import { Box, Text, render, useInput } from "silvery" // everything from @silvery/ag-react

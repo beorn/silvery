@@ -13,7 +13,7 @@ faq:
   - q: "What components does Silvery include?"
     a: "45+ components across layout (Box, SplitView, Divider), input (TextInput, TextArea, SelectList, CommandPalette, Form), display (Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast), navigation (TreeView, ListView, VirtualList, Breadcrumb), and containers (Screen, ModalDialog, ScrollbackView). See the component catalog for the full list."
   - q: "Does Silvery work with Node.js and Bun?"
-    a: "Yes. Silvery is pure TypeScript with no native dependencies or WASM. It works with Bun (any version) and Node.js 23.6+ (which has native TypeScript type stripping)."
+    a: "Yes. Silvery is pure TypeScript with no native code required and no WASM. It works with Bun (any version) and Node.js 23.6+ (which has native TypeScript type stripping)."
   - q: "How do I test Silvery apps?"
     a: "Silvery provides two testing approaches. For fast unit tests, use createRenderer() from @silvery/test for headless rendering with text assertions. For full terminal verification (ANSI output, colors, scrollback, cursor positioning), use createTermless() which runs a real xterm.js emulator in-process."
   - q: "Does Silvery support mouse input?"
@@ -50,7 +50,7 @@ Both use React for terminal UIs. Silvery differs in several key ways:
 
 - **Layout-first rendering** — layout runs before content render, so components know their size during render via `useBoxRectDangerously()`. No components rendering at `width: 0`, no cascading measure→rerender cycles. See [Silvery vs Ink](/guide/silvery-vs-ink#responsive-layout).
 - **Fast incremental rendering** — cell-level dirty tracking. 3–27× faster (typically 15–20×) than Ink in our mounted rerender benchmarks. See the [detailed benchmarks](/guide/silvery-vs-ink#performance--size).
-- **Bundle parity with Ink+Yoga** — 114.9 KB gzipped runtime vs Ink+Yoga's 116.6 KB. Pure TypeScript, zero WASM, zero native dependencies.
+- **Bundle parity with Ink+Yoga** — 114.9 KB gzipped runtime vs Ink+Yoga's 116.6 KB. Pure TypeScript, zero WASM, no native code required.
 - **Larger component library** — 45+ components (vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13), including VirtualList, CommandPalette, TreeView, SplitView, Table, and Form
 - **Terminal protocol support** — Kitty keyboard, SGR mouse, synchronized output (DEC 2026), Sixel/Kitty graphics, clipboard, and more
 - **Dynamic inline scrollback** — live React zone at the bottom, completed items graduate to terminal-owned scrollback. Cmd+F works natively.
@@ -108,7 +108,7 @@ See the [component catalog](/guides/components) for usage examples and API docum
 
 ## Does Silvery work with Node.js and Bun?
 
-Yes. Silvery is pure TypeScript with no native dependencies or WASM. It works with:
+Yes. Silvery is pure TypeScript with no native code required and no WASM. It works with:
 
 - **Bun** -- any version, natively handles TypeScript
 - **Node.js 23.6+** -- uses native TypeScript type stripping (no compilation step)

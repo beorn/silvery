@@ -363,10 +363,6 @@ function Card({ item }) {
 
 CSS gives you `fit-content` (widest wrapped line) and greedy word-wrap. There's no way to say _"find the narrowest width that still produces exactly 3 lines"_ or _"break lines to minimize raggedness across the whole paragraph."_
 
-::: tip Interactive Demo
-Run `bunx @silvery/examples text layout` for a side-by-side visual comparison of snug-content bubbles, even wrapping, and the combined effect.
-:::
-
 Silvery adds these capabilities, inspired by [Pretext](https://chenglou.me/pretext/) (`@chenglou/pretext`).
 
 ### Width Sizing

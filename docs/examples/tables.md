@@ -11,26 +11,6 @@ next:
 
 # Tables & Data
 
-::: code-group
-
-```bash [npm]
-npx @silvery/examples data-explorer
-```
-
-```bash [bun]
-bunx @silvery/examples data-explorer
-```
-
-```bash [pnpm]
-pnpm dlx @silvery/examples data-explorer
-```
-
-```bash [vp]
-vp @silvery/examples data-explorer
-```
-
-:::
-
 Terminal data explorers need to handle thousands of rows, resize gracefully across terminal widths, and respond instantly to search queries. Silvery provides the primitives: a `Table` component with column alignment, `VirtualList` for constant-memory rendering of massive datasets, `useBoxRectDangerously()` for responsive column sizing, and `TextInput` for real-time filtering.
 
 ## Key Benefits
