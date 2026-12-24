@@ -77,18 +77,18 @@ function getExamples(): Example[] {
 
 function printHelp(): void {
   console.log(`
-${BOLD}${YELLOW}@silvery/examples${RESET} — Try silvery without installing
+${BOLD}${YELLOW}silvery examples${RESET} — Try silvery without installing
 
 ${BOLD}Usage:${RESET}
-  bunx @silvery/examples ${DIM}<name>${RESET}    Run an example by name (fuzzy match)
-  bunx @silvery/examples            List all available examples
-  bunx @silvery/examples --help     Show this help
+  bun examples/bin/cli.ts ${DIM}<name>${RESET}    Run an example by name (fuzzy match)
+  bun examples/bin/cli.ts            List all available examples
+  bun examples/bin/cli.ts --help     Show this help
 
 ${BOLD}Quick start:${RESET}
-  bunx @silvery/examples counter    Simple counter (Hello World)
-  bunx @silvery/examples dashboard  Responsive layout demo
-  bunx @silvery/examples kanban     Kanban board with keyboard nav
-  bunx @silvery/examples textarea   Rich text editor
+  bun examples/bin/cli.ts counter    Simple counter (Hello World)
+  bun examples/bin/cli.ts dashboard  Responsive layout demo
+  bun examples/bin/cli.ts kanban     Kanban board with keyboard nav
+  bun examples/bin/cli.ts textarea   Rich text editor
 
 ${DIM}Documentation: https://silvery.dev${RESET}
 `)
@@ -111,7 +111,7 @@ function printExampleList(examples: Example[]): void {
     console.log(`    ${nameStr}  ${descStr}`)
   }
 
-  console.log(`\n  ${DIM}Run: bunx @silvery/examples <name>${RESET}\n`)
+  console.log(`\n  ${DIM}Run: bun examples/bin/cli.ts <name>${RESET}\n`)
 }
 
 function findExample(examples: Example[], query: string): Example | undefined {
@@ -137,7 +137,7 @@ function printNoMatch(query: string, examples: Example[]): void {
     console.error(`  ${WHITE}${ex.name}${RESET}`)
   }
 
-  console.error(`\n${DIM}Run ${BOLD}bunx @silvery/examples${RESET}${DIM} for full list.${RESET}\n`)
+  console.error(`\n${DIM}Run ${BOLD}bun examples/bin/cli.ts${RESET}${DIM} for full list.${RESET}\n`)
 }
 
 // =============================================================================
@@ -234,8 +234,6 @@ async function main(): Promise<void> {
     return
   }
 
-  // "bunx @silvery/examples counter" → run counter example directly
-  // "bunx @silvery/examples" → list (handled above by args.length === 0)
   await exampleCommand(args)
 }
 

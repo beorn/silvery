@@ -150,24 +150,6 @@ function App() {
 }
 ```
 
-## Running the Examples
-
-```bash
-cd silvery
-
-# Key chord tester
-bun examples/kitty/keys.tsx
-
-# Kitty keyboard input demo
-bun examples/kitty/input.tsx
-
-# Image rendering
-bun examples/kitty/image-component.tsx
-
-# Canvas painting
-bun examples/kitty/paint.tsx
-```
-
 ## Features Used
 
 | Feature            | Usage                                 |

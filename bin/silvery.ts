@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 /**
- * silvery CLI — delegates to @silvery/examples.
- * Tries local workspace first, then npx @silvery/examples.
+ * silvery CLI — runs an example from this workspace, and names the checkout that has them when it cannot.
  */
 import { resolve, dirname, join } from "node:path"
 import { readFileSync, existsSync } from "node:fs"
@@ -55,7 +54,9 @@ if (existsSync(workspaceCli)) {
   const proc = spawn(runtime, runArgs, { stdio: "inherit" })
   proc.on("exit", (code) => process.exit(code ?? 1))
 } else {
-  // npm consumer: delegate to @silvery/examples bin
-  const proc = spawn("npx", ["@silvery/examples", ...delegateArgs], { stdio: "inherit" })
-  proc.on("exit", (code) => process.exit(code ?? 1))
+  // The example package npm serves is 0.18.0 from April, so delegating to it runs an example older than silvery.
+  console.error(
+    `silvery: the examples ship with the repository, not with this package. In a checkout of it: bun examples/bin/cli.ts ${delegateArgs.join(" ")}`.trim(),
+  )
+  process.exit(1)
 }

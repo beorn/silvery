@@ -404,17 +404,15 @@ Providers consume **headless machines** from `@silvery/headless` — pure `(stat
 
 ## Examples
 
-| File                  | Layer             | Description             |
-| --------------------- | ----------------- | ----------------------- |
-| `run-counter.tsx`     | `run()`           | React hooks counter     |
-| `app-todo.tsx`        | `createApp()`     | Todo list with Zustand  |
-| `hello-runtime.tsx`   | `createRuntime()` | Minimal static render   |
-| `runtime-counter.tsx` | `createRuntime()` | Counter with schedule() |
-| `mode3-counter.tsx`   | `createRuntime()` | Elm-style with keyboard |
+| File                              | Layer         | Description                                        |
+| --------------------------------- | ------------- | -------------------------------------------------- |
+| `examples/components/hello.tsx`   | `run()`       | The simplest app: styled text, exits on a keypress |
+| `examples/components/counter.tsx` | `run()`       | React hooks counter driven by `useInput`           |
+| `examples/apps/app-todo.tsx`      | `createApp()` | Todo list built with `pipe()` and `createApp()`    |
 
 Run examples:
 
 ```bash
-bun examples/run-counter.tsx
-bun examples/app-todo.tsx
+bun examples/components/hello.tsx
+bun examples/apps/app-todo.tsx
 ```

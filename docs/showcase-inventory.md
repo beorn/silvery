@@ -196,10 +196,6 @@ These demos exist and work but are not referenced by any documentation page (onl
 | Gallery paint tab (`apps/gallery.tsx`)   | Paint (`kitty/paint.tsx`)                    | Both have half-block pixel drawing. Gallery is simpler version, Paint is flagship with Kitty overlay      |
 | Canvas (`kitty/canvas.tsx`)              | Gallery paint tab (`apps/gallery.tsx`)       | Both do half-block pixel drawing, but Canvas is raw mouse-driven, Gallery is keyboard-driven              |
 
-### Doc Pages That Reference Non-Existent Demos
-
-No broken links found. All `bun examples/` paths in doc pages correspond to existing files.
-
 ## Recommendations
 
 1. **Add screenshots** for AI Coding Agent, CLI Wizard, Theme, and Panes -- these are visually impressive demos that would strengthen the docs

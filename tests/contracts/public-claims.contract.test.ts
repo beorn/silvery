@@ -4,7 +4,7 @@
  * @consumer Everyone who installs @silvery from npm and reads the README or docs
  * @testonly none
  */
-import { readFileSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
@@ -104,5 +104,26 @@ describe("contract: the package's public claims match its code", () => {
     const docs = ["README.md", ...markdownFiles("docs")]
     const offenders = docs.filter((path) => read(path).includes("`VERSION` constant"))
     expect(offenders).toEqual([])
+  })
+
+  test("every example path a page tells you to run exists", () => {
+    const docs = ["README.md", ...markdownFiles("docs")]
+    const offenders: string[] = []
+    for (const path of docs) {
+      for (const match of read(path).matchAll(/bun (examples\/\S+)/gu)) {
+        const named = (match[1] ?? "").replace(/[`.,)]+$/u, "")
+        if (!existsSync(join(root, named))) offenders.push(`${path}: ${named}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  test("the examples CLI names the command that runs it here", () => {
+    expect(read("examples/bin/cli.ts")).not.toContain("bunx @silvery/examples")
+    const binsThatLoadTheNpmExamples = readdirSync(join(root, "bin")).filter((name) =>
+      read(`bin/${name}`).includes("@silvery/examples"),
+    )
+    expect(binsThatLoadTheNpmExamples).toEqual([])
+    expect(read("bin/silvery.ts")).toContain("bun examples/bin/cli.ts")
   })
 })
