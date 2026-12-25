@@ -1,5 +1,7 @@
 ---
 layout: home
+title: Silvery — React for modern terminal apps
+titleTemplate: false
 head:
   - - script
     - type: application/ld+json
