@@ -35,9 +35,36 @@ function findPackageRoot(startDir: string): string {
 const root = findPackageRoot(__dirname)
 const args = process.argv.slice(2)
 
+function packageVersion(): string {
+  try {
+    return readPackageJson(resolve(root, "package.json")).version ?? "unknown"
+  } catch {
+    return "unknown"
+  }
+}
+
 if (args.includes("--version") || args.includes("-v")) {
-  const pkg = readPackageJson(resolve(root, "package.json"))
-  console.log(`silvery ${pkg.version}`)
+  console.log(`silvery ${packageVersion()}`)
+  process.exit(0)
+}
+
+// Help answers before the examples search: the npm package ships no examples, and every miss in that search is an
+// error. Only an example's name still ends in the sentence that says where the examples are.
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(`silvery ${packageVersion()}
+
+Runs one of Silvery's examples from a checkout of the repository.
+
+Usage:
+  silvery <name>       run an example by name
+  silvery --version    print the version
+  silvery --help       print this help
+
+This package does not ship the examples. In a checkout of it:
+  bun examples/bin/cli.ts <name>    run an example
+  bun examples/bin/cli.ts           list every example
+
+Documentation: https://silvery.dev`)
   process.exit(0)
 }
 
