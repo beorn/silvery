@@ -9,7 +9,7 @@
     "bench:compare": "SILVERY_STRICT=0 bunx --bun vitest bench --reporter=verbose"
   },
   "dependencies": {
-    "ink": "7.0.0",
+    "ink": "7.1.1",
     "react": "19.3.1",
     "vitest": "5.1.2"
   }
