@@ -37,14 +37,7 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/**
- * Names a doc imports from the public entry point that it does not carry.
- *
- * Both shapes of import statement count: the pages this bead fixed used one line
- * (`import { VirtualList } from "silvery"`) and the reference pages used several,
- * and a doc teaches a throwing import either way. `import type` is skipped — a type
- * cannot throw — and a name imported with the `type` modifier is skipped with it.
- */
+/** Names a doc imports from the public entry point that it does not carry. */
 function missingEntryPointImports(
   text: string,
   exposed: { values: Set<string>; types: Set<string> },
