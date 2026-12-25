@@ -121,46 +121,26 @@ React 19, Box/Text, flexbox, `useInput`, `useApp`/exit, `Static`, `Transform`, b
 
 ## Performance
 
-_Reproduce: `cd benchmarks && SILVERY_STRICT=0 bunx --bun vitest bench silvery-vs-ink --reporter=verbose`_
+_Reproduce: `cd benchmarks && NODE_ENV=production bun benchmarks/plain-bun.ts` (no test runner in the path) or `SILVERY_STRICT=0 bunx --bun vitest bench silvery-vs-ink --reporter=verbose`_
 
-Two axes, measured separately and never mixed. **Mounted rerender** — both frameworks keep an app mounted and call `rerender()` with the same prop change; Silvery is faster on every case below. **Cold render** — both build a tree into a string with no mounted frame to diff; Ink is faster on every case but a styled list, where the two are even. The numbers stand in the two tables on this page and nowhere else, so a re-run changes one file.
+Two axes, measured separately and never mixed. **Mounted rerender** — both frameworks keep an app mounted and call `rerender()` with the same prop change; Silvery is faster on every mounted case we have measured, in every harness we have used. **Cold render** — both build a tree into a string with no mounted frame to diff; Ink is faster on flat and kanban shapes, the two are close on a styled list, and a nested-tree shape has come out either way depending on the harness.
 
 ### Mounted rerender throughput
 
-Both sides render the same React tree and apply the same prop change. The measurement is the claim; no internal cause is asserted here.
+Silvery is faster on every mounted scenario measured. The size of the lead is the part that has not settled: a vitest harness that loads Silvery's TypeScript source through the test runner's module proxy puts the lead at 1.8–10.5×, while a plain Bun run with no runner in the path puts it at 3.4–12× on the same shapes. The module proxy slows only the source-loaded side, so the plain run is the number to trust; both are one host and neither is a quiet one.
 
-| Scenario                                  | Silvery faster by |
-| ----------------------------------------- | ----------------- |
-| Mounted cursor 20-item (all visible)      | **2.3–2.6×**      |
-| Mounted cursor 100-item                   | **3.3–3.7×**      |
-| Mounted kanban 5×20                       | **1.8–2.0×**      |
-| Memo'd cursor 100 (inverse)               | **7.9–9.6×**      |
-| Memo'd cursor 1000 (inverse)              | **9.1–10.5×**     |
-| useState memo'd 100-item toggle           | **3.6–4.9×**      |
-| useState memo'd 500-item toggle           | **5.7–6.5×**      |
-| useState memo'd kanban 5×20               | **2.2–2.6×**      |
-| Reused renderer vs one-shot — cursor 100  | **3.6–8.3×**      |
-| Reused renderer vs one-shot — cursor 1000 | **1.8–3.7×**      |
-| Reused renderer vs one-shot — kanban 5×20 | **2.2–2.3×**      |
+No table is printed here until that is settled with **one** harness on a quiet host. A number that changes with the harness is not yet a number we should print.
 
 ### Cold render (one-shot)
 
-Both render a tree from scratch into a string — Ink's `renderToString` against Silvery's `renderStringSync` — with the same React tree and identical terminal dimensions. There is no mounted frame on either side, so dirty tracking cannot help; this is layout plus string building only.
+Both render a tree from scratch into a string — Ink's `renderToString` against Silvery's `renderStringSync` — with the same React tree. Two caveats that decide the result and that the earlier tables hid:
 
-| Scenario                       | Faster | Ratio    |
-| ------------------------------ | ------ | -------- |
-| Deep tree — 20 levels          | Ink    | 3.7–4.2× |
-| Deep tree — 50 levels          | Ink    | 4.4–5.0× |
-| Flat list — 10 items (80×24)   | Ink    | 2.6–2.9× |
-| Flat list — 100 items (80×24)  | Ink    | 2.3–2.5× |
-| Flat list — 100 items (200×60) | Ink    | 1.4–1.5× |
-| Styled list — 100 items        | even   | 0.9–2.1× |
-| Kanban 5×10 (80×24)            | Ink    | 2.6–4.4× |
-| Kanban 5×20 (200×60)           | Ink    | 1.6–2.0× |
+- Ink's `renderToString` takes **`columns` only**; it has no height, so it lays out and prints every line. Silvery's `renderStringSync` defaults to `height: 24` and **clips**, so a comparison must hand it a height it cannot clip at, or it is doing less work than Ink.
+- Ink ahead on flat lists and kanban boards (1.2–2.3× in the plain run, 1.4–5× in the vitest one); a styled list is close in both; a nested-border tree came out 1.5–3.9× in Silvery's favour in the plain run and 3.7–5× in Ink's in the vitest one, so the deep-tree direction is **fixture-dependent** and no deep row is claimed here.
 
-**Read the table honestly:** on a cold render Ink wins, by 1.4× to 5×, because Yoga's WASM layout is genuinely fast when there is nothing to diff — and on a styled list the two are within run-to-run noise of each other. Silvery's advantage appears only once an app is mounted, where dirty tracking skips clean nodes on later frames. Pick by workload: a long-lived interactive app, or a one-shot string.
+The same rule applies: no table until one harness, one quiet host.
 
-_Snapshot: 32-core Linux host shared with other work, 2026-12-25, Bun 1.4.5, Ink 7.1.1, React 19.3.1, `NODE_ENV=test`, four consecutive runs of the same file. Each cell is the range of the four per-run ratios (Ink ms ÷ Silvery ms), so a cell's width is that host's run-to-run noise rather than a modelling interval: single-run means moved by up to 30% on the allocation-heavy cases. The April snapshot's mounted cursor 200×60 and memo'd kanban 5×50 rows are dropped rather than carried over unreproduced._
+### Output efficiency
 
 ### Output efficiency
 
