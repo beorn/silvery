@@ -48,8 +48,6 @@ if (args.includes("--version") || args.includes("-v")) {
   process.exit(0)
 }
 
-// Help answers before the examples search: the npm package ships no examples, and every miss in that search is an
-// error. Only an example's name still ends in the sentence that says where the examples are.
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`silvery ${packageVersion()}
 
