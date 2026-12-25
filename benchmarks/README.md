@@ -37,7 +37,7 @@ Both use their fastest synchronous render path:
 - **Silvery**: `@silvery/test` `createRenderer` uses the same production render core — no test-only code paths
 - **I/O**: Both use mocked stdout — no real terminal I/O is measured
 - **STRICT mode**: Disabled (`SILVERY_STRICT=0`) to avoid O(cells) verification overhead
-- **Ink version**: 7.0.0 (installed as devDependency)
+- **Ink version**: 7.1.1 (installed as devDependency)
 - **Runtime**: Bun (both frameworks). Node.js results pending
 - **Fair comparison**: Same React trees, same terminal dimensions, same iteration methodology
 
@@ -45,7 +45,7 @@ Both use their fastest synchronous render path:
 
 See the [Silvery vs Ink comparison page](https://silvery.dev/guide/silvery-vs-ink#performance) for formatted results.
 
-Silvery is 3-27x faster in mounted rerender scenarios, with memoized interactive
-updates typically landing around 15-20x. Cold one-shot renders are a separate
-axis: Silvery wins larger flat/styled/kanban cases, while Ink wins tiny flat
-lists and deep nesting.
+Silvery is faster than Ink when a mounted app updates; on a cold one-shot render,
+with no mounted frame to diff, Ink is faster — including on a styled list. The
+measured ranges, the method and the reproduce line live on one page:
+https://silvery.dev/guide/silvery-vs-ink#performance

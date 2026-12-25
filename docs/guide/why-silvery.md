@@ -25,22 +25,11 @@ No prop drilling, no post-render measurement, no `width: 0` on first paint. This
 
 ## Performance
 
-Silvery's atomic layout-first pipeline + cell-level buffer diff make it **3–27× faster than Ink 7.0 (typically 15–20×)** in our mounted rerender benchmarks. The output phase emits **10–20× less output** (much more for large trees) to the terminal than Ink's line-level diff.
+Silvery is faster than Ink when a mounted app updates, and Ink is faster when a tree is rendered once into a string with no mounted frame to diff. The measured numbers, the method, the output-size counts and the reproduce line are all on the [benchmarks page](/guide/silvery-vs-ink#performance).
 
-### Mounted rerender throughput
+### Speed
 
-| Scenario                               | Silvery advantage |
-| -------------------------------------- | ----------------- |
-| Cursor move 20-item (all visible)      | **2.7×**          |
-| Cursor move 100-item                   | **3.1×**          |
-| Kanban move editing marker             | **3.3×**          |
-| Memo'd cursor highlight 100 (inverse)  | **5.3×**          |
-| Memo'd cursor highlight 1000 (inverse) | **6.1×**          |
-| Memo'd 100-item single toggle          | **5.1×**          |
-| Memo'd 500-item single toggle          | **5.7×**          |
-| Memo'd kanban 5×20 move editing marker | **4.3×**          |
-
-_Synchronous rerender throughput, mocked stdout. Reproduce: `bun run bench`. See [detailed benchmarks](/guide/silvery-vs-ink#performance-size) for methodology._
+See the [benchmarks page](/guide/silvery-vs-ink#performance) for the mounted-rerender and cold-render tables, the method and the reproduce line.
 
 ### Bundle size — parity with Ink+Yoga
 
