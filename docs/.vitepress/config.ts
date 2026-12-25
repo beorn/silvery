@@ -1,3 +1,5 @@
+import type MarkdownIt from "markdown-it"
+import type StateCore from "markdown-it/lib/rules_core/state_core.mjs"
 import { defineConfig } from "vitepress"
 import { withMermaid } from "vitepress-plugin-mermaid"
 import llmstxt from "vitepress-plugin-llms"
@@ -60,6 +62,61 @@ function enrichManualLinks(html: string): string {
   })
 }
 
+/**
+ * VitePress derives a page's <title> with `md.parseInline(frontmatter.title, {})`, and
+ * markdown-it's parseInline runs core rules. The glossary linker is a core rule, so it
+ * wrapped a glossary term in a title ("Ink", "Silvery") in an <a>, and a title token that
+ * carries HTML resolves to an empty string (shouldAllowHtml: false) — the page then fell
+ * back to the bare site name. An autolink belongs in prose, not in a <title>, so keep the
+ * linker out of inline-only parses.
+ */
+function keepTitlesOutOfGlossaryLinks(md: MarkdownIt): void {
+  const rules = md.core.ruler as unknown as {
+    __rules__: Array<{ name: string; fn: (state: StateCore) => void }>
+  }
+  const entry = rules.__rules__.find((rule) => rule.name === "glossary_links")
+  if (!entry) {
+    throw new Error(
+      "[glossary] core rule 'glossary_links' not found — the <title> guard cannot be installed",
+    )
+  }
+  const link = entry.fn
+  entry.fn = (state) => {
+    if (!state.inlineMode) link(state)
+  }
+}
+
+const SITE_NAME = "Silvery"
+/** The one page allowed to carry the bare site name as its <title>. */
+const TITLE_EXEMPT = new Set(["index.md"])
+/** Every page's final title, as VitePress resolved it, recorded for the check below. */
+const pageTitles = new Map<string, string>()
+
+/**
+ * Every page's <title> must be its own, not the bare site name: a page whose title
+ * resolves to "" (or to "Silvery") tells search engines and tabs nothing.
+ */
+function checkEveryPageHasItsOwnTitle(): void {
+  if (pageTitles.size === 0) {
+    throw new Error(
+      "[seo] transformPageData recorded no page titles — the <title> check measured nothing",
+    )
+  }
+  const bare: string[] = []
+  for (const [file, title] of pageTitles) {
+    if (TITLE_EXEMPT.has(file)) continue
+    const trimmed = title.trim()
+    if (trimmed === "" || trimmed === SITE_NAME) {
+      bare.push(`${file} → ${trimmed === "" ? "no title" : `"${trimmed}"`}`)
+    }
+  }
+  if (bare.length > 0) {
+    throw new Error(
+      `[seo] ${bare.length} page(s) would be titled with the bare site name "${SITE_NAME}": ${bare.join("; ")}`,
+    )
+  }
+}
+
 const seoOptions = {
   hostname: "https://silvery.dev",
   siteName: "Silvery",
@@ -111,6 +168,7 @@ export default withMermaid(
     markdown: {
       config(md) {
         md.use(glossaryPlugin, { entities: glossary })
+        keepTitlesOutOfGlossaryLinks(md)
       },
     },
 
@@ -138,11 +196,14 @@ export default withMermaid(
         }
       }
       // SEO metadata
-      return seoTransformPageData(seoOptions)(pageData, ctx)
+      const transformed = seoTransformPageData(seoOptions)(pageData, ctx)
+      pageTitles.set(pageData.relativePath, pageData.title ?? "")
+      return transformed
     },
 
     buildEnd(siteConfig) {
       validateGlossary(glossary, siteConfig)
+      checkEveryPageHasItsOwnTitle()
     },
 
     themeConfig: {
