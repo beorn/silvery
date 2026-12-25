@@ -5,11 +5,11 @@ faq:
   - q: "What is Silvery?"
     a: "Polished terminal apps in React. Silvery provides a component library, layout-first rendering with per-node dirty tracking, responsive layout via useBoxRectDangerously(), and full support for modern terminal protocols. Three principles guide the project: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance. It works with Bun and Node.js (23.6+)."
   - q: "How does Silvery compare to Ink?"
-    a: "Both use React for terminal UIs. Silvery's key differences are layout-first rendering (components know their size during render via useBoxRectDangerously()), comparable performance with different strengths (faster on mounted rerenders, while Ink is faster rendering a tree from scratch — see the benchmarks), bundle-parity with Ink+Yoga (114.9 KB vs 116.6 KB gzipped), a larger component library (vs Ink's 6 core + @inkjs/ui's 13), and comprehensive terminal protocol support (Kitty keyboard, SGR mouse, graphics, synchronized output). Ink has a larger ecosystem and is the established standard."
+    a: "Both use React for terminal UIs. Silvery's key differences are layout-first rendering (components know their size during render via useBoxRectDangerously()), comparable performance with different strengths (faster on mounted rerenders, while Ink is ahead on most cold one-shot renders — see the benchmarks), bundle-parity with Ink+Yoga (114.9 KB vs 116.6 KB gzipped), a larger component library (vs Ink's 6 core + @inkjs/ui's 13), and comprehensive terminal protocol support (Kitty keyboard, SGR mouse, graphics, synchronized output). Ink has a larger ecosystem and is the established standard."
   - q: "Is Silvery compatible with existing Ink code?"
     a: "Yes. Silvery provides a compatibility layer via silvery/ink and silvery/chalk that passes ~99% of Ink 7.0's test suite (918/931 tests). Most Ink code works with import path changes."
   - q: "How fast is Silvery compared to Ink?"
-    a: "Silvery is faster on mounted rerenders, and Ink is faster when rendering a tree from scratch (no mounted frame to diff). Both are fast enough for 60fps at typical terminal sizes. The cell-level output phase also sends fewer bytes per update than Ink's line-level diff. The measured numbers are on the Silvery vs Ink benchmarks page."
+    a: "Silvery is faster on mounted rerenders, and Ink is ahead on most cold one-shot renders, where there is no mounted frame to diff. Both are fast enough for 60fps at typical terminal sizes. For an update in a document taller than the screen, the cell-level output phase also sends fewer bytes than Ink; when the document fits the screen the two are level. The measured numbers are on the Silvery vs Ink benchmarks page."
   - q: "What components does Silvery include?"
     a: "A component library across layout (Box, SplitView, Divider), input (TextInput, TextArea, SelectList, CommandPalette, Form), display (Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast), navigation (TreeView, ListView, Breadcrumb), and containers (Screen, ModalDialog). See the component catalog for the full list."
   - q: "Does Silvery work with Node.js and Bun?"
@@ -49,7 +49,7 @@ Three principles guide the project: take the best from the web, stay true to the
 Both use React for terminal UIs. Silvery differs in several key ways:
 
 - **Layout-first rendering** — layout runs before content render, so components know their size during render via `useBoxRectDangerously()`. No components rendering at `width: 0`, no cascading measure→rerender cycles. See [Silvery vs Ink](/guide/silvery-vs-ink#responsive-layout).
-- **Fast incremental rendering** — cell-level dirty tracking. Faster than Ink 7.1 on mounted rerenders; a cold one-shot render goes the other way. See the [detailed benchmarks](/guide/silvery-vs-ink#performance--size).
+- **Fast incremental rendering** — cell-level dirty tracking. Faster than Ink 7.1 on mounted rerenders; on a cold one-shot render Ink is ahead on most shapes. See the [detailed benchmarks](/guide/silvery-vs-ink#performance--size).
 - **Bundle parity with Ink+Yoga** — 114.9 KB gzipped runtime vs Ink+Yoga's 116.6 KB. Pure TypeScript, zero WASM, no native code required.
 - **Larger component library** — a large built-in set (vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13), including ListView, CommandPalette, TreeView, SplitView, Table, and Form
 - **Terminal protocol support** — Kitty keyboard, SGR mouse, synchronized output (DEC 2026), Sixel/Kitty graphics, clipboard, and more
@@ -75,7 +75,7 @@ For new code, use Silvery's native APIs to take advantage of responsive layout a
 
 ## How fast is Silvery compared to Ink?
 
-Silvery is faster than Ink 7.1 when a mounted app updates — both frameworks keep an app mounted and call `rerender()` — and Ink is faster when a tree is rendered once into a string with no mounted frame to diff. The measured ranges, the method and the reproduce line live in one place, so a re-run changes one page: [Silvery vs Ink → benchmarks](/guide/silvery-vs-ink#performance--size).
+Silvery is faster than Ink 7.1 when a mounted app updates — both frameworks keep an app mounted and call `rerender()` — and Ink is ahead on most shapes when a tree is rendered once into a string with no mounted frame to diff. The measured ranges, the method and the reproduce line live in one place, so a re-run changes one page: [Silvery vs Ink → benchmarks](/guide/silvery-vs-ink#performance--size).
 
 Beyond CPU time, Silvery's cell-level output phase sends fewer bytes per update than Ink does, much more so once the document is taller than the terminal; the measured byte counts are on the same page.
 

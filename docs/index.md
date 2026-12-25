@@ -45,8 +45,8 @@ hero:
 features:
   - title: Familiar React API
     details: '<span class="line"><a href="/guide/react-19">React 19.3+</a> — hooks, refs, effects, suspense, context, portals. Flexbox layout.</span><span class="line"><a href="/guide/silvery-vs-ink#compatibility">98.6% Ink compatible</a> — same Box/Text/useInput you already know.<a class="feature-link" href="/guide/silvery-vs-ink">Ink comparison →</a></span>'
-  - title: Best-in-Class Performance
-    details: '<span class="line"><a href="/guide/silvery-vs-ink#performance">Faster</a> than Ink when a mounted app updates — and Ink is faster when a tree is drawn once. <a href="/guide/silvery-vs-ink#output-efficiency">Fewer bytes per update</a>.</span><span class="line"><a href="https://beorn.codes/flexily">Flexily</a> layout (or Yoga). Pure TypeScript, no native code required. Bun and Node.js.<a class="feature-link" href="/guide/silvery-vs-ink#performance">Benchmarks →</a></span>'
+  - title: Measured performance, both ways
+    details: '<span class="line"><a href="/guide/silvery-vs-ink#performance">Faster</a> than Ink when a mounted app updates — and Ink is ahead on most cold one-shot shapes. <a href="/guide/silvery-vs-ink#output-efficiency">Fewer bytes per update</a> for a list taller than the screen.</span><span class="line"><a href="https://beorn.codes/flexily">Flexily</a> layout (or Yoga). Pure TypeScript, no native code required. Bun and Node.js.<a class="feature-link" href="/guide/silvery-vs-ink#performance">Benchmarks →</a></span>'
   - title: Web-like Responsive Layout
     details: '<span class="line"><a href="/guide/hooks">useBoxRectDangerously()</a> — real dimensions during render.</span><span class="line"><a href="/guide/scrolling">Scroll containers</a> — virtualization + <a href="/guide/layout-coordinates">sticky positioning</a>.</span><span class="line"><a href="/guide/ansi-layering">ANSI compositing</a> — color blending with alpha.<a class="feature-link" href="/guide/layouts">Layout guide →</a></span>'
   - title: Inline, Fullscreen, or Both

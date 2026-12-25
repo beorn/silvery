@@ -19,7 +19,7 @@ Terminal-based AI coding agents have unique UI requirements: streaming output th
 
 **Command introspection for AI agents.** The `withCommands` plugin exposes every action with an ID, name, description, and keybindings. An AI agent can read `cmd.all()` to decide which actions to invoke, turning the TUI into a programmable interface.
 
-**Streaming-friendly incremental rendering.** When an LLM streams tokens, only the message being appended changes. Silvery tracks dirty flags per node and re-renders only what changed — 169us per update versus 20.7ms for a full-screen repaint. At 50 tokens per second, that's the difference between smooth scrolling and visible flicker.
+**Streaming-friendly incremental rendering.** When an LLM streams tokens, only the message being appended changes. Silvery tracks dirty flags per node and re-renders only what changed, so appending a token repaints one line instead of the whole screen. At 50 tokens per second that is the difference between smooth scrolling and visible flicker.
 
 **Bracketed paste for code snippets.** The `usePaste` hook receives multi-line pasted text as a single event instead of individual keystrokes.
 
@@ -167,7 +167,7 @@ const streamTokens = async (messageId: number, generator: AsyncGenerator<string>
 | `TextInput`           | Message input with readline shortcuts     |
 | `usePaste`            | Multi-line code pasting                   |
 | `withCommands`        | AI agent command introspection            |
-| Incremental rendering | 169us per streaming token update          |
+| Incremental rendering | only the changed lines are repainted      |
 
 ## What Silvery Adds
 

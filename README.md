@@ -34,7 +34,7 @@ React 19.3+ with concurrent mode, Suspense, and flexbox layout. [Drop-in Ink com
 
 ### Shiny new stuff
 
-- **[Best-in-class performance](https://silvery.dev/guide/silvery-vs-ink#performance-size)** — faster than Ink 7.1 when a mounted app updates, and fewer bytes per update; when both render a tree from scratch with no mounted frame, Ink is faster. The measured numbers, method and reproduce line are on the benchmarks page. Cell-level dirty tracking, only changed cells emit. Per-node skip for unchanged subtrees. Works in inline mode with native scrollback, not just fullscreen.
+- **[Measured performance](https://silvery.dev/guide/silvery-vs-ink#performance-size)** — faster than Ink 7.1 when a mounted app updates, and fewer bytes per update for a list taller than the screen; when both render a tree from scratch, Ink is ahead on most shapes. The measured numbers, method and reproduce line are on the benchmarks page. Cell-level dirty tracking, only changed cells emit. Per-node skip for unchanged subtrees. Works in inline mode with native scrollback, not just fullscreen.
 - **Pure TypeScript** — no WASM, no build steps, no native code required to install or run. [Layout via Flexily](https://silvery.dev/guide/layout-engine) (or Yoga). Works on Alpine, CI, Docker, everywhere.
 - **[Web-like responsive layout](https://silvery.dev/guide/silvery-vs-ink#responsive-layout)** — `useBoxRect()` returns actual dimensions during render. No post-render measurement, no two-pass layout cycle. Enables:
   - [Scroll containers](https://silvery.dev/guide/scrolling) — `overflow="scroll"` with virtualization

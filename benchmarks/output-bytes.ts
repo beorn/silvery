@@ -1,25 +1,41 @@
 /**
- * Output Bytes Measurement — Silvery vs Ink
+ * Output Bytes Measurement — Silvery vs Ink 7.1.1
  *
- * Measures bytes emitted per incremental update for both frameworks.
- * Not a throughput benchmark — this measures output size, which matters
- * for SSH, tmux, mosh, screen recorders, and tiling WMs.
+ * Measures bytes emitted for ONE incremental update (moving a row highlight),
+ * counted on a mock stdout. Not a throughput benchmark — this is output size,
+ * which matters for SSH, tmux, mosh, screen recorders and tiling WMs.
  *
- * Run: bun benchmarks/output-bytes.ts
+ * Three things this harness got wrong before, all fixed here:
+ *   - Ink was rendered with `debug: true`, which makes Ink write the full frame
+ *     and skip its own diff (ink/build/ink.js). The Ink column was a full frame,
+ *     not an update. This runs Ink with `debug: false` and waits for the frame.
+ *   - With `debug: false` Ink defers the frame, so a synchronous read sees 0
+ *     bytes. Every Ink measurement here waits for the throttled write.
+ *   - Only documents TALLER than the terminal were measured, which is where
+ *     Silvery cuts rows Ink prints. The fits-in-viewport rows are here too, with
+ *     both Ink settings (incrementalRendering is off by default).
+ *
+ * Byte counts are deterministic: each scenario runs three times and the script
+ * exits non-zero if any repeat disagrees.
+ *
+ * Run: NODE_ENV=production bun benchmarks/output-bytes.ts
  */
-
 import React from "react"
 import { Writable } from "node:stream"
 import { createRenderer } from "silvery/test"
 import { Box as SBox, Text as SText } from "silvery"
 import { render as inkRender, Box as IBox, Text as IText } from "ink"
 
-// Byte-counting mock stdout for Ink
-function createCountingStdout(cols: number, rows: number) {
-  let totalBytes = 0
+const REPEATS = 3
+const LINE = "Item"
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function countingStdout(cols: number, rows: number) {
+  let total = 0
   const stream = new Writable({
     write(chunk, _encoding, cb) {
-      totalBytes += typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.length
+      total += typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.length
       cb()
     },
   })
@@ -32,152 +48,143 @@ function createCountingStdout(cols: number, rows: number) {
   return {
     stream: stream as unknown as NodeJS.WriteStream,
     get bytes() {
-      return totalBytes
+      return total
     },
     reset() {
-      totalBytes = 0
+      total = 0
     },
   }
 }
 
-// Silvery: createRenderer uses headless term internally.
-// The `ansi` property gives us the full ANSI output string.
-// For incremental updates, we compare consecutive ansi outputs' byte sizes.
-// But that gives the FULL frame, not the diff. We need the actual bytes sent.
-//
-// Use term.paint() to get the actual diff output.
-import { createTerm } from "@silvery/ag-term"
+const sTree = (items: number, hot: number) =>
+  React.createElement(
+    SBox,
+    { flexDirection: "column" },
+    ...Array.from({ length: items }, (_, i) =>
+      React.createElement(
+        SBox,
+        { key: i, backgroundColor: i === hot ? "#334155" : undefined },
+        React.createElement(SText, null, `${LINE} ${i}: Some content here for a realistic line`),
+      ),
+    ),
+  )
 
+const iTree = (items: number, hot: number) =>
+  React.createElement(
+    IBox,
+    { flexDirection: "column" },
+    ...Array.from({ length: items }, (_, i) =>
+      React.createElement(
+        IBox,
+        { key: i },
+        React.createElement(
+          IText,
+          { inverse: i === hot },
+          `${LINE} ${i}: Some content here for a realistic line`,
+        ),
+      ),
+    ),
+  )
+
+/** Bytes Silvery actually emits for the update: the last paint frame, not the full buffer. */
 function measureSilvery(cols: number, rows: number, items: number) {
   const render = createRenderer({ cols, rows })
+  const app = render(sTree(items, 0))
+  app.rerender(sTree(items, 1))
+  const frames = (app as any).frames as string[]
+  const update = frames[frames.length - 1] ?? ""
+  app.unmount()
+  return Buffer.byteLength(update)
+}
 
-  // Initial render with cursor at 0
-  const app = render(
-    React.createElement(
-      SBox,
-      { flexDirection: "column" },
-      ...Array.from({ length: items }, (_, i) =>
-        React.createElement(
-          SBox,
-          { key: i, backgroundColor: i === 0 ? "#334155" : undefined },
-          React.createElement(SText, null, `Item ${i}: Some content here for a realistic line`),
-        ),
-      ),
-    ),
-  )
+/** Bytes Ink actually emits for the update, with its default throttle (debug: false). */
+async function measureInk(
+  cols: number,
+  rows: number,
+  items: number,
+  incrementalRendering: boolean,
+) {
+  const stdout = countingStdout(cols, rows)
+  const instance = inkRender(iTree(items, 0), {
+    stdout: stdout.stream,
+    debug: false,
+    interactive: true,
+    incrementalRendering,
+  })
+  await sleep(150)
+  stdout.reset()
+  instance.rerender(iTree(items, 1))
+  await sleep(150)
+  const update = stdout.bytes
+  instance.unmount()
+  return update
+}
 
-  // Move cursor: change bg on item 0 -> item 1
-  app.rerender(
-    React.createElement(
-      SBox,
-      { flexDirection: "column" },
-      ...Array.from({ length: items }, (_, i) =>
-        React.createElement(
-          SBox,
-          { key: i, backgroundColor: i === 1 ? "#334155" : undefined },
-          React.createElement(SText, null, `Item ${i}: Some content here for a realistic line`),
-        ),
-      ),
-    ),
-  )
+type Row = {
+  label: string
+  fits: boolean
+  cols: number
+  rows: number
+  items: number
+  silvery: number
+  inkDefault: number
+  inkIncremental: number
+}
 
-  // The app.ansi gives the full frame. For actual diff bytes,
-  // we need to look at what term.paint() would emit.
-  // In headless mode, the renderer tracks lastOutput internally.
-  // Let's use the frames to compute the diff.
-  const frames = (app as any).frames as string[] | undefined
-  if (frames && frames.length >= 2) {
-    return {
-      initialBytes: Buffer.byteLength(frames[0]!),
-      updateBytes: Buffer.byteLength(frames[frames.length - 1]!),
-      frameCount: frames.length,
+const scenarios: Array<[string, boolean, number, number, number]> = [
+  ["10 items, 80×24", true, 80, 24, 10],
+  ["20 items, 80×24", true, 80, 24, 20],
+  ["50 items, 200×60", true, 200, 60, 50],
+  ["100 items, 80×24", false, 80, 24, 100],
+  ["100 items, 200×60", false, 200, 60, 100],
+  ["1000 items, 80×24", false, 80, 24, 1000],
+  ["1000 items, 200×60", false, 200, 60, 1000],
+  ["1000 items, 80×1000 (nothing clipped)", false, 80, 1000, 1000],
+]
+
+const rows: Row[] = []
+for (const [label, fits, cols, rowsN, items] of scenarios) {
+  rows.push({ label, fits, cols, rows: rowsN, items, silvery: 0, inkDefault: 0, inkIncremental: 0 })
+}
+
+for (let run = 1; run <= REPEATS; run++) {
+  for (const row of rows) {
+    const s = measureSilvery(row.cols, row.rows, row.items)
+    const d = await measureInk(row.cols, row.rows, row.items, false)
+    const i = await measureInk(row.cols, row.rows, row.items, true)
+    if (run === 1) {
+      row.silvery = s
+      row.inkDefault = d
+      row.inkIncremental = i
+    } else if (s !== row.silvery || d !== row.inkDefault || i !== row.inkIncremental) {
+      console.error(
+        `NOT DETERMINISTIC: ${row.label} run ${run}: ${s}/${d}/${i} vs ${row.silvery}/${row.inkDefault}/${row.inkIncremental}`,
+      )
+      process.exit(1)
     }
   }
-  // Fallback: full frame size
-  return {
-    initialBytes: Buffer.byteLength(app.ansi),
-    updateBytes: Buffer.byteLength(app.ansi),
-    frameCount: 1,
-  }
+  console.error(`run ${run}/${REPEATS} done`)
 }
 
-function measureInk(cols: number, rows: number, items: number) {
-  const stdout = createCountingStdout(cols, rows)
+const fmt = (n: number) => n.toLocaleString("en-US")
+const ratio = (ink: number, s: number) => (s === 0 ? "n/a" : `${(ink / s).toFixed(1)}×`)
 
-  const instance = inkRender(
-    React.createElement(
-      IBox,
-      { flexDirection: "column" },
-      ...Array.from({ length: items }, (_, i) =>
-        React.createElement(
-          IBox,
-          { key: i },
-          React.createElement(
-            IText,
-            { inverse: i === 0 },
-            `Item ${i}: Some content here for a realistic line`,
-          ),
-        ),
-      ),
-    ),
-    { stdout: stdout.stream, debug: true, incrementalRendering: true },
-  )
-  const initialBytes = stdout.bytes
-  stdout.reset()
-
-  // Move cursor
-  instance.rerender(
-    React.createElement(
-      IBox,
-      { flexDirection: "column" },
-      ...Array.from({ length: items }, (_, i) =>
-        React.createElement(
-          IBox,
-          { key: i },
-          React.createElement(
-            IText,
-            { inverse: i === 1 },
-            `Item ${i}: Some content here for a realistic line`,
-          ),
-        ),
-      ),
-    ),
-  )
-  const updateBytes = stdout.bytes
-
-  instance.unmount()
-  return { initialBytes, updateBytes }
-}
-
-// ============================================================================
-// Measurements
-// ============================================================================
-
-console.log("\nOutput Bytes — cursor move (bg/inverse change, 2 items affected)\n")
 console.log(
-  "Scenario                    | Silvery  | Ink      | Ratio    | @100Kbps (Silvery) | @100Kbps (Ink)",
+  `\nOutput bytes for one incremental update (row highlight moves), ${REPEATS} runs, identical\n`,
 )
-console.log(
-  "----------------------------|----------|----------|----------|--------------------|--------------",
-)
-
-for (const [label, cols, rows, items] of [
-  ["100 items, 80×24", 80, 24, 100],
-  ["100 items, 200×60", 200, 60, 100],
-  ["1000 items, 80×24", 80, 24, 1000],
-  ["1000 items, 200×60", 200, 60, 1000],
-] as const) {
-  const s = measureSilvery(cols, rows, items)
-  const ink = measureInk(cols, rows, items)
-
-  const ratio = ink.updateBytes / s.updateBytes
-  const sMs100k = (((s.updateBytes * 8) / 100_000) * 1000).toFixed(1) // ms at 100 Kbps
-  const iMs100k = (((ink.updateBytes * 8) / 100_000) * 1000).toFixed(1)
-
+console.log("| Scenario | Silvery | Ink 7.1 default | Ink 7.1 incrementalRendering |")
+console.log("| --- | --- | --- | --- |")
+for (const row of rows) {
   console.log(
-    `${label.padEnd(28)}| ${String(s.updateBytes).padEnd(9)}| ${String(ink.updateBytes).padEnd(9)}| ${ratio.toFixed(1).padEnd(9)}| ${(sMs100k + "ms").padEnd(19)}| ${iMs100k}ms`,
+    `| ${row.label} | ${fmt(row.silvery)} B | ${fmt(row.inkDefault)} B | ${fmt(row.inkIncremental)} B |`,
   )
 }
-
-console.log("\n@100Kbps = typical bad SSH / VPN / mosh connection")
-console.log("@1Mbps would be 10× faster (divide ms by 10)\n")
+console.log("\nSilvery vs Ink, same rows:\n")
+console.log("| Scenario | vs Ink default | vs Ink incrementalRendering |")
+console.log("| --- | --- | --- |")
+for (const row of rows) {
+  console.log(
+    `| ${row.label} | ${ratio(row.inkDefault, row.silvery)} | ${ratio(row.inkIncremental, row.silvery)} |`,
+  )
+}
+console.log("")

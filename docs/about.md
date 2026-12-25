@@ -48,7 +48,7 @@ function IssueCard({ issue }: { issue: Issue }) {
 
 Because width is known during render, this works on the first paint — no prop drilling, no measurement pass, no `width: 0` flash. The same mechanism makes `overflow="scroll"` and automatic text truncation possible.
 
-**Incremental rendering.** Each node tracks dirty state independently. A typical interactive update — cursor move in a 1000-node tree — takes 169 microseconds. The [benchmark comparison](/guide/silvery-vs-ink#performance) has the full numbers and methodology.
+**Incremental rendering.** Each node tracks dirty state independently, so an update repaints only the cells that changed instead of the whole frame. The [benchmark comparison](/guide/silvery-vs-ink#performance) has the method and the measured numbers, including the cases where Ink is ahead.
 
 **Pure TypeScript.** The entire stack, including the layout engine, is TypeScript only. No WASM heap to manage, no platform-specific binaries, no C++ build step. The only native code is optional: terminal _test_ backends such as `@termless/ghostty-native` are installed solely if you opt in.
 

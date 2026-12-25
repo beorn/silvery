@@ -25,7 +25,7 @@ No prop drilling, no post-render measurement, no `width: 0` on first paint. This
 
 ## Performance
 
-Silvery is faster than Ink when a mounted app updates, and Ink is faster when a tree is rendered once into a string with no mounted frame to diff. The measured numbers, the method, the output-size counts and the reproduce line are all on the [benchmarks page](/guide/silvery-vs-ink#performance).
+Silvery is faster than Ink when a mounted app updates, and Ink is ahead on most shapes when a tree is rendered once into a string with no mounted frame to diff. The measured numbers, the method, the output-size counts and the reproduce line are all on the [benchmarks page](/guide/silvery-vs-ink#performance).
 
 ### Speed
 

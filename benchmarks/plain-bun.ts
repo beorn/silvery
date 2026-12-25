@@ -19,14 +19,16 @@
  */
 import React from "react"
 import { Writable } from "node:stream"
-import { createRenderer } from "silvery/test"
-import { Box as SBox, Text as SText, renderStringSync } from "silvery"
-import {
-  render as inkRender,
-  renderToString as inkRenderToString,
-  Box as IBox,
-  Text as IText,
-} from "ink"
+
+// SILVERY_DIST=1 loads the built package (`dist/*.mjs`) instead of the TypeScript
+// source: that is what npm publishes, and what a Node consumer installs.
+const DIST = process.env.SILVERY_DIST === "1"
+const silvery = await import(DIST ? "../dist/index.mjs" : "silvery")
+const silveryTest = await import(DIST ? "../dist/test.mjs" : "silvery/test")
+const ink = await import("ink")
+const { Box: SBox, Text: SText, renderStringSync } = silvery as typeof import("silvery")
+const { createRenderer } = silveryTest as typeof import("silvery/test")
+const { render: inkRender, renderToString: inkRenderToString, Box: IBox, Text: IText } = ink
 
 type Pair = { label: string; s: () => void; i: () => void; cold: boolean }
 

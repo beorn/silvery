@@ -122,7 +122,7 @@ Ink core has 6 components. The [`@inkjs/ui`](https://github.com/vadimdemedes/ink
 
 ### Performance — faster mounted rerenders
 
-Cell-level dirty tracking, per-node skip for unchanged subtrees, cell-level buffer diff. Native scrollback preserved in inline mode. Typical interactive update on a 1000-node tree: ~169 microseconds.
+Cell-level dirty tracking, per-node skip for unchanged subtrees, cell-level buffer diff. Native scrollback preserved in inline mode. An update repaints only the cells that changed.
 
 [Benchmarks →](/guide/silvery-vs-ink#performance)
 

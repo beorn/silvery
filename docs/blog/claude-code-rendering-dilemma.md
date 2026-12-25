@@ -88,7 +88,7 @@ Here's the contrast between a pipeline where phases happen in separate event loo
 
 **Why layout-before-render prevents feedback loops:** Frameworks that measure _after_ render create the oscillation I described above. When the layout engine runs first — computing positions and sizes before any rendering — components know their dimensions on the first pass. There's no feedback loop because there's no feedback.
 
-I built [Silvery](https://silvery.dev) around those three invariants. After React produces a new tree, the entire layout → render → output pipeline runs as a single synchronous transaction. The reconciler APIs — Suspense, `useTransition`, `useDeferredValue` — remain available, though concurrent rendering semantics matter less in a renderer that flushes synchronously. The tradeoff is reduced interruptibility, but in my benchmarked workloads the cost has been small: a typical Silvery frame is about [169 microseconds](https://silvery.dev/guide/silvery-vs-ink#performance).
+I built [Silvery](https://silvery.dev) around those three invariants. After React produces a new tree, the entire layout → render → output pipeline runs as a single synchronous transaction. The reconciler APIs — Suspense, `useTransition`, `useDeferredValue` — remain available, though concurrent rendering semantics matter less in a renderer that flushes synchronously. The tradeoff is reduced interruptibility, but in my benchmarked workloads the cost has been small: a typical Silvery frame measured at about [169 microseconds](https://silvery.dev/guide/silvery-vs-ink#performance) on an M1 Max with a warm cache — a dated, machine-specific figure, and the note further down says how it was taken.
 
 ## How Silvery avoids it
 
