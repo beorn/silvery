@@ -53,9 +53,9 @@ Ink first, Silvery second. Features marked "core" are built into the framework; 
 
 ### Performance & Size
 
-| Metric                       | Ink 7.0                             | Silvery                                                                                                            |
+| Metric                       | Ink 7.1.1                           | Silvery                                                                                                            |
 | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Speed (mounted rerender)** | Baseline                            | Faster than Ink 7.1; Ink faster on a one-shot render ([details below](#performance--size))                         |
+| **Speed (mounted rerender)** | Baseline                            | Faster than Ink 7.1.1; Ink faster on a one-shot render ([details below](#performance--size))                       |
 | **Output efficiency**        | Line-level diff per change          | Fewer bytes per update for a document taller than the screen; level with Ink's `incrementalRendering` when it fits |
 | **Bundle size (gzipped)**    | 116.6 KB (Ink + Yoga WASM)          | 114.9 KB (runtime + Flexily) — parity                                                                              |
 | **Layout engine**            | Yoga WASM only (~45 KB, async init) | [Flexily](https://beorn.codes/flexily) (pure JS, ~2 KB, sync) or Yoga — pluggable                                  |
