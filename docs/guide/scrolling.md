@@ -144,30 +144,30 @@ What this page covers. Render all your children, let the layout engine handle th
 </Box>
 ```
 
-### VirtualList — Large Lists
+### ListView — Large Lists
 
-For 1000+ items, layout itself becomes noticeable. [`VirtualList`](/guides/components#display-components) skips React rendering entirely for off-screen items — O(visible) regardless of list size. Same `scrollTo` pattern, plus an `interactive` mode with built-in keyboard navigation (j/k, arrows, PgUp/PgDn, Home/End):
+For 1000+ items, layout itself becomes noticeable. [`ListView`](../components/ListView.md) skips React rendering entirely for off-screen items — O(visible) regardless of list size. Same `scrollTo` pattern, plus a `nav` mode with built-in keyboard navigation (j/k, arrows, PgUp/PgDn, Home/End):
 
 ```tsx
-import { VirtualList } from "silvery"
+import { ListView } from "silvery"
 
-<VirtualList
+<ListView
   items={items}
   height={20}
-  itemHeight={1}
+  estimateHeight={1}
   scrollTo={selected}
   renderItem={(item, i) => <Row item={item} />}
 />
 
 // Or with built-in keyboard navigation:
-<VirtualList
+<ListView
   items={items}
   height={20}
-  itemHeight={1}
-  interactive
+  estimateHeight={1}
+  nav
   onSelect={(i) => openItem(items[i])}
   renderItem={(item, i, meta) => (
-    <Text>{meta?.isSelected ? "> " : "  "}{item.name}</Text>
+    <Text>{meta.isCursor ? "> " : "  "}{item.name}</Text>
   )}
 />
 ```
@@ -190,14 +190,14 @@ import { ScrollbackList } from "silvery"
 
 ### Which One?
 
-|                 | overflow="scroll"                           | VirtualList                                     | ScrollbackList                                    |
-| --------------- | ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
-| **List size**   | Up to ~1000                                 | Any size                                        | Any size                                          |
-| **Rendering**   | All children created, visible ones rendered | Only visible items created                      | Active items rendered, frozen items in scrollback |
-| **Screen mode** | Fullscreen or inline                        | Fullscreen                                      | Inline only                                       |
-| **Height**      | Set on Box                                  | `height` prop                                   | Auto-sized                                        |
-| **Keyboard**    | Manual (`useInput`)                         | Built-in (`interactive`) or manual (`scrollTo`) | Manual                                            |
-| **Use case**    | General scrolling                           | Large data sets, file lists, logs               | Task runners, REPLs, chat, CI output              |
+|                 | overflow="scroll"                           | ListView                                | ScrollbackList                                    |
+| --------------- | ------------------------------------------- | --------------------------------------- | ------------------------------------------------- |
+| **List size**   | Up to ~1000                                 | Any size                                | Any size                                          |
+| **Rendering**   | All children created, visible ones rendered | Only visible items created              | Active items rendered, frozen items in scrollback |
+| **Screen mode** | Fullscreen or inline                        | Fullscreen                              | Inline only                                       |
+| **Height**      | Set on Box                                  | `height` prop                           | Auto-sized                                        |
+| **Keyboard**    | Manual (`useInput`)                         | Built-in (`nav`) or manual (`scrollTo`) | Manual                                            |
+| **Use case**    | General scrolling                           | Large data sets, file lists, logs       | Task runners, REPLs, chat, CI output              |
 
 ## Comparison with Ink
 

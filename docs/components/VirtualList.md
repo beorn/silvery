@@ -1,67 +1,48 @@
 # VirtualList
 
-> **Deprecated**: Use [ListView](./ListView.md) instead. VirtualList is now a thin wrapper that maps old prop names to ListView.
+::: warning Removed — use ListView
+`silvery` no longer exports `VirtualList`; `import { VirtualList } from "silvery"` fails, and there is no wrapper left behind. The component is [ListView](./ListView.md), which merges viewport virtualization (only visible items plus overscan) and navigation (keyboard, wheel, cursor) into one component.
+:::
 
-React-level virtualization for long lists. Only renders items within the visible viewport plus overscan.
+## Migration
 
-## Import
+The old names do not follow the component: they were renamed when `ListView` took over. Map them as below.
+
+| Old `VirtualList` prop           | `ListView` prop                | Notes                                        |
+| -------------------------------- | ------------------------------ | -------------------------------------------- |
+| `itemHeight`                     | `estimateHeight`               | Estimated height until the item is measured  |
+| `itemHeight: (item, index) => n` | `estimateHeight: (index) => n` | The item is not passed to the estimator      |
+| `keyExtractor`                   | `getKey`                       |                                              |
+| `interactive`                    | `nav`                          | Keyboard and mouse-wheel navigation          |
+| `selectedIndex`                  | `cursorKey`                    | Controlled cursor index                      |
+| `onSelectionChange`              | `onCursor`                     |                                              |
+| `isSelected` (`ItemMeta`)        | `isCursor` (`ListItemMeta`)    | Rendered per item through the third argument |
 
 ```tsx
-import { VirtualList } from "silvery"
+import { ListView } from "silvery"
+
+<ListView
+  items={cards}
+  height={20}
+  estimateHeight={1}
+  scrollTo={index}
+  renderItem={(card, i) => <Text inverse={i === index}>{card.title}</Text>}
+/>
+
+// With built-in keyboard navigation:
+<ListView
+  items={cards}
+  height={20}
+  estimateHeight={1}
+  nav
+  cursorKey={index}
+  onCursor={setIndex}
+  onSelect={(i) => openCard(cards[i])}
+  renderItem={(card, i, meta) => <Text inverse={meta.isCursor}>{card.title}</Text>}
+/>
 ```
-
-## Props
-
-| Prop                    | Type                                                     | Default      | Description                                            |
-| ----------------------- | -------------------------------------------------------- | ------------ | ------------------------------------------------------ |
-| `items`                 | `T[]`                                                    | **required** | Array of items to render                               |
-| `height`                | `number`                                                 | **required** | Height of the list viewport in rows                    |
-| `renderItem`            | `(item: T, index: number, meta?: ItemMeta) => ReactNode` | **required** | Render function for each item                          |
-| `itemHeight`            | `number \| ((item: T, index: number) => number)`         | `1`          | Height of each item in rows                            |
-| `scrollTo`              | `number`                                                 | --           | Index to keep visible. Ignored when `interactive=true` |
-| `overscan`              | `number`                                                 | `5`          | Extra items to render above/below viewport             |
-| `maxRendered`           | `number`                                                 | `100`        | Maximum items to render at once                        |
-| `overflowIndicator`     | `boolean`                                                | --           | Show overflow indicators                               |
-| `keyExtractor`          | `(item: T, index: number) => string \| number`           | index        | Key extractor                                          |
-| `width`                 | `number`                                                 | --           | Width of the list                                      |
-| `gap`                   | `number`                                                 | `0`          | Gap between items in rows                              |
-| `renderSeparator`       | `() => ReactNode`                                        | --           | Render separator between items                         |
-| `virtualized`           | `(item: T, index: number) => boolean`                    | --           | Predicate for items already virtualized                |
-| `interactive`           | `boolean`                                                | --           | Enable built-in keyboard and mouse wheel               |
-| `selectedIndex`         | `number`                                                 | --           | Currently selected index (controlled)                  |
-| `onSelectionChange`     | `(index: number) => void`                                | --           | Called when selection changes                          |
-| `onSelect`              | `(index: number) => void`                                | --           | Called when Enter is pressed                           |
-| `onEndReached`          | `() => void`                                             | --           | Called when visible range nears end                    |
-| `onEndReachedThreshold` | `number`                                                 | `5`          | Items from end to trigger onEndReached                 |
-| `listFooter`            | `ReactNode`                                              | --           | Content rendered after all items                       |
-
-### ItemMeta
-
-```ts
-interface ItemMeta {
-  isSelected: boolean
-}
-```
-
-### Ref: VirtualListHandle
-
-```ts
-interface VirtualListHandle {
-  scrollToItem(index: number): void
-}
-```
-
-## Prop Mapping to ListView
-
-| VirtualList             | ListView                  |
-| ----------------------- | ------------------------- |
-| `interactive`           | `navigable`               |
-| `selectedIndex`         | `cursorIndex`             |
-| `onSelectionChange`     | `onCursorIndexChange`     |
-| `keyExtractor`          | `getKey`                  |
-| `itemHeight`            | `estimateHeight`          |
-| `isSelected` (ItemMeta) | `isCursor` (ListItemMeta) |
 
 ## See Also
 
-- [ListView](./ListView.md) -- the replacement component
+- [ListView](./ListView.md) — the component that replaced this one
+- [HorizontalVirtualList](./HorizontalVirtualList.md) — the horizontal sibling

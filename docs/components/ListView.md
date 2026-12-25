@@ -10,36 +10,36 @@ import { ListView } from "silvery"
 
 ## Props
 
-| Prop                    | Type                                                        | Default      | Description                                                     |
-| ----------------------- | ----------------------------------------------------------- | ------------ | --------------------------------------------------------------- |
-| `items`                 | `T[]`                                                       | **required** | Array of items to render                                        |
-| `height`                | `number`                                                    | **required** | Height of the viewport in rows                                  |
-| `renderItem`            | `(item: T, index: number, meta: ListItemMeta) => ReactNode` | **required** | Render function for each item                                   |
-| `estimateHeight`        | `number \| ((index: number) => number)`                     | `1`          | Estimated height per item (fallback before measurement)         |
-| `scrollTo`              | `number`                                                    | --           | Index to scroll to (declarative). Ignored when `navigable=true` |
-| `overscan`              | `number`                                                    | `5`          | Extra items to render beyond viewport                           |
-| `maxRendered`           | `number`                                                    | `100`        | Maximum items to render at once                                 |
-| `scrollPadding`         | `number`                                                    | `2`          | Padding from edge before scrolling (in items)                   |
-| `overflowIndicator`     | `boolean`                                                   | `false`      | Show overflow indicators                                        |
-| `getKey`                | `(item: T, index: number) => string \| number`              | index        | Key extractor                                                   |
-| `width`                 | `number`                                                    | --           | Viewport width (uses parent width if not specified)             |
-| `gap`                   | `number`                                                    | `0`          | Gap between items in rows                                       |
-| `renderSeparator`       | `() => ReactNode`                                           | --           | Render separator between items                                  |
-| `onWheel`               | `(event: { deltaY: number }) => void`                       | --           | Mouse wheel handler (passive mode only)                         |
-| `onEndReached`          | `() => void`                                                | --           | Called when visible range nears end (infinite scroll)           |
-| `onEndReachedThreshold` | `number`                                                    | `5`          | Items from end to trigger onEndReached                          |
-| `listFooter`            | `ReactNode`                                                 | --           | Content rendered after all items                                |
-| `virtualized`           | `(item: T, index: number) => boolean`                       | --           | Predicate for items already virtualized                         |
+| Prop                    | Type                                                        | Default      | Description                                                |
+| ----------------------- | ----------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| `items`                 | `T[]`                                                       | **required** | Array of items to render                                   |
+| `height`                | `number`                                                    | **required** | Height of the viewport in rows                             |
+| `renderItem`            | `(item: T, index: number, meta: ListItemMeta) => ReactNode` | **required** | Render function for each item                              |
+| `estimateHeight`        | `number \| ((index: number) => number)`                     | `1`          | Estimated height per item (fallback before measurement)    |
+| `scrollTo`              | `number`                                                    | --           | Index to scroll to (declarative). Ignored when `nav` is on |
+| `overscan`              | `number`                                                    | `5`          | Extra items to render beyond viewport                      |
+| `maxRendered`           | `number`                                                    | `100`        | Maximum items to render at once                            |
+| `scrollPadding`         | `number`                                                    | `2`          | Padding from edge before scrolling (in items)              |
+| `overflowIndicator`     | `boolean`                                                   | `false`      | Show overflow indicators                                   |
+| `getKey`                | `(item: T, index: number) => string \| number`              | index        | Key extractor                                              |
+| `width`                 | `number`                                                    | --           | Viewport width (uses parent width if not specified)        |
+| `gap`                   | `number`                                                    | `0`          | Gap between items in rows                                  |
+| `renderSeparator`       | `() => ReactNode`                                           | --           | Render separator between items                             |
+| `onWheel`               | `(event: { deltaY: number }) => void`                       | --           | Mouse wheel handler (passive mode only)                    |
+| `onEndReached`          | `() => void`                                                | --           | Called when visible range nears end (infinite scroll)      |
+| `onEndReachedThreshold` | `number`                                                    | `5`          | Items from end to trigger onEndReached                     |
+| `listFooter`            | `ReactNode`                                                 | --           | Content rendered after all items                           |
+| `virtualized`           | `(item: T, index: number) => boolean`                       | --           | Predicate for items already virtualized                    |
 
 ### Navigable Mode
 
-| Prop                  | Type                      | Default | Description                                         |
-| --------------------- | ------------------------- | ------- | --------------------------------------------------- |
-| `navigable`           | `boolean`                 | --      | Enable built-in keyboard and mouse wheel navigation |
-| `cursorIndex`         | `number`                  | --      | Controlled cursor index                             |
-| `onCursorIndexChange` | `(index: number) => void` | --      | Called when cursor position changes                 |
-| `onSelect`            | `(index: number) => void` | --      | Called when Enter is pressed on cursor item         |
-| `active`              | `boolean`                 | `true`  | Whether this ListView is active for keyboard input  |
+| Prop        | Type                      | Default | Description                                         |
+| ----------- | ------------------------- | ------- | --------------------------------------------------- |
+| `nav`       | `boolean`                 | --      | Enable built-in keyboard and mouse wheel navigation |
+| `cursorKey` | `number`                  | --      | Controlled cursor index                             |
+| `onCursor`  | `(index: number) => void` | --      | Called when cursor position changes                 |
+| `onSelect`  | `(index: number) => void` | --      | Called when Enter is pressed on cursor item         |
+| `active`    | `boolean`                 | `true`  | Whether this ListView is active for keyboard input  |
 
 ### History / Surface
 
@@ -82,7 +82,7 @@ interface ListViewHandle {
 <ListView
   items={items}
   height={20}
-  navigable
+  nav
   renderItem={(item, i, meta) => (
     <Text>{meta.isCursor ? '> ' : '  '}{item.name}</Text>
   )}

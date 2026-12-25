@@ -22,7 +22,7 @@ import { ListView } from "silvery"
 <ListView
   items={items}
   height={20}
-  navigable
+  nav
   renderItem={(item, i, meta) => (
     <Text inverse={meta.isCursor}>{item.name}</Text>
   )}
@@ -47,7 +47,7 @@ import { ListView } from "silvery"
 
 | Prop                | Type                                  | Default | Description                                    |
 | ------------------- | ------------------------------------- | ------- | ---------------------------------------------- |
-| `scrollTo`          | `number`                              | —       | Index to scroll to (ignored when navigable)    |
+| `scrollTo`          | `number`                              | —       | Index to scroll to (ignored when `nav` is on)  |
 | `overscan`          | `number`                              | `5`     | Extra items rendered beyond viewport           |
 | `maxRendered`       | `number`                              | `100`   | Maximum items rendered at once                 |
 | `scrollPadding`     | `number`                              | `2`     | Padding from edge before scrolling (in items)  |
@@ -59,13 +59,13 @@ import { ListView } from "silvery"
 
 ### Navigable Mode
 
-| Prop                  | Type                      | Default | Description                                   |
-| --------------------- | ------------------------- | ------- | --------------------------------------------- |
-| `navigable`           | `boolean`                 | —       | Enable built-in keyboard and mouse navigation |
-| `cursorIndex`         | `number`                  | —       | Controlled cursor position                    |
-| `onCursorIndexChange` | `(index: number) => void` | —       | Called when cursor moves                      |
-| `onSelect`            | `(index: number) => void` | —       | Called when Enter is pressed                  |
-| `active`              | `boolean`                 | `true`  | Whether keyboard input is captured            |
+| Prop        | Type                      | Default | Description                                   |
+| ----------- | ------------------------- | ------- | --------------------------------------------- |
+| `nav`       | `boolean`                 | —       | Enable built-in keyboard and mouse navigation |
+| `cursorKey` | `number`                  | —       | Controlled cursor position                    |
+| `onCursor`  | `(index: number) => void` | —       | Called when cursor moves                      |
+| `onSelect`  | `(index: number) => void` | —       | Called when Enter is pressed                  |
+| `active`    | `boolean`                 | `true`  | Whether keyboard input is captured            |
 
 ### Infinite Scroll
 
@@ -121,7 +121,7 @@ interface ListItemMeta {
 <ListView
   items={sections}
   height={15}
-  navigable
+  nav
   renderItem={(item, i, meta) => <Text inverse={meta.isCursor}>{item.title}</Text>}
   renderSeparator={() => <Text color="$border">{"─".repeat(40)}</Text>}
 />
@@ -133,7 +133,7 @@ interface ListItemMeta {
 <ListView
   items={feed}
   height={20}
-  navigable
+  nav
   renderItem={(item) => <Text>{item.title}</Text>}
   onEndReached={loadMore}
   onEndReachedThreshold={10}

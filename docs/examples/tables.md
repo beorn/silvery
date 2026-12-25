@@ -1,5 +1,5 @@
 ---
-title: Tables & Data — Table, VirtualList, Search & Sort
+title: Tables & Data — Table, ListView, Search & Sort
 description: Build terminal data explorers with sortable tables, virtual lists, responsive layouts, and real-time filtering using Silvery.
 prev:
   text: Forms & Input
@@ -11,13 +11,13 @@ next:
 
 # Tables & Data
 
-Terminal data explorers need to handle thousands of rows, resize gracefully across terminal widths, and respond instantly to search queries. Silvery provides the primitives: a `Table` component with column alignment, `VirtualList` for constant-memory rendering of massive datasets, `useBoxRectDangerously()` for responsive column sizing, and `TextInput` for real-time filtering.
+Terminal data explorers need to handle thousands of rows, resize gracefully across terminal widths, and respond instantly to search queries. Silvery provides the primitives: a `Table` component with column alignment, `ListView` for constant-memory rendering of massive datasets, `useBoxRectDangerously()` for responsive column sizing, and `TextInput` for real-time filtering.
 
 ## Key Benefits
 
 - **Table component** — Built-in `Table` with header alignment, column separators, and per-column `align` ("left", "right", "center"). Column widths auto-size to content when omitted, or accept explicit widths.
 
-- **VirtualList for massive datasets** — Render millions of rows with constant memory. Only items within the visible viewport (plus configurable overscan) are mounted. Supports fixed and variable-height items, gap/separator rendering, and imperative `scrollToItem()`.
+- **ListView for massive datasets** — Render millions of rows with constant memory. Only items within the visible viewport (plus configurable overscan) are mounted. Supports fixed and variable-height items, gap/separator rendering, and imperative `scrollToItem()`.
 
 - **Responsive with `useBoxRectDangerously()`** — Components query their computed dimensions at render time. Columns auto-size to the terminal width. No width prop drilling.
 
@@ -38,7 +38,7 @@ import {
   Text,
   Table,
   TextInput,
-  VirtualList,
+  ListView,
   useBoxRectDangerously,
   render,
   useApp,
@@ -133,15 +133,15 @@ const deferredQuery = useDeferredValue(query)
 const filtered = data.filter((row) => row.name.includes(deferredQuery))
 ```
 
-### VirtualList for Large Datasets
+### ListView for Large Datasets
 
-For thousands of rows, wrap in a VirtualList to keep memory constant:
+For thousands of rows, use a ListView to keep memory constant:
 
 ```tsx
-<VirtualList
+<ListView
   items={filtered}
   height={terminalHeight - 4}
-  itemHeight={1}
+  estimateHeight={1}
   scrollTo={selected}
   renderItem={(row, index) => <Text inverse={index === selected}>{formatRow(row)}</Text>}
 />
@@ -168,7 +168,7 @@ The Table component handles header alignment and separators:
 | Feature                   | Usage                                       |
 | ------------------------- | ------------------------------------------- |
 | `Table`                   | Column alignment and headers                |
-| `VirtualList`             | Constant-memory rendering of large datasets |
+| `ListView`                | Constant-memory rendering of large datasets |
 | `useBoxRectDangerously()` | Responsive column widths                    |
 | `TextInput`               | Real-time search filter                     |
 | `useDeferredValue`        | Non-blocking filter during typing           |

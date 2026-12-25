@@ -1,53 +1,28 @@
 # VirtualView
 
-> **Deprecated**: Use [ListView](./ListView.md) instead. VirtualView is now a thin wrapper.
+::: warning Removed — use ListView
+`silvery` no longer exports `VirtualView`; `import { VirtualView } from "silvery"` fails, and there is no wrapper left behind. App-managed scrolling with items mounted from scroll position is [ListView](./ListView.md)'s passive mode: give it a `height` and it renders only the visible window plus overscan, leaving scroll position to the parent through `scrollTo`.
+:::
 
-App-managed scrolling within a Screen rectangle. A scrollable area where items mount/unmount based on scroll position, managed entirely by the app.
+## Migration
 
-Unlike ScrollbackView (which uses native terminal scrollback), VirtualView keeps everything in the React tree.
-
-## Import
-
-```tsx
-import { VirtualView } from "silvery"
-```
-
-## Props
-
-| Prop                | Type                                           | Default      | Description                           |
-| ------------------- | ---------------------------------------------- | ------------ | ------------------------------------- |
-| `items`             | `T[]`                                          | **required** | Array of items to render              |
-| `height`            | `number`                                       | **required** | Height of the viewport in rows        |
-| `renderItem`        | `(item: T, index: number) => ReactNode`        | **required** | Render function for each item         |
-| `estimateHeight`    | `number \| ((index: number) => number)`        | `1`          | Estimated height of each item         |
-| `scrollTo`          | `number`                                       | --           | Index to scroll to (declarative)      |
-| `overscan`          | `number`                                       | `5`          | Extra items to render beyond viewport |
-| `maxRendered`       | `number`                                       | `100`        | Maximum items to render at once       |
-| `scrollPadding`     | `number`                                       | `2`          | Padding from edge before scrolling    |
-| `overflowIndicator` | `boolean`                                      | `false`      | Show overflow indicators              |
-| `keyExtractor`      | `(item: T, index: number) => string \| number` | index        | Key extractor                         |
-| `width`             | `number`                                       | --           | Viewport width                        |
-| `gap`               | `number`                                       | `0`          | Gap between items in rows             |
-| `renderSeparator`   | `() => ReactNode`                              | --           | Render separator between items        |
-
-### Ref: VirtualViewHandle
-
-```ts
-interface VirtualViewHandle {
-  scrollToItem(index: number): void
-}
-```
-
-## Usage
+| Old `VirtualView` prop                                                                                                       | `ListView` prop  | Notes                 |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------- |
+| `keyExtractor`                                                                                                               | `getKey`         |                       |
+| `estimateHeight`                                                                                                             | `estimateHeight` | Same name and meaning |
+| `scrollTo`, `overscan`, `maxRendered`, `scrollPadding`, `overflowIndicator`, `gap`, `renderSeparator`, `width`, `listFooter` | unchanged        | Same names            |
 
 ```tsx
-<Screen>
+import { ListView } from "silvery"
+
+;<Screen>
   <Header />
-  <VirtualView
+  <ListView
     items={logs}
     height={20}
-    renderItem={(item, index) => <LogEntry key={item.id} data={item} />}
     estimateHeight={() => 3}
+    scrollTo={scrollTarget}
+    renderItem={(item) => <LogEntry data={item} />}
   />
   <StatusBar />
 </Screen>
@@ -55,5 +30,4 @@ interface VirtualViewHandle {
 
 ## See Also
 
-- [ListView](./ListView.md) -- the replacement component
-- [ScrollbackView](./ScrollbackView.md) -- native terminal scrollback
+- [ListView](./ListView.md) — the component that replaced this one

@@ -47,16 +47,16 @@ API reference for all silvery components. Import from `"silvery"` (the public ba
 
 ## Lists & Virtualization
 
-| Component                                           | Description                                |
-| --------------------------------------------------- | ------------------------------------------ |
-| [ListView](./ListView.md)                           | Unified virtualized list (recommended)     |
-| [VirtualList](./VirtualList.md)                     | Deprecated -- thin wrapper around ListView |
-| [VirtualView](./VirtualView.md)                     | Deprecated -- thin wrapper around ListView |
-| [HorizontalVirtualList](./HorizontalVirtualList.md) | Horizontal virtualized list                |
-| [ScrollbackView](./ScrollbackView.md)               | Native terminal scrollback                 |
-| [ScrollbackList](./ScrollbackList.md)               | Declarative scrollback wrapper             |
-| [Static](./Static.md)                               | Write-once rendering for logs              |
-| [GridCell](./GridCell.md)                           | Auto-registering 2D grid position wrapper  |
+| Component                                           | Description                               |
+| --------------------------------------------------- | ----------------------------------------- |
+| [ListView](./ListView.md)                           | Unified virtualized list (recommended)    |
+| [VirtualList](./VirtualList.md)                     | Removed -- use [ListView](./ListView.md)  |
+| [VirtualView](./VirtualView.md)                     | Removed -- use [ListView](./ListView.md)  |
+| [HorizontalVirtualList](./HorizontalVirtualList.md) | Horizontal virtualized list               |
+| [ScrollbackView](./ScrollbackView.md)               | Native terminal scrollback                |
+| [ScrollbackList](./ScrollbackList.md)               | Declarative scrollback wrapper            |
+| [Static](./Static.md)                               | Write-once rendering for logs             |
+| [GridCell](./GridCell.md)                           | Auto-registering 2D grid position wrapper |
 
 ## Navigation
 
