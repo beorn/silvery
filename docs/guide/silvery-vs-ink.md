@@ -1,6 +1,6 @@
 # Silvery vs Ink
 
-_External project claims last verified: 2026-04. Ink version: 7.0.0._
+_External project claims last verified: 2026-04. Ink version: 7.0.0; speed and output size measured with 7.1.1._
 
 [Ink](https://github.com/vadimdemedes/ink) (2017) brought React to the terminal. ~1.3M npm weekly downloads, used by Gatsby, Prisma, Terraform CDK, Shopify CLI, Claude Code, and many more. Mature, stable, and actively maintained — [v7.0.0](https://github.com/vadimdemedes/ink/releases/tag/v7.0.0) shipped April 2026 with Kitty keyboard, `useBoxMetrics`, synchronized output, and more. Ink defined the category.
 
@@ -57,7 +57,7 @@ Ink first, Silvery second. Features marked "core" are built into the framework; 
 | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | **Speed (mounted rerender)** | Baseline                            | Faster than Ink 7.1.1; Ink faster on a one-shot render ([details below](#performance--size))                       |
 | **Output efficiency**        | Line-level diff per change          | Fewer bytes per update for a document taller than the screen; level with Ink's `incrementalRendering` when it fits |
-| **Bundle size (gzipped)**    | 116.6 KB (Ink + Yoga WASM)          | 114.9 KB (runtime + Flexily) — parity                                                                              |
+| **Bundle size (gzipped)**    | 116.6 KB (Ink 7.0 + Yoga WASM)      | 114.9 KB (runtime + Flexily) — parity                                                                              |
 | **Layout engine**            | Yoga WASM only (~45 KB, async init) | [Flexily](https://beorn.codes/flexily) (pure JS, ~2 KB, sync) or Yoga — pluggable                                  |
 | **Layout caching**           | Full tree recomputation every pass  | Fingerprint + cache unchanged subtrees                                                                             |
 | **Memory (long sessions)**   | Yoga WASM linear heap can grow      | Normal JS GC; graduated scrollback frees React tree                                                                |
