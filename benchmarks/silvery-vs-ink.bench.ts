@@ -4,7 +4,7 @@
  * Same React tree structures rendered by both frameworks.
  *
  * Categories:
- * 1. Cold render: Silvery createRenderer (reused) vs Ink renderToString (one-shot)
+ * 1. Cold render: Silvery renderString (one-shot) vs Ink renderToString (one-shot)
  * 2. Mounted synchronous rerender: Both frameworks mounted with rerender()
  * 3. Memo'd selective update: React.memo skips unchanged children, tests pipeline efficiency
  *
@@ -12,7 +12,8 @@
  * - Both use their native Box/Text components (no compat layer)
  * - Mounted tests use the same prop changes on both sides
  * - Ink uses debug: true (synchronous — every rerender() does full work, no throttle)
- * - Silvery uses silvery/test createRenderer (same production render core, headless)
+ * - Cold cases: Silvery uses renderString, which builds and releases a container per call; mounted cases use
+ *   silvery/test createRenderer (same production render core, headless), which is what a mounted rerender needs
  * - Both use mocked stdout — no real terminal I/O
  * - Same terminal dimensions
  * - Ink's Yoga WASM init happens once at import (not measured per-render)
@@ -24,7 +25,7 @@ import React from "react"
 import { test, describe } from "vitest"
 import { Writable } from "node:stream"
 import { createRenderer } from "silvery/test"
-import { Box as SBox, Text as SText } from "silvery"
+import { Box as SBox, Text as SText, renderStringSync } from "silvery"
 import {
   render as inkRender,
   renderToString as inkRenderToString,
@@ -246,13 +247,19 @@ function inkDeepTree(depth: number): React.ReactElement {
 // Benchmarks
 // ============================================================================
 
-const render80 = createRenderer({ cols: 80, rows: 24 })
-const render200 = createRenderer({ cols: 200, rows: 60 })
+// Cold means one-shot on BOTH sides: renderStringSync builds and releases a container per call, the counterpart of
+// Ink's renderToString. A shared createRenderer is not cold — its fast path reuses the live instance through
+// rerender() (packages/ag-term/src/renderer.ts, a9e10f2b5) — and until 2026-12-25 these eight cases used one.
+const cold80 = (el: React.ReactElement) => renderStringSync(el, { width: 80, height: 24 })
+const cold200 = (el: React.ReactElement) => renderStringSync(el, { width: 200, height: 60 })
+// renderStringSync needs an initialised layout engine; this renderer is never timed.
+const engineInit = createRenderer({ cols: 80, rows: 24 })
+void engineInit
 
 describe("Flat list — 10 items (80x24)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryFlatList(10))
+      cold80(silveryFlatList(10))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -265,7 +272,7 @@ describe("Flat list — 10 items (80x24)", () => {
 describe("Flat list — 100 items (80x24)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryFlatList(100))
+      cold80(silveryFlatList(100))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -278,12 +285,12 @@ describe("Flat list — 100 items (80x24)", () => {
 describe("Flat list — 100 items (200x60)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render200(silveryFlatList(100))
+      cold200(silveryFlatList(100))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
     await bench("Ink", () => {
-      inkRenderToString(inkFlatList(100), { columns: 200 })
+      inkRenderToString(inkFlatList(100), { columns: 200, rows: 60 })
     }).run(BENCH_V4)
   })
 })
@@ -291,7 +298,7 @@ describe("Flat list — 100 items (200x60)", () => {
 describe("Styled list — 100 items (80x24)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryStyledList(100))
+      cold80(silveryStyledList(100))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -304,7 +311,7 @@ describe("Styled list — 100 items (80x24)", () => {
 describe("Kanban board — 5×10 (80x24)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryKanban(5, 10))
+      cold80(silveryKanban(5, 10))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -317,12 +324,12 @@ describe("Kanban board — 5×10 (80x24)", () => {
 describe("Kanban board — 5×20 (200x60)", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render200(silveryKanban(5, 20))
+      cold200(silveryKanban(5, 20))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
     await bench("Ink", () => {
-      inkRenderToString(inkKanban(5, 20), { columns: 200 })
+      inkRenderToString(inkKanban(5, 20), { columns: 200, rows: 60 })
     }).run(BENCH_V4)
   })
 })
@@ -330,7 +337,7 @@ describe("Kanban board — 5×20 (200x60)", () => {
 describe("Deep tree — 20 levels", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryDeepTree(20))
+      cold80(silveryDeepTree(20))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -343,7 +350,7 @@ describe("Deep tree — 20 levels", () => {
 describe("Deep tree — 50 levels", () => {
   test("Silvery", async ({ bench }) => {
     await bench("Silvery", () => {
-      render80(silveryDeepTree(50))
+      cold80(silveryDeepTree(50))
     }).run(BENCH_V4)
   })
   test("Ink", async ({ bench }) => {
@@ -498,7 +505,7 @@ describe("Reused renderer vs one-shot — move editing marker in kanban 5×20", 
   test("Ink (one-shot renderToString)", async ({ bench }) => {
     await bench("Ink (one-shot renderToString)", () => {
       iEdit = (iEdit + 1) % 20
-      inkRenderToString(inkKanbanEdit(5, 20, 2, iEdit), { columns: 200 })
+      inkRenderToString(inkKanbanEdit(5, 20, 2, iEdit), { columns: 200, rows: 60 })
     }).run(BENCH_V4)
   })
 })
