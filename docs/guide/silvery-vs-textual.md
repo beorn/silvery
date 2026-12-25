@@ -35,25 +35,25 @@ The biggest differences at a glance:
 
 ## At a Glance
 
-| Aspect              | Textual                                                                                                                                 | Silvery                                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Language**        | Python                                                                                                                                  | TypeScript                                                                                                                          |
-| **Architecture**    | Widget tree + TCSS + reactive attributes                                                                                                | React component tree + CSS flexbox                                                                                                  |
-| **Styling**         | TCSS (CSS subset in `.tcss` files)                                                                                                      | Semantic theme tokens + inline props                                                                                                |
-| **Layout**          | Dock, grid, horizontal, vertical                                                                                                        | CSS flexbox (Flexily engine)                                                                                                        |
-| **Components**      | Dozens of built-in widgets (DataTable, Input, Button, Select, Tree, TextArea, Markdown, RichLog, Sparkline, Tabs, CommandPalette, etc.) | 45+ built-in (VirtualList, TextArea, SelectList, Table, CommandPalette, ModalDialog, Tabs, TreeView, Toast, Image, SplitView, etc.) |
-| **Testing**         | Pilot mode (async, simulated events)                                                                                                    | `@silvery/test` (headless renderer, locators) + Termless (10+ terminal backends)                                                    |
-| **Mouse support**   | Full (click, scroll, hover)                                                                                                             | SGR protocol with DOM-style events                                                                                                  |
-| **Keyboard**        | Standard terminal input                                                                                                                 | Kitty keyboard protocol (all 5 flags)                                                                                               |
-| **Focus system**    | Tab-based with focusable widgets                                                                                                        | Tree-based with scopes, spatial navigation                                                                                          |
-| **Scrolling**       | Built-in per-widget, ScrollableContainer                                                                                                | `overflow="scroll"`, VirtualList                                                                                                    |
-| **Clipboard**       | Built-in `App.copy_to_clipboard()` API                                                                                                  | OSC 52 (works over SSH)                                                                                                             |
-| **Image rendering** | None built-in                                                                                                                           | Kitty graphics + Sixel with auto-detect                                                                                             |
-| **Web target**      | Textual Web (serve TUI in browser)                                                                                                      | Experimental (Canvas 2D, DOM)                                                                                                       |
-| **Theme system**    | TCSS variables + built-in themes                                                                                                        | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                                                               |
-| **Runtime**         | CPython / PyPy                                                                                                                          | Node.js / Bun                                                                                                                       |
-| **Native deps**     | None                                                                                                                                    | None                                                                                                                                |
-| **Community**       | Large (Python TUI standard)                                                                                                             | Newer, smaller community                                                                                                            |
+| Aspect              | Textual                                                                                                                                 | Silvery                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Language**        | Python                                                                                                                                  | TypeScript                                                                                                                   |
+| **Architecture**    | Widget tree + TCSS + reactive attributes                                                                                                | React component tree + CSS flexbox                                                                                           |
+| **Styling**         | TCSS (CSS subset in `.tcss` files)                                                                                                      | Semantic theme tokens + inline props                                                                                         |
+| **Layout**          | Dock, grid, horizontal, vertical                                                                                                        | CSS flexbox (Flexily engine)                                                                                                 |
+| **Components**      | Dozens of built-in widgets (DataTable, Input, Button, Select, Tree, TextArea, Markdown, RichLog, Sparkline, Tabs, CommandPalette, etc.) | Built-in (ListView, TextArea, SelectList, Table, CommandPalette, ModalDialog, Tabs, TreeView, Toast, Image, SplitView, etc.) |
+| **Testing**         | Pilot mode (async, simulated events)                                                                                                    | `@silvery/test` (headless renderer, locators) + Termless (10+ terminal backends)                                             |
+| **Mouse support**   | Full (click, scroll, hover)                                                                                                             | SGR protocol with DOM-style events                                                                                           |
+| **Keyboard**        | Standard terminal input                                                                                                                 | Kitty keyboard protocol (all 5 flags)                                                                                        |
+| **Focus system**    | Tab-based with focusable widgets                                                                                                        | Tree-based with scopes, spatial navigation                                                                                   |
+| **Scrolling**       | Built-in per-widget, ScrollableContainer                                                                                                | `overflow="scroll"`, ListView                                                                                                |
+| **Clipboard**       | Built-in `App.copy_to_clipboard()` API                                                                                                  | OSC 52 (works over SSH)                                                                                                      |
+| **Image rendering** | None built-in                                                                                                                           | Kitty graphics + Sixel with auto-detect                                                                                      |
+| **Web target**      | Textual Web (serve TUI in browser)                                                                                                      | Experimental (Canvas 2D, DOM)                                                                                                |
+| **Theme system**    | TCSS variables + built-in themes                                                                                                        | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                                                        |
+| **Runtime**         | CPython / PyPy                                                                                                                          | Node.js / Bun                                                                                                                |
+| **Native deps**     | None                                                                                                                                    | None                                                                                                                         |
+| **Community**       | Large (Python TUI standard)                                                                                                             | Newer, smaller community                                                                                                     |
 
 ## CSS: TCSS vs Flexbox Props
 
@@ -201,14 +201,14 @@ Textual ships dozens of built-in widgets. A representative sample:
 
 ### Silvery Components
 
-Silvery ships 45+ components:
+Silvery ships a built-in component library:
 
 | Component                 | What                                              |
 | ------------------------- | ------------------------------------------------- |
 | `TextInput`               | Single-line with readline (Ctrl+A/E/K/U, Alt+B/F) |
 | `TextArea`                | Multi-line with word wrap, scroll, undo/redo      |
 | `SelectList`              | Interactive list with j/k navigation              |
-| `VirtualList`             | Virtualized scrolling for large datasets          |
+| `ListView`                | Virtualized scrolling for large datasets          |
 | `Table`                   | Tabular data display                              |
 | `TreeView`                | Expandable tree                                   |
 | `Tabs`                    | Tabbed navigation                                 |

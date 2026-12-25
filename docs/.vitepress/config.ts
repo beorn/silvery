@@ -105,7 +105,7 @@ export default withMermaid(
 
     title: "Silvery",
     description:
-      "Silvery — React for modern terminal apps. Responsive layouts, incremental rendering, 45+ components. Ink-compatible. Pure TypeScript, no WASM.",
+      "Silvery — React for modern terminal apps. Responsive layouts, incremental rendering, a component library. Ink-compatible. Pure TypeScript, no WASM.",
     base: "/",
 
     markdown: {

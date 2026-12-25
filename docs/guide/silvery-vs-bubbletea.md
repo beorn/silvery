@@ -15,7 +15,7 @@ The biggest differences at a glance:
 - **CSS flexbox layout** — components auto-size with flex-grow, wrapping, gap, and alignment. Bubble Tea has no layout engine; you join strings manually with Lip Gloss and thread widths/heights yourself.
 - **Layout-first rendering** — components know their size _during_ render via `useBoxRectDangerously()`. Bubble Tea v2's `View()` returns a `tea.View` struct (not just a string), but there is no layout feedback — you must pass sizes down through model state.
 - **React component model** — hooks, context, Suspense, third-party React libraries all work. Bubble Tea uses Go structs with manual message routing.
-- **45+ built-in components** — VirtualList, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ModalDialog, Image, TextArea, and more. Bubbles provides ~12 components.
+- **Built-in components** — ListView, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ModalDialog, Image, TextArea, and more. Bubbles provides ~12 components.
 - **Incremental rendering** — cell-level dirty tracking skips unchanged nodes. Bubble Tea v2's cell-based renderer diffs at the cell level too, but re-runs `View()` for the full tree on every update.
 - **DOM-style mouse events** — `onClick`, `onWheel`, `onMouseDown` with hit testing and drag support. Bubble Tea v2 has SGR mouse with typed messages (`MouseClickMsg`, `MouseReleaseMsg`, etc.), but events are routed through `Update` without DOM-style bubbling or hit testing.
 - **84 color schemes with semantic tokens** — `$primary`, `$muted`, `$border` with auto-detection. Lip Gloss provides chainable style functions with color downsampling.
@@ -65,16 +65,16 @@ Bubble Tea first, Silvery second. Features marked "core" are built into the fram
 
 ### Components & Framework
 
-| Feature                 | Bubble Tea v2                                                                                                               | Silvery                                                                                                                |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Built-in components** | Bubbles: ~12 (spinner, textinput, textarea, viewport, table, list, filepicker, paginator, progress, help, timer, stopwatch) | **45+** core (VirtualList, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ModalDialog, Image, TextArea, ...) |
-| **Forms**               | [Huh](https://github.com/charmbracelet/huh) — form builder with groups, validation, accessibility                           | Built-in form components (TextInput, SelectList, Checkbox, etc.)                                                       |
-| **Theme system**        | Lip Gloss: chainable style functions, auto color downsampling (truecolor → 256 → 16)                                        | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect terminal scheme                                  |
-| **TEA state machines**  | Core — every program is `Init`/`Update`/`View`                                                                              | Optional via `@silvery/create`: `(action, state) → [state, effects]`, replay, undo                                     |
-| **Composition**         | Embed models in parent, forward messages manually                                                                           | React JSX nesting + `pipe()` provider composition                                                                      |
-| **SSH server**          | [Wish](https://github.com/charmbracelet/wish) — serve TUI apps over SSH                                                     | None                                                                                                                   |
-| **Animation**           | `tea.Tick` commands for timer-based animation                                                                               | `useAnimation` + easing functions + `useAnimatedTransition`                                                            |
-| **Resource cleanup**    | `tea.Quit` command                                                                                                          | `using` / Disposable — automatic teardown                                                                              |
+| Feature                 | Bubble Tea v2                                                                                                               | Silvery                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Built-in components** | Bubbles: ~12 (spinner, textinput, textarea, viewport, table, list, filepicker, paginator, progress, help, timer, stopwatch) | **Built-in** core (ListView, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ModalDialog, Image, TextArea, ...) |
+| **Forms**               | [Huh](https://github.com/charmbracelet/huh) — form builder with groups, validation, accessibility                           | Built-in form components (TextInput, SelectList, Checkbox, etc.)                                                         |
+| **Theme system**        | Lip Gloss: chainable style functions, auto color downsampling (truecolor → 256 → 16)                                        | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect terminal scheme                                    |
+| **TEA state machines**  | Core — every program is `Init`/`Update`/`View`                                                                              | Optional via `@silvery/create`: `(action, state) → [state, effects]`, replay, undo                                       |
+| **Composition**         | Embed models in parent, forward messages manually                                                                           | React JSX nesting + `pipe()` provider composition                                                                        |
+| **SSH server**          | [Wish](https://github.com/charmbracelet/wish) — serve TUI apps over SSH                                                     | None                                                                                                                     |
+| **Animation**           | `tea.Tick` commands for timer-based animation                                                                               | `useAnimation` + easing functions + `useAnimatedTransition`                                                              |
+| **Resource cleanup**    | `tea.Quit` command                                                                                                          | `using` / Disposable — automatic teardown                                                                                |
 
 ### Testing
 
@@ -330,7 +330,7 @@ Silvery's ecosystem is smaller but more integrated:
 
 | Package                 | What                                    |
 | ----------------------- | --------------------------------------- |
-| `silvery`               | Core renderer + 45+ components          |
+| `silvery`               | Core renderer + built-in components     |
 | `@silvery/create`       | TEA state machines                      |
 | `@silvery/test`         | Testing (headless + Termless emulator)  |
 | `@silvery/ansi/schemes` | 84 color schemes, semantic tokens       |
@@ -357,7 +357,7 @@ Both are excellent tools. The right choice depends on what you're building and i
 - **Your project is in TypeScript/JavaScript** — using a Go framework from a Node.js project means running a subprocess or rewriting in Go
 - **Complex layouts** — CSS flexbox handles multi-pane, responsive UIs that would require substantial manual calculation in Bubble Tea
 - **React ecosystem** — hooks, context, component composition, third-party React libraries all work directly
-- **Rich built-in components** — 45+ components (VirtualList, TextArea, Table, CommandPalette, ModalDialog) without assembling individual packages
+- **Rich built-in components** — (ListView, TextArea, Table, CommandPalette, ModalDialog) without assembling individual packages
 - **Mouse interaction** — DOM-style event handling (`onClick`, `onWheel`, drag) with hit testing
 - **Interactive update performance** — per-node dirty tracking for sub-millisecond updates in large trees
 - **Terminal protocol depth** — image rendering, extended underlines, OSC sequences, terminal capability detection via [terminfo.dev](https://terminfo.dev)

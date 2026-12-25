@@ -32,12 +32,12 @@ See the [Sterling reference](https://silvery.dev/reference/sterling) for theme f
 
 These are implementation details — you'll only need them for advanced use cases like custom renderers or direct pipeline access.
 
-| Package                | npm                    | Description                                                 |
-| ---------------------- | ---------------------- | ----------------------------------------------------------- |
-| `@silvery/ag-react`    | `@silvery/ag-react`    | React reconciler, components, and hooks                     |
-| `@silvery/ag-term`     | `@silvery/ag-term`     | Terminal runtime, ANSI output, rendering pipeline           |
-| `@silvery/ag-react/ui` | `@silvery/ag-react/ui` | Component library (45+ components) + CLI progress utilities |
-| `@silvery/ink`         | `@silvery/ink`         | Legacy Ink/Chalk compatibility                              |
+| Package                | npm                    | Description                                       |
+| ---------------------- | ---------------------- | ------------------------------------------------- |
+| `@silvery/ag-react`    | `@silvery/ag-react`    | React reconciler, components, and hooks           |
+| `@silvery/ag-term`     | `@silvery/ag-term`     | Terminal runtime, ANSI output, rendering pipeline |
+| `@silvery/ag-react/ui` | `@silvery/ag-react/ui` | Component library + CLI progress utilities        |
+| `@silvery/ink`         | `@silvery/ink`         | Legacy Ink/Chalk compatibility                    |
 
 ## Import Conventions
 
@@ -108,11 +108,11 @@ import chalk from "silvery/chalk"
 
 Re-exports the application-facing surface from `@silvery/ag-react`. This is the primary import for most applications.
 
-**Components**: Box, Text, Newline, Spacer, Static, Transform, Island, TextInput, TextArea, SelectList, Toggle, Button, Spinner, Pulse, ProgressBar, Table, Badge, Divider, ListView, HorizontalVirtualList, Console, Image, Link, Form, FormField, Toast, CommandPalette, TreeView, Breadcrumb, SyntaxHighlighter, Tabs, TabList, Tab, TabPanel, Tooltip, Skeleton, ErrorBoundary, ModalDialog, PickerDialog, PickerList, SplitPane, SplitView, ThemeProvider.
+**Components**: Box, Text, Newline, Spacer, Static, Transform, Island, TextInput, TextArea, SelectList, Toggle, Button, Spinner, Pulse, ProgressBar, Table, Badge, Divider, ListView, HorizontalVirtualList, Console, Image, Link, Form, FormField, ToastContainer, ToastItem, CommandPalette, TreeView, Breadcrumb, SyntaxHighlighter, Tabs, TabList, Tab, TabPanel, Tooltip, Skeleton, ErrorBoundary, ModalDialog, PickerDialog, PickerList, SplitPane, SplitView, ThemeProvider.
 
 **Hooks**: useBoxRectDangerously, useScrollRect, useInput, useApp, useStdout, useFocus, useFocusManager, useFocusWithin, usePaste, useCursor, useAnimation, useAnimatedTransition, usePulse, useSynchronizedPhase, useToast.
 
-**Functions**: render, renderSync, renderToString, createTerm, createCellBuffer, createIsland, snapshotGuest, sandbox.
+**Functions**: render, renderSync, renderString, renderStatic, createTerm, createCellBuffer, createIsland, snapshotGuest, sandbox.
 
 ## `@silvery/ag-term`
 

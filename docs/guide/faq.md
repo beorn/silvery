@@ -3,15 +3,15 @@ title: FAQ
 description: "Frequently asked questions about Silvery — installation, Ink compatibility, performance, components, testing, and terminal support."
 faq:
   - q: "What is Silvery?"
-    a: "Polished terminal apps in React. Silvery provides 45+ components, layout-first rendering with per-node dirty tracking, responsive layout via useBoxRectDangerously(), and full support for modern terminal protocols. Three principles guide the project: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance. It works with Bun and Node.js (23.6+)."
+    a: "Polished terminal apps in React. Silvery provides a component library, layout-first rendering with per-node dirty tracking, responsive layout via useBoxRectDangerously(), and full support for modern terminal protocols. Three principles guide the project: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance. It works with Bun and Node.js (23.6+)."
   - q: "How does Silvery compare to Ink?"
-    a: "Both use React for terminal UIs. Silvery's key differences are layout-first rendering (components know their size during render via useBoxRectDangerously()), comparable performance with different strengths (Silvery faster on cursor/selection, Ink faster on content updates), bundle-parity with Ink+Yoga (114.9 KB vs 116.6 KB gzipped), a larger component library (45+ vs Ink's 6 core + @inkjs/ui's 13), and comprehensive terminal protocol support (Kitty keyboard, SGR mouse, graphics, synchronized output). Ink has a larger ecosystem and is the established standard."
+    a: "Both use React for terminal UIs. Silvery's key differences are layout-first rendering (components know their size during render via useBoxRectDangerously()), comparable performance with different strengths (Silvery faster on cursor/selection, Ink faster on content updates), bundle-parity with Ink+Yoga (114.9 KB vs 116.6 KB gzipped), a larger component library (vs Ink's 6 core + @inkjs/ui's 13), and comprehensive terminal protocol support (Kitty keyboard, SGR mouse, graphics, synchronized output). Ink has a larger ecosystem and is the established standard."
   - q: "Is Silvery compatible with existing Ink code?"
     a: "Yes. Silvery provides a compatibility layer via silvery/ink and silvery/chalk that passes ~99% of Ink 7.0's test suite (918/931 tests). Most Ink code works with import path changes."
   - q: "How fast is Silvery compared to Ink?"
     a: "Silvery is 3–27× faster depending on the scenario (up to 20× on memo'd interactive updates). Both are fast enough for 60fps at typical terminal sizes. The cell-level output phase also emits 10-20x less output than Ink's line-level diff on incremental updates. See the detailed benchmarks on the Silvery vs Ink page."
   - q: "What components does Silvery include?"
-    a: "45+ components across layout (Box, SplitView, Divider), input (TextInput, TextArea, SelectList, CommandPalette, Form), display (Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast), navigation (TreeView, ListView, VirtualList, Breadcrumb), and containers (Screen, ModalDialog, ScrollbackView). See the component catalog for the full list."
+    a: "A component library across layout (Box, SplitView, Divider), input (TextInput, TextArea, SelectList, CommandPalette, Form), display (Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast), navigation (TreeView, ListView, Breadcrumb), and containers (Screen, ModalDialog). See the component catalog for the full list."
   - q: "Does Silvery work with Node.js and Bun?"
     a: "Yes. Silvery is pure TypeScript with no native code required and no WASM. It works with Bun (any version) and Node.js 23.6+ (which has native TypeScript type stripping)."
   - q: "How do I test Silvery apps?"
@@ -38,7 +38,7 @@ Frequently asked questions about Silvery.
 
 ## What is Silvery?
 
-Polished terminal apps in React. Silvery provides 45+ components, layout-first rendering with per-node dirty tracking, responsive layout via `useBoxRectDangerously()`, and full support for modern terminal protocols. It works with Bun and Node.js (23.6+).
+Polished terminal apps in React. Silvery provides a component library, layout-first rendering with per-node dirty tracking, responsive layout via `useBoxRectDangerously()`, and full support for modern terminal protocols. It works with Bun and Node.js (23.6+).
 
 If you know React, you know Silvery -- the core API (`Box`, `Text`, `useInput`, `render`) is familiar. What's different is the rendering pipeline: layout runs first, so components know their size during render, and only changed nodes are re-rendered.
 
@@ -51,9 +51,9 @@ Both use React for terminal UIs. Silvery differs in several key ways:
 - **Layout-first rendering** — layout runs before content render, so components know their size during render via `useBoxRectDangerously()`. No components rendering at `width: 0`, no cascading measure→rerender cycles. See [Silvery vs Ink](/guide/silvery-vs-ink#responsive-layout).
 - **Fast incremental rendering** — cell-level dirty tracking. 3–27× faster (typically 15–20×) than Ink in our mounted rerender benchmarks. See the [detailed benchmarks](/guide/silvery-vs-ink#performance--size).
 - **Bundle parity with Ink+Yoga** — 114.9 KB gzipped runtime vs Ink+Yoga's 116.6 KB. Pure TypeScript, zero WASM, no native code required.
-- **Larger component library** — 45+ components (vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13), including VirtualList, CommandPalette, TreeView, SplitView, Table, and Form
+- **Larger component library** — a large built-in set (vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13), including ListView, CommandPalette, TreeView, SplitView, Table, and Form
 - **Terminal protocol support** — Kitty keyboard, SGR mouse, synchronized output (DEC 2026), Sixel/Kitty graphics, clipboard, and more
-- **Dynamic inline scrollback** — live React zone at the bottom, completed items graduate to terminal-owned scrollback. Cmd+F works natively.
+- **Inline mode** — render into the terminal's normal buffer, so output that leaves the live region stays in history and Cmd+F works natively.
 
 Ink has a larger ecosystem (~1.3M weekly downloads, 50+ community components) and is the established standard. For a detailed breakdown, see [Silvery vs Ink](/guide/silvery-vs-ink).
 
@@ -96,13 +96,13 @@ Methodology: synchronous rerender throughput. Ink `debug: true` (no throttle), `
 
 ## What components does Silvery include?
 
-45+ components across several categories:
+Components across several categories:
 
 - **Layout:** Box, Spacer, Fill, Newline, Divider, SplitView
 - **Input:** TextInput, TextArea, SelectList, CommandPalette, Form, Toggle, SearchBar
 - **Display:** Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast, Tooltip, Skeleton
-- **Navigation:** TreeView, ListView, VirtualList, Breadcrumb
-- **Containers:** Screen, ModalDialog, PickerDialog, ScrollbackView, ScrollbackList, ErrorBoundary, Console
+- **Navigation:** TreeView, ListView, Breadcrumb
+- **Containers:** Screen, ModalDialog, PickerDialog, ErrorBoundary, Console
 
 See the [component catalog](/guides/components) for usage examples and API documentation.
 

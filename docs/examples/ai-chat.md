@@ -163,7 +163,7 @@ const streamTokens = async (messageId: number, generator: AsyncGenerator<string>
 | --------------------- | ----------------------------------------- |
 | `overflow="scroll"`   | Scrollable message history                |
 | `scrollTo`            | Auto-scroll to latest message             |
-| `VirtualList`         | Efficient rendering of long conversations |
+| `ListView`            | Efficient rendering of long conversations |
 | `TextInput`           | Message input with readline shortcuts     |
 | `usePaste`            | Multi-line code pasting                   |
 | `withCommands`        | AI agent command introspection            |

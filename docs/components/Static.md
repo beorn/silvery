@@ -41,6 +41,3 @@ const [logs, setLogs] = useState<string[]>([])
 - In fullscreen/test mode: items remain in the React tree.
 
 ## See Also
-
-- [ScrollbackList](./ScrollbackList.md) -- advanced scrollback management
-- [ScrollbackView](./ScrollbackView.md) -- native scrollback root

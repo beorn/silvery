@@ -18,7 +18,7 @@ The ten principles below all flow from three broader convictions:
 
 ## 1. Use the Built-in Components
 
-Silvery ships 45+ components — all available from `import { ... } from "silvery"`. They handle keyboard navigation, theming, mouse support, kill ring, word movement, scroll indicators, and dozens of edge cases you haven't thought of yet. When you reimplement them, you lose all of that.
+Silvery ships a built-in component library — all available from `import { ... } from "silvery"`. They handle keyboard navigation, theming, mouse support, kill ring, word movement, scroll indicators, and dozens of edge cases you haven't thought of yet. When you reimplement them, you lose all of that.
 
 ::: tip ✨ Shiny
 
@@ -433,7 +433,6 @@ Silvery objects that support `using`:
 | Object                                       | What it cleans up                                  |
 | -------------------------------------------- | -------------------------------------------------- |
 | `createTerm()`                               | Restores terminal mode, cursor, alternate screen   |
-| `render()` / `app.run()`                     | Unmounts React tree, stops event loop              |
 | `createScope()`                              | Cancels child tasks, clears timers                 |
 | `createEditContext()`                        | Releases input layer bindings                      |
 | `term.console.capture()` (on `createTerm()`) | Restores original console methods via term dispose |

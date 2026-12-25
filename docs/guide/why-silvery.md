@@ -57,7 +57,7 @@ Silvery tracks 7 independent dirty flags per node. When a user presses a key, on
 
 ## Components
 
-Silvery ships 45+ components organized across several categories:
+Silvery ships a component library organized across several categories:
 
 **Layout:** Box, Spacer, Fill, Newline, Divider, SplitView
 
@@ -65,9 +65,9 @@ Silvery ships 45+ components organized across several categories:
 
 **Display:** Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast, Tooltip, Skeleton, Typography
 
-**Navigation:** TreeView, ListView, VirtualList, Breadcrumb
+**Navigation:** TreeView, ListView, Breadcrumb
 
-**Containers:** Screen, ModalDialog, PickerDialog, ScrollbackView, ScrollbackList, ErrorBoundary, Console
+**Containers:** Screen, ModalDialog, PickerDialog, ErrorBoundary, Console
 
 **Interaction:** Mouse events, spatial focus navigation (`focusScope` on Box), command system with keybindings, input layer stack
 

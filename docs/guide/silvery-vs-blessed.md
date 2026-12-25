@@ -17,7 +17,7 @@ The biggest differences at a glance:
 - **Layout-first rendering** — components know their size _during_ render via `useBoxRectDangerously()`, not after. Blessed has no equivalent.
 - **Cell-level incremental rendering** — per-node dirty tracking (7 flags/node), cell-level buffer diff, minimal ANSI output. Blessed uses a screen damage buffer with region-level diffing; Silvery's cell-level tracking is more granular.
 - **Modern terminal protocols** — Kitty keyboard (all 5 flags), SGR mouse, OSC 52 clipboard, Kitty graphics + Sixel, synchronized output (DEC 2026), extended underlines. Blessed was built for the 2013 terminal landscape.
-- **45+ built-in components** — VirtualList, Table, TreeView, CommandPalette, Toast, Tabs, SplitView, TextArea, ModalDialog, and more.
+- **Built-in components** — ListView, Table, TreeView, CommandPalette, Toast, Tabs, SplitView, TextArea, ModalDialog, and more.
 - **Multi-backend test matrix** — [Termless](https://termless.dev) runs tests across 10+ real terminal parsers (xterm.js, vt100, Ghostty, Kitty, Alacritty, ...). Blessed has no built-in testing support.
 - **Dynamic scrollback** — items graduate to terminal history automatically; inline/fullscreen hybrid modes blur the boundary. Blessed has neither.
 - **Fast incremental rendering** — cell-level dirty tracking. See [benchmarks](/guide/silvery-vs-ink#performance-size) for details.
@@ -152,15 +152,15 @@ For compatibility data across terminals, see [terminfo.dev](https://terminfo.dev
 
 ### Components & Framework
 
-| Feature                         | Blessed                                                  | Silvery                                                                                        |
-| ------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Built-in widgets/components** | ~40 widgets (list, table, form, textbox, terminal, etc.) | **45+** components (VirtualList, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ...) |
-| **Specialized widgets**         | Terminal emulator, video player, IRC widgets             | None — focused on general-purpose UI components                                                |
-| **Theme system**                | Manual styling                                           | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                          |
-| **Plugin composition**          | Not in core                                              | `withCommands` / `withKeybindings` / `withDomEvents` / `withFocus`                             |
-| **TEA state machines**          | Not in core                                              | `@silvery/create`: `(action, state) → [state, effects]`, replay, undo                          |
-| **Animation**                   | Not built-in                                             | `useAnimation` + easing functions + `useAnimatedTransition`                                    |
-| **Resource cleanup**            | Manual                                                   | `using` / Disposable — automatic teardown                                                      |
+| Feature                         | Blessed                                                  | Silvery                                                                                          |
+| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Built-in widgets/components** | ~40 widgets (list, table, form, textbox, terminal, etc.) | **Built-in** components (ListView, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ...) |
+| **Specialized widgets**         | Terminal emulator, video player, IRC widgets             | None — focused on general-purpose UI components                                                  |
+| **Theme system**                | Manual styling                                           | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                            |
+| **Plugin composition**          | Not in core                                              | `withCommands` / `withKeybindings` / `withDomEvents` / `withFocus`                               |
+| **TEA state machines**          | Not in core                                              | `@silvery/create`: `(action, state) → [state, effects]`, replay, undo                            |
+| **Animation**                   | Not built-in                                             | `useAnimation` + easing functions + `useAnimatedTransition`                                      |
+| **Resource cleanup**            | Manual                                                   | `using` / Disposable — automatic teardown                                                        |
 
 ### Unicode & Emoji
 

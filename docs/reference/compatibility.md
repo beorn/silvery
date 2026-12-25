@@ -190,17 +190,17 @@ Both systems write to the same `CursorStore` — `withInkCursor()` just provides
 
 These features have no Ink/Chalk equivalent:
 
-| Feature               | API                                   |
-| --------------------- | ------------------------------------- |
-| Layout feedback       | `useBoxRectDangerously()`             |
-| Scrollable containers | `overflow="scroll"` + `scrollTo`      |
-| Input layer isolation | `<InputLayerProvider>`                |
-| Spatial focus         | `<FocusScope>` with arrow keys        |
-| Mouse events          | `onClick`, `onMouseDown`, `onWheel`   |
-| Command system        | `withCommands()`                      |
-| Theme tokens          | `color="$fg-accent"` (Sterling)       |
-| TextArea              | Built-in multi-line editing           |
-| 45+ components        | VirtualList, Table, ModalDialog, etc. |
+| Feature               | API                                 |
+| --------------------- | ----------------------------------- |
+| Layout feedback       | `useBoxRectDangerously()`           |
+| Scrollable containers | `overflow="scroll"` + `scrollTo`    |
+| Input layer isolation | `<InputLayerProvider>`              |
+| Spatial focus         | `<FocusScope>` with arrow keys      |
+| Mouse events          | `onClick`, `onMouseDown`, `onWheel` |
+| Command system        | `withCommands()`                    |
+| Theme tokens          | `color="$fg-accent"` (Sterling)     |
+| TextArea              | Built-in multi-line editing         |
+| Component library     | ListView, Table, ModalDialog, etc.  |
 
 ## See Also
 

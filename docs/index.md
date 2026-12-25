@@ -54,7 +54,7 @@ features:
   - title: Web-like Interaction
     details: '<span class="line"><a href="/guide/silvery-vs-ink#terminal-protocol-coverage">100+ protocols</a> — full keyboard and mouse, auto-negotiated.</span><span class="line"><a href="/guide/silvery-vs-ink#focus-system">Focus scopes</a> — spatial nav, Tab, click-to-focus.</span><span class="line"><a href="/guide/text-selection">Text selection</a>. <a href="/guide/find">Find</a>. <a href="/guide/clipboard">Copy-mode</a>. <a href="/guide/event-handling">Drag-and-drop</a>.<a class="feature-link" href="/guide/event-handling">Interaction guide →</a></span>'
   - title: Rich Component Library
-    details: '<span class="line"><a href="/guides/components">45+ components</a> — TextInput, SelectList, Table, TreeView, CommandPalette, ModalDialog, Tabs, Toast, and more.</span><span class="line"><a href="/guide/styling">84 color schemes</a> — semantic tokens, auto-detected terminal colors.<a class="feature-link" href="/guides/components">Browse components →</a></span>'
+    details: '<span class="line"><a href="/guides/components">Component library</a> — TextInput, SelectList, Table, TreeView, CommandPalette, ModalDialog, Tabs, Toast, and more.</span><span class="line"><a href="/guide/styling">84 color schemes</a> — semantic tokens, auto-detected terminal colors.<a class="feature-link" href="/guides/components">Browse components →</a></span>'
   - title: Playwright-Style Testing
     details: '<span class="line"><a href="/guide/testing">CSS locators</a> — cell-level color assertions, press() input.</span><span class="line"><a href="https://termless.dev">Termless</a> — full ANSI fidelity, <a href="https://termless.dev/guide/backends">12 swappable backends</a>.</span><span class="line">3,000+ tests with full access to terminal internals.<a class="feature-link" href="/guide/testing">Testing guide →</a></span>'
   - title: Composable Architecture
@@ -63,7 +63,7 @@ features:
 
 ## Why Silvery?
 
-Silvery grew out of building a complex terminal app — a multi-pane workspace with thousands of nodes. Components needed to know their size during render. Updates needed to be fast. Scroll containers, mouse events, focus scopes, and Playwright-style testing needed to just work. What started as a renderer grew into a layout engine, then 45+ components, theming, testing infrastructure, and eventually a framework.
+Silvery grew out of building a complex terminal app — a multi-pane workspace with thousands of nodes. Components needed to know their size during render. Updates needed to be fast. Scroll containers, mouse events, focus scopes, and Playwright-style testing needed to just work. What started as a renderer grew into a layout engine, then a component library, theming, testing infrastructure, and eventually a framework.
 
 Along the way, three principles emerged. Take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance.
 
@@ -118,10 +118,10 @@ Try the interactive examples:
 
 <div class="use-cases">
 
-- **[Components](/examples/components)** — 45+ ready-made widgets: SelectList, Tabs, ProgressBar, Spinner, and more
+- **[Components](/examples/components)** — ready-made widgets: SelectList, Tabs, ProgressBar, Spinner, and more
 - **[Layout](/examples/layout)** — CSS flexbox for terminals: responsive sizing, gap, scroll containers
 - **[Forms & Input](/examples/forms)** — Multi-step wizards, SelectList, TextInput with readline
-- **[Tables & Data](/examples/tables)** — Table component, VirtualList, responsive columns, search/filter
+- **[Tables & Data](/examples/tables)** — Table component, ListView, responsive columns, search/filter
 - **[Scrollback](/examples/scrollback)** — Dynamic inline mode: freeze-and-scroll, natural history (unique)
 - **[AI Coding Agent](/examples/ai-chat)** — Streaming output, tool calls, command introspection for agents
 - **[Testing](/examples/testing)** — Headless renderer, Playwright-style locators, press() simulation

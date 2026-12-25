@@ -435,9 +435,9 @@ const TodoList = createSlice(
 
 `signal()` is the store state. `computed()` is derived state that sits on top — `doneCount` recomputes only when `items` changes, not on cursor moves. Components read `.value` and automatically subscribe to exactly what they touched. No selectors, no `useApp(s => s.foo)`, no manual subscription management.
 
-This is ergonomic by design: Silvery bridges signals to Zustand under the hood, so you write `.value` and reactivity just works — from store definition through to component re-renders. Combined with per-entity signals (`Map<string, Signal<T>>`) and `VirtualList`, this scales to thousands of items with O(visible) re-renders.
+This is ergonomic by design: Silvery bridges signals to Zustand under the hood, so you write `.value` and reactivity just works — from store definition through to component re-renders. Combined with per-entity signals (`Map<string, Signal<T>>`) and `ListView`, this scales to thousands of items with O(visible) re-renders.
 
-See [Scaling with Signals](../reference/signals.md) for per-entity patterns, batching, and VirtualList integration.
+See [Scaling with Signals](../reference/signals.md) for per-entity patterns, batching, and ListView integration.
 
 ## Appendix C: Designing Robust Ops
 

@@ -252,8 +252,7 @@ Simple interactive primitives for boolean toggles and clickable buttons.
 | `Table`       | Column-aligned table with header, per-column alignment                                       |
 | `Badge`       | Styled label/tag                                                                             |
 | `Divider`     | Horizontal rule                                                                              |
-| `VirtualList` | O(1) scroll for thousands of items — see [List Components](/guide/scrolling#list-components) |
-| `VirtualView` | Virtualized arbitrary content                                                                |
+| `ListView`    | O(1) scroll for thousands of items — see [List Components](/guide/scrolling#list-components) |
 | `Console`     | Renders `console.log` output captured by the Term (`term.console`)                           |
 | `Transform`   | Per-line string transformation on children                                                   |
 | `Image`       | Kitty graphics / Sixel with text fallback                                                    |

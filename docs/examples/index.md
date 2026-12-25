@@ -4,16 +4,16 @@ Explore Silvery's features through interactive examples:
 
 ## By Feature
 
-| Example                                  | What it teaches                 | Key components                              |
-| ---------------------------------------- | ------------------------------- | ------------------------------------------- |
-| [Components](/examples/components)       | 30+ ready-made widgets          | SelectList, Tabs, ProgressBar, Spinner      |
-| [Layout](/examples/layout)               | CSS flexbox for terminals       | Box, flexGrow, gap, justifyContent          |
-| [Forms & Input](/examples/forms)         | Interactive forms and wizards   | SelectList, TextInput, focusScope           |
-| [Tables & Data](/examples/tables)        | Data exploration and filtering  | Table, VirtualList, useBoxRectDangerously() |
-| [Scrollback](/examples/scrollback)       | Dynamic inline mode (unique)    | ScrollbackList, ScrollbackView              |
-| [Terminal Protocols](/examples/terminal) | Kitty keyboard, mouse, images   | Image, Canvas, parseHotkey()                |
-| [AI Coding Agent](/examples/ai-chat)     | Streaming and real-time updates | VirtualList, TextInput, tool calls          |
-| [Testing](/examples/testing)             | Headless testing API            | createRenderer, press(), getByText()        |
+| Example                                  | What it teaches                 | Key components                           |
+| ---------------------------------------- | ------------------------------- | ---------------------------------------- |
+| [Components](/examples/components)       | 30+ ready-made widgets          | SelectList, Tabs, ProgressBar, Spinner   |
+| [Layout](/examples/layout)               | CSS flexbox for terminals       | Box, flexGrow, gap, justifyContent       |
+| [Forms & Input](/examples/forms)         | Interactive forms and wizards   | SelectList, TextInput, focusScope        |
+| [Tables & Data](/examples/tables)        | Data exploration and filtering  | Table, ListView, useBoxRectDangerously() |
+| [Scrollback](/examples/scrollback)       | Inline mode (unique)            | Static, ListView, render() inline mode   |
+| [Terminal Protocols](/examples/terminal) | Kitty keyboard, mouse, images   | Image, term.input.onMouse, parseHotkey() |
+| [AI Coding Agent](/examples/ai-chat)     | Streaming and real-time updates | ListView, TextInput, tool calls          |
+| [Testing](/examples/testing)             | Headless testing API            | createRenderer, press(), getByText()     |
 
 ## Running Examples
 

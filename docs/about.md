@@ -5,7 +5,7 @@ description: "About Silvery — a React TUI framework for modern terminal applic
 
 # About Silvery
 
-Polished terminal apps in React. 45+ components, layout-first rendering, broad terminal protocol support. Pure TypeScript, no WASM. Runs on Bun and Node.js (23.6+).
+Polished terminal apps in React. A built-in component library, layout-first rendering, broad terminal protocol support. Pure TypeScript, no WASM. Runs on Bun and Node.js (23.6+).
 
 ## How It Started
 
@@ -19,7 +19,7 @@ I ran into two problems I couldn't work around:
 
 I needed layout to run _before_ rendering (so components could access their dimensions), and per-node dirty tracking (so only changed nodes would re-render). That required a different rendering pipeline, which meant building a new renderer.
 
-What started as fixing two Ink limitations grew into something much broader — a complete terminal UI framework with its own layout engine, 45+ components, theming, terminal protocol negotiation, state machines, and testing infrastructure. The renderer and incremental rendering were the starting point, but they're a small part of what Silvery is today.
+What started as fixing two Ink limitations grew into something much broader — a complete terminal UI framework with its own layout engine, a component library, theming, terminal protocol negotiation, state machines, and testing infrastructure. The renderer and incremental rendering were the starting point, but they're a small part of what Silvery is today.
 
 ## How It Grew
 
@@ -82,7 +82,7 @@ Each stands on its own — Silvery builds on them, but they work independently:
 
 ## Numbers
 
-- 45+ components — Box, Text, SelectList, ListView, CommandPalette, TreeView, Table, Form, and more
+- Components — Box, Text, SelectList, ListView, CommandPalette, TreeView, Table, Form, and more
 - 23 color palettes with semantic tokens and WCAG-aware contrast
 - [~99% of Ink 7.0's test suite (918/931)](/guide/silvery-vs-ink#compatibility) passes via the compatibility layer
 - Runs on Bun and Node.js 23.6+

@@ -32,12 +32,7 @@
   {
     "term": "ListView",
     "href": "/api/list-view",
-    "tooltip": "Virtualized list with pluggable cache, navigation, and search"
-  },
-  {
-    "term": "VirtualList",
-    "href": "/api/virtual-list",
-    "tooltip": "Efficient rendering for large lists — only visible items are mounted"
+    "tooltip": "Virtualized list with keyboard and wheel navigation, cache, and search"
   },
   {
     "term": "CommandPalette",
@@ -73,16 +68,6 @@
     "term": "ModalDialog",
     "href": "/components/ModalDialog",
     "tooltip": "Modal overlay with focus trapping and automatic theme"
-  },
-  {
-    "term": "ScrollbackView",
-    "href": "/components/ScrollbackView",
-    "tooltip": "Streaming content display for chat, logs, and agent output"
-  },
-  {
-    "term": "ScrollbackList",
-    "href": "/components/ScrollbackList",
-    "tooltip": "Streaming list where completed items freeze into terminal scrollback"
   },
   {
     "term": "TreeView",

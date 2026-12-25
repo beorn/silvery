@@ -70,13 +70,13 @@ If focus isn't moving where expected:
 4. **Scope boundaries**: If Tab doesn't leave a subtree, a parent has `focusScope` which restricts cycling to that subtree. Remove or restructure the scope.
 5. **Debug with `FocusManager`**: Access `fm.activeId` and `fm.focusOrigin` to see what's focused and why.
 
-### VirtualList blank rendering
+### ListView blank rendering
 
-VirtualList shows blank rows when:
+ListView shows blank rows when:
 
-- **`estimateHeight` is far off**: ListView/VirtualList measures actual rendered heights after layout and uses them for scroll math. However, a very inaccurate `estimateHeight` can cause jumpiness on the first render before measurements stabilize. Set it to the most common item height.
-- **`data` array changes identity on every render**: Wrap with `useMemo` or hoist the array. Identity changes cause VirtualList to recalculate offsets.
-- **Container has no height**: VirtualList needs a parent with a known height (explicit `height` prop or flex layout). Without it, the visible window is zero and nothing renders.
+- **`estimateHeight` is far off**: ListView measures actual rendered heights after layout and uses them for scroll math. However, a very inaccurate `estimateHeight` can cause jumpiness on the first render before measurements stabilize. Set it to the most common item height.
+- **`data` array changes identity on every render**: Wrap with `useMemo` or hoist the array. Identity changes cause ListView to recalculate offsets.
+- **Container has no height**: ListView needs a parent with a known height (explicit `height` prop or flex layout). Without it, the visible window is zero and nothing renders.
 - **`scrollTo` is out of range**: A `scrollTo` value past the last item shows blank space. Clamp to `Math.max(0, data.length - visibleCount)`.
 
 ### useBoxRectDangerously returning zeros

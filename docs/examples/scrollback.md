@@ -44,7 +44,8 @@ function App() {
 }
 
 using term = createTerm()
-await render(<App />, term, { mode: "inline" })
+const app = render(<App />, term, { mode: "inline" })
+await app.run()
 ```
 
 ## See Also

@@ -53,8 +53,8 @@ API reference for all silvery components. Import from `"silvery"` (the public ba
 | [VirtualList](./VirtualList.md)                     | Removed -- use [ListView](./ListView.md)  |
 | [VirtualView](./VirtualView.md)                     | Removed -- use [ListView](./ListView.md)  |
 | [HorizontalVirtualList](./HorizontalVirtualList.md) | Horizontal virtualized list               |
-| [ScrollbackView](./ScrollbackView.md)               | Native terminal scrollback                |
-| [ScrollbackList](./ScrollbackList.md)               | Declarative scrollback wrapper            |
+| [ScrollbackView](./ScrollbackView.md)               | Removed -- nothing replaces it            |
+| [ScrollbackList](./ScrollbackList.md)               | Removed -- nothing replaces it            |
 | [Static](./Static.md)                               | Write-once rendering for logs             |
 | [GridCell](./GridCell.md)                           | Auto-registering 2D grid position wrapper |
 
