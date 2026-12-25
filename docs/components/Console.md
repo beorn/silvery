@@ -10,22 +10,22 @@ import { Console } from "silvery"
 
 ## Props
 
-| Prop       | Type                                                | Default      | Description                                |
-| ---------- | --------------------------------------------------- | ------------ | ------------------------------------------ |
-| `console`  | `PatchedConsole`                                    | **required** | The patched console to render entries from |
-| `children` | `(entry: ConsoleEntry, index: number) => ReactNode` | --           | Optional custom render function per entry  |
+| Prop       | Type                                                | Default      | Description                                                    |
+| ---------- | --------------------------------------------------- | ------------ | -------------------------------------------------------------- |
+| `console`  | `TermConsole`                                       | **required** | The Term console owner to render entries from (`term.console`) |
+| `children` | `(entry: ConsoleEntry, index: number) => ReactNode` | --           | Optional custom render function per entry                      |
 
 ## Usage
 
 ```tsx
 // Default rendering (colored by stream)
-import { patchConsole } from '@silvery/chalk'
+import { Console, createTerm } from "silvery"
 
-using patched = patchConsole(console)
-<Console console={patched} />
+using term = createTerm()
+<Console console={term.console} />
 
 // Custom rendering
-<Console console={patched}>
+<Console console={term.console}>
   {(entry, i) => (
     <Text key={i} color={entry.stream === 'stderr' ? 'yellow' : 'green'}>
       [{entry.method}] {entry.args.join(' ')}

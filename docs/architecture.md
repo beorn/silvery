@@ -55,7 +55,7 @@ The boundary is intentional: Flexily's `isDirty()` propagation is reliable and f
 Silvery is a monorepo. Internal packages (private, re-exported via barrel):
 
 - `@silvery/ag` — Core types: AgNode, BoxProps, keys, focus management, TextFrame
-- `@silvery/ag-react` — React reconciler + hooks + UI components (Box, Text, SelectList, TextInput, VirtualList, etc.)
+- `@silvery/ag-react` — React reconciler + hooks + UI components (Box, Text, SelectList, TextInput, ListView, etc.)
 - `@silvery/ag-term` — Terminal runtime: Term, render pipeline, ANSI output, buffer diffing
 - `@silvery/ansi/schemes` — 84 color palettes, theme detection and scheme tooling; React's ThemeProvider comes from `silvery`.
 - `@silvery/ink` — Ink/Chalk compatibility layers
@@ -85,7 +85,7 @@ Public packages (users install directly):
 - `Fill` — Flexible spacer
 - `SelectList` — Interactive list with j/k/arrows/Enter (not manual cursor tracking)
 - `TextInput` — Text entry with readline (Ctrl+A/E/K/U, Alt+B/F) (not manual key handling)
-- `VirtualList` — Virtualized scrolling for large lists
+- `ListView` — Virtualized scrolling for large lists, with keyboard and wheel navigation
 - `Table` — Tabular layout
 - `ProgressBar`, `Spinner` — Progress indicators
 
@@ -110,7 +110,7 @@ Core principle: **always use canonical high-level components, never manual low-l
 - Lists → `SelectList` (not manual `useInput()` + `useState` cursor)
 - Text entry → `TextInput` (not manual key handling)
 - Focus → `focusScope` on Box (not manual focus state)
-- Large lists → `VirtualList` (not manual scroll offset)
+- Large lists → `ListView` (not manual scroll offset)
 - Theme colors → `$primary`, `$muted` semantic tokens (not hardcoded ANSI)
 - Progress → `ProgressBar` / `Spinner` (not manual animation)
 

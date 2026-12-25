@@ -50,9 +50,9 @@ Because width is known during render, this works on the first paint — no prop 
 
 **Incremental rendering.** Each node tracks dirty state independently. A typical interactive update — cursor move in a 1000-node tree — takes 169 microseconds. The [benchmark comparison](/guide/silvery-vs-ink#performance) has the full numbers and methodology.
 
-**Pure TypeScript.** The entire stack, including the layout engine, is TypeScript only. No WASM heap to manage, no platform-specific binaries, no C++ build step. The only native code is optional: terminal *test* backends such as `@termless/ghostty-native` are installed solely if you opt in.
+**Pure TypeScript.** The entire stack, including the layout engine, is TypeScript only. No WASM heap to manage, no platform-specific binaries, no C++ build step. The only native code is optional: terminal _test_ backends such as `@termless/ghostty-native` are installed solely if you opt in.
 
-**[The Silvery Way](/guide/the-silvery-way).** Ten design principles for building terminal apps with Silvery. The short version: use the high-level components (SelectList, TextInput, VirtualList), use semantic theme tokens (`$primary`, `$muted`), and let the framework handle focus management, key bindings, and scrolling.
+**[The Silvery Way](/guide/the-silvery-way).** Ten design principles for building terminal apps with Silvery. The short version: use the high-level components (SelectList, TextInput, ListView), use semantic theme tokens (`$primary`, `$muted`), and let the framework handle focus management, key bindings, and scrolling.
 
 ## Ecosystem
 
@@ -82,7 +82,7 @@ Each stands on its own — Silvery builds on them, but they work independently:
 
 ## Numbers
 
-- 45+ components — Box, Text, SelectList, VirtualList, CommandPalette, TreeView, Table, Form, and more
+- 45+ components — Box, Text, SelectList, ListView, CommandPalette, TreeView, Table, Form, and more
 - 23 color palettes with semantic tokens and WCAG-aware contrast
 - [~99% of Ink 7.0's test suite (918/931)](/guide/silvery-vs-ink#compatibility) passes via the compatibility layer
 - Runs on Bun and Node.js 23.6+

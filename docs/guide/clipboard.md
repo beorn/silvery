@@ -22,33 +22,9 @@ Silvery extracts text correctly from the terminal buffer:
 
 ## Layer 2: Semantic Copy Providers
 
-Applications can enrich copied content with structured data — markdown, HTML, or internal formats. This is opt-in and never blocks the plain text copy.
-
-```tsx
-import { CopyProvider } from "silvery"
-
-function DetailPane({ node }) {
-  return (
-    <CopyProvider
-      value={{
-        enrichCopy(event) {
-          // event.text = plain text from buffer
-          // Return enriched clipboard data
-          return {
-            text: event.text,
-            markdown: node.toMarkdown(),
-            internal: { nodeId: node.id, tree: node.serialize() },
-          }
-        },
-      }}
-    >
-      <Box userSelect="contain">
-        <Text>{node.content}</Text>
-      </Box>
-    </CopyProvider>
-  )
-}
-```
+::: warning Not wired yet
+There is no `<CopyProvider>` component and `silvery` does not export one. The pieces exist — `createCopyProvider(enrichCopy)` returns a `SemanticCopyProvider` with `enrichCopy(event: CopyEvent)` — but nothing in the render pipeline calls `enrichCopy` yet, so enriching a copy with markdown, HTML or an internal format does not happen today. Copy is the visual copy described in Layer 1.
+:::
 
 ### CopyEvent
 
@@ -67,34 +43,6 @@ interface ClipboardData {
   markdown?: string // structured content
   html?: string // rich format
   internal?: unknown // app-specific structured data
-}
-```
-
-### Provider Scoping
-
-Providers are registered on components via `<CopyProvider>`. The nearest ancestor provider handles copy events. This means different parts of your app can provide different enrichment:
-
-```tsx
-<CopyProvider value={boardProvider}>
-  {/* Board copies include node tree structure */}
-  <BoardView />
-</CopyProvider>
-
-<CopyProvider value={detailProvider}>
-  {/* Detail pane copies include markdown */}
-  <DetailPane />
-</CopyProvider>
-```
-
-### Async Enrichment
-
-Providers can return promises. Plain text copies immediately; rich data arrives asynchronously:
-
-```tsx
-enrichCopy(event) {
-  // Plain text is on the clipboard already
-  // This async work enriches the internal clipboard
-  return fetchMarkdownForSelection(event.range)
 }
 ```
 

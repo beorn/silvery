@@ -256,13 +256,9 @@ This difference cascades into scrolling, auto-truncation, responsive layouts, an
 Ink's `overflow` property supports `visible` and `hidden` -- not `scroll`. Scrolling remains the #1 feature request ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019):
 
 ```tsx
-// Ink: manual virtualization with height estimation
-<VirtualList
-  items={items}
-  height={availableHeight}
-  estimateHeight={(item) => calculateHeight(item, width)}
-  renderItem={(item) => <Card item={item} />}
-/>
+// Ink: no scrolling primitive — you slice the array yourself and re-render
+// on every wheel and key event, estimating heights by hand
+<Box>{items.slice(first, first + availableHeight).map((item) => <Card key={item.id} item={item} />)}</Box>
 
 // Silvery: render everything, let the framework handle it
 <Box overflow="scroll" scrollTo={selectedIdx}>

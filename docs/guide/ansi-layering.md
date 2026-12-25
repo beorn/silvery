@@ -110,7 +110,7 @@ Style transitions between cells use cached SGR transition strings. With ~15-50 u
 OSC 8 hyperlinks are first-class cell properties, not opaque escape sequences. They compose with colors, bold, underline, and all other styles:
 
 ```tsx
-import { hyperlink } from "silvery"
+import { hyperlink } from "@silvery/ansi"
 
 // Hyperlink composes with silvery styles
 <Text color="cyan" underline>

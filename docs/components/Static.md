@@ -37,7 +37,7 @@ const [logs, setLogs] = useState<string[]>([])
 ## Behavior
 
 - Write-once semantics: when the items array grows, only newly added items (at the end) are rendered. The children callback is not called again for previously rendered items.
-- In inline mode: uses `useScrollback` to push items to terminal scrollback.
+- In inline mode: a rendered item becomes part of the terminal's own scrollback as it leaves the live region.
 - In fullscreen/test mode: items remain in the React tree.
 
 ## See Also

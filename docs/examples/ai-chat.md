@@ -126,15 +126,15 @@ await app.cmd.send_message()
 
 ## Key Patterns
 
-### VirtualList for Long Conversations
+### ListView for Long Conversations
 
-For conversations with hundreds of messages, use VirtualList:
+For conversations with hundreds of messages, use ListView:
 
 ```tsx
-<VirtualList
+<ListView
   items={messages}
   height={height}
-  itemHeight={(msg) => estimateHeight(msg, width)}
+  estimateHeight={(i) => estimateHeight(messages[i], width)}
   scrollTo={messages.length - 1}
   overscan={3}
   renderItem={(msg) => <MessageBubble message={msg} />}

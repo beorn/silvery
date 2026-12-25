@@ -26,6 +26,53 @@ function markdownFiles(dir: string, out: string[] = []): string[] {
   return out
 }
 
+/** Every `.ts`/`.tsx` file under a source root, for the type half of the entry point's surface. */
+function sourceFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(join(root, dir))) {
+    if (name === "node_modules" || name.startsWith(".")) continue
+    const rel = `${dir}/${name}`
+    if (statSync(join(root, rel)).isDirectory()) sourceFiles(rel, out)
+    else if (/\.tsx?$/u.test(name) && !name.endsWith(".d.ts")) out.push(rel)
+  }
+  return out
+}
+
+/**
+ * Names a doc imports from the public entry point that it does not carry.
+ *
+ * Both shapes of import statement count: the pages this bead fixed used one line
+ * (`import { VirtualList } from "silvery"`) and the reference pages used several,
+ * and a doc teaches a throwing import either way. `import type` is skipped — a type
+ * cannot throw — and a name imported with the `type` modifier is skipped with it.
+ */
+function missingEntryPointImports(
+  text: string,
+  exposed: { values: Set<string>; types: Set<string> },
+): string[] {
+  const missing: string[] = []
+  const statement =
+    /^[ \t]*import\s+(type\s+)?(?:\{([^}]*)\}|(\w+))(?:\s*,\s*\{([^}]*)\})?\s+from\s+["']silvery["']/gmu
+  for (const m of text.matchAll(statement)) {
+    if (m[1]) continue
+    const names: string[] = []
+    for (const group of [m[2], m[4]]) {
+      for (const raw of (group ?? "").split(",")) {
+        const part = raw.trim()
+        if (!part || /^type\s+/u.test(part)) continue
+        const name = part.split(/\s+as\s+/u)[0]!.trim()
+        if (name) names.push(name)
+      }
+    }
+    if (m[3]) names.push(m[3])
+    const line = text.slice(0, m.index).split("\n").length
+    for (const name of names) {
+      if (exposed.values.has(name) || exposed.types.has(name)) continue
+      missing.push(`line ${line}: ${name}`)
+    }
+  }
+  return missing
+}
+
 // react-reconciler 0.34 peers on ^19.3.0: a range admitting 18.x breaks the install instead of refusing it.
 function admitsReactBefore19_3(range: string): boolean {
   return range.split("||").some((branch) => {
@@ -105,6 +152,70 @@ describe("contract: the package's public claims match its code", () => {
     const docs = ["README.md", ...markdownFiles("docs")]
     const offenders = docs.filter((path) => read(path).includes("`VERSION` constant"))
     expect(offenders).toEqual([])
+  })
+
+  // A page that imports a name the entry point does not carry teaches code that throws on load.
+  test("every name a doc imports from silvery is one the entry point carries", async () => {
+    const mod = (await import(join(root, "src/index.ts"))) as Record<string, unknown>
+    const values = new Set(Object.keys(mod))
+    const types = new Set<string>()
+    for (const path of sourceFiles("src")) {
+      for (const m of read(path).matchAll(
+        /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/gu,
+      )) {
+        types.add(m[1]!)
+      }
+      for (const m of read(path).matchAll(/export\s+type\s*\{([^}]*)\}/gu)) {
+        for (const raw of (m[1] ?? "").split(",")) {
+          const name = raw
+            .trim()
+            .split(/\s+as\s+/u)
+            .pop()
+            ?.replace(/^type\s+/u, "")
+            .trim()
+          if (name) types.add(name)
+        }
+      }
+    }
+    // Packages re-export into the entry point; their types are its types.
+    for (const path of sourceFiles("packages/ag-react/src")) {
+      for (const m of read(path).matchAll(/export\s+type\s*\{([^}]*)\}/gu)) {
+        for (const raw of (m[1] ?? "").split(",")) {
+          const name = raw
+            .trim()
+            .split(/\s+as\s+/u)
+            .pop()
+            ?.replace(/^type\s+/u, "")
+            .trim()
+          if (name) types.add(name)
+        }
+      }
+    }
+    const offenders: string[] = []
+    for (const path of ["README.md", ...markdownFiles("docs")]) {
+      for (const miss of missingEntryPointImports(read(path), { values, types })) {
+        offenders.push(`${path} ${miss}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  // The rule above has to be able to fail, on the shape that shipped: a one-line import and a wrapped one.
+  test("the import rule catches both shapes this bead fixed", () => {
+    const exposed = { values: new Set(["ListView"]), types: new Set(["ListItemMeta"]) }
+    expect(missingEntryPointImports('import { ListView } from "silvery"', exposed)).toEqual([])
+    expect(missingEntryPointImports('import { ListItemMeta } from "silvery"', exposed)).toEqual([])
+    expect(missingEntryPointImports('import type { Gone } from "silvery"', exposed)).toEqual([])
+    expect(missingEntryPointImports('import { VirtualList } from "silvery"', exposed)).toEqual([
+      "line 1: VirtualList",
+    ])
+    // A wrapped import is read whole; the line points at where the statement starts.
+    expect(
+      missingEntryPointImports(
+        'import {\n  ListView,\n  ScrollbackList,\n} from "silvery"',
+        exposed,
+      ),
+    ).toEqual(["line 1: ScrollbackList"])
   })
 
   test("every example path a page tells you to run exists", () => {

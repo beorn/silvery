@@ -164,36 +164,21 @@ Nested `<Text>` elements (virtual text nodes) support mouse event handlers (`onC
 
 For wrapped text, inline rects correctly span multiple lines.
 
-## VirtualList
+## ListView
 
-Efficient rendering for large lists (100+ items). Only renders visible items.
+Efficient rendering for large lists (100+ items). Only renders visible items, and carries the keyboard and wheel navigation that used to be a second component.
 
 ```tsx
-<VirtualList
+<ListView
   items={cards}
   height={20}
-  itemHeight={1}
+  estimateHeight={1}
   scrollTo={selectedIndex}
   renderItem={(card, index) => <Text key={card.id}>{card.name}</Text>}
 />
 ```
 
-### Virtualized Items (Scrollback)
-
-VirtualList supports a `virtualized` prop that excludes a contiguous prefix of items from rendering. Pair with `useScrollback` to push completed items to terminal scrollback:
-
-```tsx
-const frozenCount = useScrollback(items, {
-  frozen: (item) => item.complete,
-  render: (item) => `  ✓ ${item.title}`,
-})
-
-<VirtualList
-  items={items}
-  virtualized={(item) => item.complete}
-  renderItem={(item) => <Text>{item.title}</Text>}
-/>
-```
+`VirtualList` and `VirtualView` are not exported; [ListView](/components/ListView) is the component, and [the old names map to its props](/components/VirtualList).
 
 ## Static
 
@@ -223,70 +208,13 @@ Fullscreen root component. Claims the full terminal dimensions for flexbox layou
 | --------------- | -------- | ---------- | ------------------------- |
 | `flexDirection` | `string` | `"column"` | Flex direction for layout |
 
-### ScrollbackView
+### ScrollbackView and ScrollbackList
 
-Native scrollback root component. Items flow vertically and transition through Live → Virtualized → Static as they scroll off-screen. Uses `useScrollbackItem()` for per-item lifecycle control.
-
-```tsx
-<ScrollbackView
-  items={tasks}
-  keyExtractor={(t) => t.id}
-  isFrozen={(t) => t.done}
-  footer={<Text>Status bar</Text>}
->
-  {(task) => <TaskItem task={task} />}
-</ScrollbackView>
-```
-
-| Prop           | Type                                | Default          | Description                                   |
-| -------------- | ----------------------------------- | ---------------- | --------------------------------------------- |
-| `items`        | `T[]`                               | required         | Items to render                               |
-| `children`     | `(item, index) => ReactNode`        | required         | Render function                               |
-| `keyExtractor` | `(item, index) => string \| number` | required         | Unique key per item                           |
-| `isFrozen`     | `(item, index) => boolean`          | —                | Data-driven freeze predicate                  |
-| `footer`       | `ReactNode`                         | —                | Pinned footer                                 |
-| `footerHeight` | `number`                            | —                | ~~Deprecated~~ — footer auto-sizes to content |
-| `maxHistory`   | `number`                            | `10000`          | Max lines in dynamic scrollback               |
-| `markers`      | `boolean \| object`                 | —                | OSC 133 semantic markers                      |
-| `width`        | `number`                            | `stdout.columns` | Terminal width (enables resize re-emission)   |
-| `stdout`       | `{ write(data: string): boolean }`  | `process.stdout` | Output stream for frozen items                |
-
-### VirtualView
-
-App-managed scrolling within a Screen rectangle. Items mount/unmount based on scroll position.
-
-```tsx
-<Screen>
-  <Header />
-  <VirtualView
-    items={logs}
-    height={20}
-    estimateHeight={3}
-    scrollTo={selectedIndex}
-    renderItem={(item) => <LogEntry data={item} />}
-  />
-  <StatusBar />
-</Screen>
-```
-
-| Prop                    | Type                                | Default  | Description                               |
-| ----------------------- | ----------------------------------- | -------- | ----------------------------------------- |
-| `items`                 | `T[]`                               | required | Items to render                           |
-| `height`                | `number`                            | required | Viewport height in rows                   |
-| `renderItem`            | `(item, index) => ReactNode`        | required | Render function                           |
-| `estimateHeight`        | `number \| (index) => number`       | `1`      | Item height estimate                      |
-| `scrollTo`              | `number`                            | —        | Index to scroll to                        |
-| `overscan`              | `number`                            | `5`      | Extra items beyond viewport               |
-| `maxRendered`           | `number`                            | `100`    | Max items to render                       |
-| `scrollPadding`         | `number`                            | `2`      | Edge padding before scrolling             |
-| `overflowIndicator`     | `boolean`                           | `false`  | Show ▲N/▼N indicators                     |
-| `keyExtractor`          | `(item, index) => string \| number` | —        | Key extractor                             |
-| `onEndReached`          | `() => void`                        | —        | Called near end of list (infinite scroll) |
-| `onEndReachedThreshold` | `number`                            | `5`      | Items from end to trigger callback        |
+Neither is exported by `silvery`, and there is no replacement component. Frozen history above a live region is the terminal's own scrollback plus [`Static`](#static); a viewport that needs virtualization is [ListView](/components/ListView). The old prop tables have been removed rather than kept as a shape nothing implements.
 
 ### useVirtualizer
 
-Headless virtualization engine shared by ScrollbackView and VirtualView. Count-based API inspired by TanStack Virtual.
+Headless virtualization engine behind ListView. Count-based API inspired by TanStack Virtual.
 
 ```tsx
 const { range, scrollToItem, getKey } = useVirtualizer({
@@ -303,19 +231,20 @@ const { range, scrollToItem, getKey } = useVirtualizer({
 Captures `console.log` / `console.error` output and renders it as a component.
 
 ```tsx
-import { render, Console, patchConsole } from "silvery"
+import { render, Console, createTerm } from "silvery"
 
-function App({ console: patched }) {
+const term = createTerm()
+
+function App() {
   return (
     <Box flexDirection="column">
-      <Console console={patched} />
+      <Console console={term.console} height={20} />
       <Text>Status: running</Text>
     </Box>
   )
 }
 
-using patched = patchConsole(console)
-await render(<App console={patched} />, term)
+await render(<App />, term)
 ```
 
 ## TextInput

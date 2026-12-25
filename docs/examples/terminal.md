@@ -66,20 +66,22 @@ useInput((input, key) => {
 Silvery supports mouse tracking across terminals that support it:
 
 ```tsx
-import { useMouse } from "silvery"
+import { createTerm } from "silvery"
 
-function App() {
-  useMouse((event) => {
-    if (event.type === "click") {
-      setSelected(event.y) // Row clicked
-    }
-    if (event.type === "scroll") {
-      setOffset((o) => o + event.direction)
-    }
-  })
-  return <List items={items} />
-}
+const term = createTerm()
+
+// Each subscription returns an unsubscribe function.
+const stopMouse = term.input!.onMouse((event) => {
+  if (event.action === "down" && event.button === 0) {
+    setSelected(event.y) // Row clicked
+  }
+  if (event.action === "wheel" && event.delta) {
+    setOffset((o) => o + event.delta)
+  }
+})
 ```
+
+`event` is a `ParsedMouse`: `action` is `"down" | "up" | "move" | "wheel"`, `button` is 0 (left), 1 (middle) or 2 (right), and `x`/`y` are layout cells. See [term.input](/api/term-input).
 
 Mouse events work in:
 
@@ -110,26 +112,6 @@ Silvery auto-detects the best protocol:
 2. **Sixel** — Wide support (iTerm2, xterm, mlterm)
 3. **Text fallback** — Placeholder in unsupported terminals
 
-### Canvas Rendering
-
-For dynamic graphics, use the Canvas component with Kitty graphics:
-
-```tsx
-import { Canvas } from "silvery"
-
-function Chart() {
-  return (
-    <Canvas width={200} height={100}>
-      {(ctx) => {
-        ctx.fillStyle = "#a6e3a1"
-        ctx.fillRect(10, 10, 180, 80)
-        // Standard Canvas2D API
-      }}
-    </Canvas>
-  )
-}
-```
-
 ## OSC Queries
 
 Silvery queries terminal capabilities at startup and adapts:
@@ -159,7 +141,6 @@ function App() {
 | `matchHotkey()`    | Match keys against hotkey definitions |
 | Mouse tracking     | Click and scroll events               |
 | `Image` component  | Inline image rendering                |
-| `Canvas` component | Dynamic graphics via Canvas2D         |
 | OSC queries        | Terminal capability detection         |
 | Protocol fallbacks | Graceful degradation                  |
 

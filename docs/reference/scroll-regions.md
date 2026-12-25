@@ -59,7 +59,7 @@ function ScrollableArea({ items, scrollOffset }) {
   //   > 0 = scrolled down (new rows at bottom)
   //   < 0 = scrolled up (new rows at top)
   //   0   = no scroll (full repaint)
-  return <VirtualList items={items} />
+  return <ListView items={items} />
 }
 ```
 

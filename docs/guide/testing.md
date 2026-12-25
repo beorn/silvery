@@ -292,7 +292,7 @@ test("focus navigation", async () => {
 ### Testing Layout Dimensions
 
 ```tsx
-import { useBoxRectDangerously, NodeContext } from "silvery"
+import { useBoxRectDangerously } from "silvery"
 
 function LayoutCapture({ onLayout }: { onLayout: (l: any) => void }) {
   const layout = useBoxRectDangerously()

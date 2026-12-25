@@ -75,12 +75,11 @@ Full interactive applications demonstrating real-world patterns with `render()`/
 
 ## Inline Examples (`inline/`)
 
-| Demo            | Path                         | Components                             | Referenced By                                      | Status  | Notes                       |
-| --------------- | ---------------------------- | -------------------------------------- | -------------------------------------------------- | ------- | --------------------------- |
-| Inline Simple   | `inline/inline-simple.tsx`   | render() inline mode                   | `examples/index.md`                                | Working | Basic inline rendering      |
-| Inline Progress | `inline/inline-progress.tsx` | render() inline mode, setInterval      | `examples/index.md`                                | Working | Inline progress bar         |
-| Inline Non-TTY  | `inline/inline-nontty.tsx`   | Non-TTY mode (pipes, CI, TERM=dumb)    | `examples/index.md`                                | Working | Auto-detects piped output   |
-| Scrollback      | `inline/scrollback.tsx`      | useScrollback, VirtualList virtualized | `examples/index.md`, `docs/examples/scrollback.md` | Working | REPL with freeze-and-scroll |
+| Demo            | Path                         | Components                          | Referenced By       | Status  | Notes                     |
+| --------------- | ---------------------------- | ----------------------------------- | ------------------- | ------- | ------------------------- |
+| Inline Simple   | `inline/inline-simple.tsx`   | render() inline mode                | `examples/index.md` | Working | Basic inline rendering    |
+| Inline Progress | `inline/inline-progress.tsx` | render() inline mode, setInterval   | `examples/index.md` | Working | Inline progress bar       |
+| Inline Non-TTY  | `inline/inline-nontty.tsx`   | Non-TTY mode (pipes, CI, TERM=dumb) | `examples/index.md` | Working | Auto-detects piped output |
 
 ## Kitty Protocol Examples (`kitty/`)
 
@@ -115,9 +114,9 @@ Internal debug tools, underscore-prefixed. Not discoverable by the viewer.
 
 ## Web Targets (`web/`)
 
-| File                  | Path                            | Purpose                                    | Referenced By                               | Notes                                              |
-| --------------------- | ------------------------------- | ------------------------------------------ | ------------------------------------------- | -------------------------------------------------- |
-| Playground            | `playground/playground-app.tsx` | Quick prototyping playground               | `playground/index.html`                     | Web-based                                          |
+| File       | Path                            | Purpose                      | Referenced By           | Notes     |
+| ---------- | ------------------------------- | ---------------------------- | ----------------------- | --------- |
+| Playground | `playground/playground-app.tsx` | Quick prototyping playground | `playground/index.html` | Web-based |
 
 ## Screenshots
 
@@ -170,11 +169,11 @@ These demos exist and work but are not referenced by any documentation page (onl
 
 ### Broken/Missing Screenshot References
 
-| Doc Page                      | Screenshot Referenced         | Exists? | Notes                                                                 |
-| ----------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
-| `docs/examples/scrollback.md` | `dashboard.png`               | Yes     | Wrong screenshot -- should show scrollback/inline mode, not dashboard |
-| `docs/examples/tables.md`     | `dashboard.png`               | Yes     | Reuses dashboard screenshot -- should show data-explorer or explorer  |
-| `docs/examples/ai-chat.md`    | `textarea.png`                | Yes     | Shows textarea instead of AI chat -- aichat screenshot doesn't exist  |
+| Doc Page                      | Screenshot Referenced | Exists? | Notes                                                                 |
+| ----------------------------- | --------------------- | ------- | --------------------------------------------------------------------- |
+| `docs/examples/scrollback.md` | `dashboard.png`       | Yes     | Wrong screenshot -- should show scrollback/inline mode, not dashboard |
+| `docs/examples/tables.md`     | `dashboard.png`       | Yes     | Reuses dashboard screenshot -- should show data-explorer or explorer  |
+| `docs/examples/ai-chat.md`    | `textarea.png`        | Yes     | Shows textarea instead of AI chat -- aichat screenshot doesn't exist  |
 
 ### Missing Screenshots
 

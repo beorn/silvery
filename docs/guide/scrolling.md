@@ -172,32 +172,20 @@ import { ListView } from "silvery"
 />
 ```
 
-### ScrollbackList — Streaming / Inline Mode
+### Streaming / Inline Mode
 
-For lists where items complete over time — task runners, test output, chat messages. Completed items freeze into terminal scrollback and become part of the terminal history. Only works with [inline mode](/examples/scrollback).
-
-```tsx
-import { ScrollbackList } from "silvery"
-;<ScrollbackList
-  items={tasks}
-  keyExtractor={(t) => t.id}
-  isFrozen={(t) => t.done}
-  footer={<StatusBar />}
->
-  {(task) => <TaskRow task={task} />}
-</ScrollbackList>
-```
+For output that completes over time — task runners, test output, chat messages — finished items should leave the live region and stay in the terminal's history. In [inline mode](/examples/scrollback), [`Static`](../components/Static.md) writes an item once, above the live view. The live part of the screen is a `ListView`, or a `Box overflow="scroll"` for a short list.
 
 ### Which One?
 
-|                 | overflow="scroll"                           | ListView                                | ScrollbackList                                    |
-| --------------- | ------------------------------------------- | --------------------------------------- | ------------------------------------------------- |
-| **List size**   | Up to ~1000                                 | Any size                                | Any size                                          |
-| **Rendering**   | All children created, visible ones rendered | Only visible items created              | Active items rendered, frozen items in scrollback |
-| **Screen mode** | Fullscreen or inline                        | Fullscreen                              | Inline only                                       |
-| **Height**      | Set on Box                                  | `height` prop                           | Auto-sized                                        |
-| **Keyboard**    | Manual (`useInput`)                         | Built-in (`nav`) or manual (`scrollTo`) | Manual                                            |
-| **Use case**    | General scrolling                           | Large data sets, file lists, logs       | Task runners, REPLs, chat, CI output              |
+|                 | overflow="scroll"                           | ListView                                |
+| --------------- | ------------------------------------------- | --------------------------------------- |
+| **List size**   | Up to ~1000                                 | Any size                                |
+| **Rendering**   | All children created, visible ones rendered | Only visible items created              |
+| **Screen mode** | Fullscreen or inline                        | Fullscreen                              |
+| **Height**      | Set on Box                                  | `height` prop                           |
+| **Keyboard**    | Manual (`useInput`)                         | Built-in (`nav`) or manual (`scrollTo`) |
+| **Use case**    | General scrolling                           | Large data sets, file lists, logs       |
 
 ## Comparison with Ink
 

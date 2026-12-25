@@ -236,35 +236,6 @@ function FocusableItem() {
 
 For new code, prefer `useFocusable()` which returns richer state (`focused`, `focus()`, `blur()`, `focusOrigin`).
 
-## useInkFocusManager (Ink-Compatible)
-
-Ink-compatible wrapper around `useFocusManager`. Provides the same API shape as Ink's `useFocusManager`.
-
-```tsx
-import { useInkFocusManager } from "silvery"
-
-function Navigation() {
-  const { focusNext, focusPrevious } = useInkFocusManager()
-
-  useInput((input, key) => {
-    if (key.tab && key.shift) focusPrevious()
-    else if (key.tab) focusNext()
-  })
-
-  return <Text>Tab to navigate</Text>
-}
-```
-
-| Return          | Type                   | Description                            |
-| --------------- | ---------------------- | -------------------------------------- |
-| `focusNext`     | `() => void`           | Focus the next focusable element       |
-| `focusPrevious` | `() => void`           | Focus the previous focusable element   |
-| `focus`         | `(id: string) => void` | Focus a specific element by ID         |
-| `enableFocus`   | `() => void`           | No-op (kept for Ink API compatibility) |
-| `disableFocus`  | `() => void`           | No-op (kept for Ink API compatibility) |
-
-For new code, prefer `useFocusManager()` which returns the full Silvery focus manager API.
-
 ## usePaste
 
 Receives bracketed paste events. Only available in the `run()` runtime (Layer 2).
@@ -379,7 +350,7 @@ function ScrollableArea({ items, scrollOffset }) {
     bottom: 20,
     scrollOffset,
   })
-  return <VirtualList items={items} />
+  return <ListView items={items} />
 }
 ```
 
@@ -395,48 +366,6 @@ function ScrollableArea({ items, scrollOffset }) {
 | ------------- | --------- | -------------------------------------------- |
 | `isActive`    | `boolean` | Whether scroll region optimization is active |
 | `scrollDelta` | `number`  | Lines shifted since last render              |
-
-## useScrollback
-
-Push frozen items to terminal scrollback. Tracks a contiguous frozen prefix — when the count increases, renders newly frozen items and writes them to stdout.
-
-Pair with VirtualList's `virtualized` prop for the complete experience.
-
-```tsx
-import { useScrollback } from "silvery"
-
-const frozenCount = useScrollback(items, {
-  frozen: (item) => item.complete,
-  render: (item) => `  ✓ ${item.title}`,
-  width: terminalWidth,
-})
-```
-
-| Option    | Type                                   | Description                                      |
-| --------- | -------------------------------------- | ------------------------------------------------ |
-| `frozen`  | `(item: T, index: number) => boolean`  | Predicate for frozen items                       |
-| `render`  | `(item: T, index: number) => string`   | Render item to string for stdout                 |
-| `stdout`  | `{ write(data: string): boolean }`     | Output stream (default: `process.stdout`)        |
-| `markers` | `boolean \| ScrollbackMarkerCallbacks` | OSC 133 semantic markers for terminal navigation |
-| `width`   | `number`                               | Terminal width — enables resize re-emission      |
-
-Returns the current frozen count (contiguous prefix length).
-
-**Requires inline mode** — scrollback only exists in the normal screen buffer.
-
-### Resize Re-emission
-
-When `width` is provided and changes, useScrollback clears the visible screen and re-emits all frozen items at the new width. This is necessary because the output phase clears the entire visible screen on resize, which would otherwise wipe visible frozen items.
-
-This is O(1) on normal frames (width unchanged) and O(N) renderStringSync on resize (infrequent).
-
-### DECAWM Handling
-
-All stdout writes use `\r\n` instead of bare `\n` to cancel the terminal's pending-wrap state. When a line fills exactly the terminal width, the cursor enters pending-wrap; a bare `\n` would cause a double line advance. `\r` cancels pending-wrap by moving to column 0 first.
-
-### OSC 133 Markers
-
-When `markers: true`, each frozen item is bracketed with OSC 133 prompt/command markers, enabling terminal navigation (Cmd+Up/Down in iTerm2, Kitty, WezTerm, Ghostty). Custom marker callbacks are also supported for per-item control.
 
 ## useModifierKeys
 

@@ -125,10 +125,9 @@ This is a quick-reference index of all Silvery components and hooks. For detaile
 
 ### Data & State
 
-| Hook          | Description                                  | API  |
-| ------------- | -------------------------------------------- | ---- |
-| useScrollback | Freeze completed items into terminal history | Core |
-| useToast      | Toast notification management                | UI   |
+| Hook     | Description                   | API |
+| -------- | ----------------------------- | --- |
+| useToast | Toast notification management | UI  |
 
 ## See Also
 

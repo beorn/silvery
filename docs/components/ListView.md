@@ -98,6 +98,6 @@ This means variable-height items (e.g., cards with 3-6 rows depending on title l
 
 ## See Also
 
-- [VirtualList](./VirtualList.md) -- deprecated wrapper (use ListView)
-- [VirtualView](./VirtualView.md) -- deprecated wrapper (use ListView)
+- [VirtualList](./VirtualList.md) -- removed; this page maps its old prop names
+- [VirtualView](./VirtualView.md) -- removed; this page is its replacement
 - [SelectList](./SelectList.md) -- simple non-virtualized select list

@@ -19,7 +19,7 @@ import { GridCell } from "silvery"
 ## Usage
 
 ```tsx
-<VirtualList
+<ListView
   items={column.items}
   renderItem={(item, idx) => (
     <GridCell sectionIndex={colIndex} itemIndex={idx}>

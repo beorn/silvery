@@ -25,7 +25,7 @@ Silvery ships 45+ components — all available from `import { ... } from "silver
 ```tsx
 <SelectList items={items} onSelect={handleSelect} />
 <TextInput value={query} onChange={setQuery} />
-<VirtualList items={data} renderItem={renderRow} interactive />
+<ListView items={data} renderItem={renderRow} nav />
 <ModalDialog title="Confirm" onClose={close}>Are you sure?</ModalDialog>
 <Spinner label="Loading..." />
 <ProgressBar value={0.7} />
@@ -133,8 +133,8 @@ If you're doing arithmetic with widths, you're fighting the layout engine instea
   {items.map((item, i) => <Row key={i} item={item} />)}
 </Box>
 
-// Streaming content — chat, logs, agent output
-<ScrollbackView>{messages}</ScrollbackView>
+// Finished content — chat, logs, agent output — written once, above the live view
+<Static items={messages}>{(message) => <MessageLine message={message} />}</Static>
 
 // Clip without scroll indicators
 <Box overflow="hidden">
@@ -419,14 +419,10 @@ await app.run()
 ```tsx
 // Manual cleanup — forgotten in error paths, Ctrl+C leaves terminal broken
 const term = createTerm()
-const console = patchConsole(term)
-try {
-  const app = render(<App />, term)
-  await app.run()
-} finally {
-  console.dispose() // Did you remember both?
-  term.dispose() // In the right order?
-}
+term.console?.capture({ suppress: true })
+const app = render(<App />, term)
+await app.run()
+term.dispose() // Not in a finally: a throw or Ctrl+C skips it
 ```
 
 `using` is one keyword per resource. Manual cleanup is a bug waiting to happen.
