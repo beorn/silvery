@@ -1,5 +1,9 @@
 # Dynamic Scrollback
 
+::: warning Old design
+This page records an early design. `<ScrollbackView>` and `<VirtualList>` do not exist in silvery today — the list component is [ListView](/components/ListView) — and the two source paths under Reference are from that design and are not in the tree.
+:::
+
 How Silvery manages inline-mode content with a three-zone model: terminal scrollback, app scrollback, and live screen.
 
 ## Terminology

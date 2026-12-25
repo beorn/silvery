@@ -78,7 +78,8 @@ export default withMermaid(
     sitemap: { hostname: "https://silvery.dev" },
     lastUpdated: true,
     // Blog excluded by default (not ready for public). Use INCLUDE_BLOG=1 for local preview.
-    srcExclude: process.env.INCLUDE_BLOG ? [] : ["blog/**"],
+    // showcase-inventory.md is our working list: it stays in the repo but is never built into the site.
+    srcExclude: [...(process.env.INCLUDE_BLOG ? [] : ["blog/**"]), "showcase-inventory.md"],
     vite: {
       optimizeDeps: {
         // dayjs is CJS; Vite needs to pre-bundle it for mermaid's ESM import
