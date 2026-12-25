@@ -9,7 +9,7 @@ faq:
   - q: "Is Silvery compatible with existing Ink code?"
     a: "Yes. Silvery provides a compatibility layer via silvery/ink and silvery/chalk that passes ~99% of Ink 7.0's test suite (918/931 tests). Most Ink code works with import path changes."
   - q: "How fast is Silvery compared to Ink?"
-    a: "Silvery is faster on mounted rerenders, and Ink is ahead on most cold one-shot renders, where there is no mounted frame to diff. Both are fast enough for 60fps at typical terminal sizes. For an update in a document taller than the screen, the cell-level output phase also sends fewer bytes than Ink; when the document fits the screen the two are level. The measured numbers are on the Silvery vs Ink benchmarks page."
+    a: "Silvery is faster on mounted rerenders, and Ink is ahead on most cold one-shot renders, where there is no mounted frame to diff. Both are fast enough for 60fps at typical terminal sizes. For an update in a document taller than the screen, the cell-level output phase also sends fewer bytes than Ink. When the document fits the screen, Ink's default sends 3–7 times as much; with its `incrementalRendering` option on, the two are level, and Ink is ahead on the widest case. The measured numbers are on the Silvery vs Ink benchmarks page."
   - q: "What components does Silvery include?"
     a: "A component library across layout (Box, SplitView, Divider), input (TextInput, TextArea, SelectList, CommandPalette, Form), display (Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast), navigation (TreeView, ListView, Breadcrumb), and containers (Screen, ModalDialog). See the component catalog for the full list."
   - q: "Does Silvery work with Node.js and Bun?"

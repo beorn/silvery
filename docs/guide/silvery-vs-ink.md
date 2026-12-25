@@ -28,7 +28,7 @@ The biggest differences at a glance:
 - **Community** — ~1.3M npm weekly downloads, 50+ third-party packages, used in production since 2017. Silvery is newer and has a smaller community.
 - **Accessibility** — Ink has `aria-role`, `aria-label`, `aria-state`, and `useIsScreenReaderEnabled`. Silvery has basic support.
 - **Documentation** — Ink's README and community examples are extensive. Silvery's docs site is growing.
-- **Cold-render performance** — when a tree is rendered once into a string, with no mounted frame to diff, Ink is ahead on flat lists and kanban boards; a wide flat list and deeply nested trees come out in Silvery's favour. See [Cold render](#cold-render-one-shot) below.
+- **Cold-render performance** — when a tree is rendered once into a string, with no mounted frame to diff, Ink is ahead on flat lists, kanban boards and indented trees; a wide flat list and deeply nested borders come out in Silvery's favour. See [Cold render](#cold-render-one-shot) below.
 
 **What's the same:** React 19, `Box`/`Text`/`useInput`, flexbox layout, `Static`, `useFocus`, `usePaste`, `useAnimation`, `useWindowSize`, Kitty keyboard, synchronized output (DEC 2026), alternate screen, concurrent mode, Suspense. Most Ink code works with an import change.
 
@@ -121,15 +121,15 @@ React 19, Box/Text, flexbox, `useInput`, `useApp`/exit, `Static`, `Transform`, b
 
 ## Performance
 
-_Reproduce: `cd benchmarks && NODE_ENV=production bun benchmarks/plain-bun.ts`. It loads both frameworks as built packages (`SILVERY_DIST=1` loads Silvery's published `dist/*.mjs`), with no test runner in the path._
+_Reproduce, from the package root: `NODE_ENV=production SILVERY_DIST=1 bun benchmarks/plain-bun.ts`. `SILVERY_DIST=1` loads Silvery's published build (`dist/*.mjs`, made by `bun run build`); without it the harness times the TypeScript source. Ink comes from its own built package, and no test runner is in the path._
 
 Two axes, measured separately and never mixed. **Mounted rerender** — both frameworks keep an app mounted and call `rerender()` with the same prop change. **Cold render** — both build a tree into a string with no mounted frame to diff.
 
-Every number below is from one quiet window: three consecutive runs on an otherwise idle shared host, load average 6.8–7.5, `NODE_ENV=production`, built packages on both sides, no test runner. The spread between the three runs is given with each range.
+Measured 2026-12-25 on a shared 32-core machine (AMD Ryzen 9 9950X), load average 6.8–7.5, Bun 1.4.5, React 19.3.1, Ink 7.1.1, `NODE_ENV=production`, built packages on both sides, no test runner. Every value is a mean, and each cell gives the range across three consecutive runs. The two indented-tree rows were added later, three runs at load 10.6–12.
 
 ### Mounted rerender throughput
 
-Both keep the app mounted and the same prop changes; the time is the `rerender()` call. Silvery is ahead on every mounted shape measured.
+Both keep the app mounted and the same prop changes; the time is the `rerender()` call. Ink runs with `debug: true` here, so it draws every update at once and skips its own diff: this measures the work each framework does per update, not Ink's throttled wall-clock output. Silvery is ahead on every mounted shape measured.
 
 | Case                           | Silvery      | Ink 7.1.1    | Ink ÷ Silvery |
 | ------------------------------ | ------------ | ------------ | ------------- |
@@ -138,8 +138,6 @@ Both keep the app mounted and the same prop changes; the time is the `rerender()
 | Memo'd cursor move, 100 items  | 0.37–0.39 ms | 4.0–4.3 ms   | 10.6–11.1×    |
 | Memo'd cursor move, 1000 items | 3.3–4.3 ms   | 40.7–44.1 ms | 9.4–12.8×     |
 | Kanban 5×20, editing marker    | 0.60–0.82 ms | 2.5–2.7 ms   | 3.3–4.1×      |
-
-The memo'd rows are the largest because a memo'd 1000-item tree lets Silvery skip almost all of it while Ink re-renders the list; the plain rows are the honest baseline.
 
 ### Cold render (one-shot)
 
@@ -158,10 +156,12 @@ Both render a tree from scratch into a string: Ink's `renderToString` against Si
 | Flat 100 items, 200 cols     | 5.7–6.6 ms   | 7.0–8.1 ms   | Silvery 1.1–1.2× |
 | Nested border tree, depth 20 | 0.92–1.31 ms | 1.55–2.21 ms | Silvery 1.5–1.8× |
 | Nested border tree, depth 50 | 2.8–3.5 ms   | 5.6–7.4 ms   | Silvery 1.8–2.1× |
+| Indented tree, depth 20      | 0.50–0.78 ms | 0.24–0.57 ms | **Ink 1.4–2.1×** |
+| Indented tree, depth 50      | 1.07–2.30 ms | 0.48–0.69 ms | **Ink 2.2–3.3×** |
 
-So cold rendering is Ink's side of the trade: on flat, styled and kanban trees it is ahead by up to about 2×, and it is behind only on a wide flat list and on deeply nested trees. Say it in that order — Ink's lead is the common case, ours is the specialised one. Why the deep trees come out this way is not measured here, so no cause is claimed.
+So cold rendering is Ink's side of the trade: on flat, styled, kanban and indented trees it is ahead by up to about 3×, and it is behind only on a wide flat list and on deeply nested borders. Say it in that order — Ink's lead is the common case, ours is the specialised one. Why indenting or bordering a tree moves the result is not measured here, so no cause is claimed.
 
-Earlier versions of this page quoted a vitest harness that loaded Silvery's TypeScript through the test runner's module proxy. That proxy warns "accessed module export getters too many times" on Silvery's cases only, slows that side, and got the deep-tree direction wrong; those numbers are not used here.
+Earlier versions of this page quoted a vitest harness that loaded Silvery's TypeScript through the test runner's module proxy. That proxy warns "accessed module export getters too many times" on Silvery's cases only and slows that side; those numbers are not used here.
 
 ### Output efficiency
 
@@ -181,7 +181,7 @@ An incremental update that moves one row's highlight, counted on a mock stdout b
 What the rows say, and what they do not:
 
 - **When the list fits the screen the two are the same order of magnitude.** Silvery emits 188–428 bytes; Ink emits 162–282 with `incrementalRendering` and 582–2,822 without it, which is Ink's default. Against default Ink that is 3.1–6.6× fewer bytes; against `incrementalRendering` the two are level, and **Ink is ahead of Silvery on the 50-row 200×60 case** (282 vs 428).
-- **The large ratios (114–260×) hold only for a document taller than the terminal.** There Ink writes the whole frame with either setting — `incrementalRendering` changes nothing once the output fills the screen — while Silvery writes only the rows that changed. Ink is not doing less work in those rows: it prints every line of the document and the terminal discards what it cannot show.
+- **The large ratios (114–260×) hold only for a document taller than the terminal.** There Ink writes the whole frame with either setting — `incrementalRendering` changes nothing once the output fills the screen — while Silvery writes only the rows that changed. Ink is not doing less work in those rows: it prints every line of the document.
 - **The advantage is the diff, not clipping.** In the last row the viewport is 1000 rows tall, so neither side clips anything: Silvery still emits 188 bytes, Ink 56,913 by default or 3,130 with `incrementalRendering`.
 
 Reproduce: `NODE_ENV=production FORCE_COLOR=3 bun benchmarks/output-bytes.ts`. Colour matters here: with chalk's level at 0 the highlighted row renders identical to the plain one, both updates disappear, and Ink's numbers become full-frame rewrites of an unchanged frame.

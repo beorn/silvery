@@ -112,6 +112,14 @@ const iDeep = (d: number): any =>
   d === 0
     ? React.createElement(IText, null, "leaf")
     : React.createElement(IBox, { borderStyle: "round" }, iDeep(d - 1))
+const sIndent = (d: number): any =>
+  d === 0
+    ? React.createElement(SText, null, "leaf")
+    : React.createElement(SBox, { paddingLeft: 1 }, sIndent(d - 1))
+const iIndent = (d: number): any =>
+  d === 0
+    ? React.createElement(IText, null, "leaf")
+    : React.createElement(IBox, { paddingLeft: 1 }, iIndent(d - 1))
 
 function mockStdout(cols: number, rows: number) {
   const s: any = new Writable({
@@ -176,6 +184,8 @@ cold("kanban 5x10, 80 cols", 80, sKanban(kanban(5, 10)), iKanban(kanban(5, 10)),
 cold("kanban 5x20, 200 cols", 200, sKanban(kanban(5, 20)), iKanban(kanban(5, 20)), 140)
 cold("deep 20", 80, sDeep(20), iDeep(20), 60)
 cold("deep 50", 80, sDeep(50), iDeep(50), 140)
+cold("indent 20", 80, sIndent(20), iIndent(20), 24)
+cold("indent 50", 80, sIndent(50), iIndent(50), 24)
 
 // ---- mounted cases --------------------------------------------------------------
 function mountedCase(
@@ -243,20 +253,12 @@ mountedCase(
   (a) => iKanban(kb(a)),
 )
 
-const rowsOut: string[] = []
 for (const p of pairs) {
   const s = measure(p.s)
   const i = measure(p.i)
   const ratio = i.mean / s.mean
-  rowsOut.push(
-    `${p.label}\t${s.mean.toFixed(3)}\t${i.mean.toFixed(3)}\t${ratio.toFixed(2)}\t${s.min.toFixed(3)}\t${i.min.toFixed(3)}\t${(i.min / s.min).toFixed(2)}`,
-  )
   console.log(
     `MEASURED ${p.label.padEnd(34)} silvery ${s.mean.toFixed(3)} ms (min ${s.min.toFixed(3)}, n=${s.n})  ink ${i.mean.toFixed(3)} ms (min ${i.min.toFixed(3)}, n=${i.n})  ink/silvery ${ratio.toFixed(2)}x`,
   )
 }
-await Bun.write("/tmp/plain-bun.tsv", rowsOut.join("\n") + "\n")
-console.log(
-  "\nwrote /tmp/plain-bun.tsv  (cols: label, s_mean, i_mean, ratio_mean, s_min, i_min, ratio_min)",
-)
-console.log("ratio > 1 means Silvery is faster; < 1 means Ink is faster")
+console.log("\nratio > 1 means Silvery is faster; < 1 means Ink is faster")
