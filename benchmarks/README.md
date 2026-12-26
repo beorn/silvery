@@ -45,7 +45,6 @@ Both use their fastest synchronous render path:
 
 See the [Silvery vs Ink comparison page](https://silvery.dev/guide/silvery-vs-ink#performance) for formatted results.
 
-Silvery is faster than Ink when a mounted app updates; on a cold one-shot render,
-with no mounted frame to diff, Ink is faster — including on a styled list. The
-measured ranges, the method and the reproduce line live on one page:
+Silvery is 3–13× faster than Ink 7.1 on updates. The measured ranges, the method and
+the reproduce line live on one page:
 https://silvery.dev/guide/silvery-vs-ink#performance

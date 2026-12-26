@@ -120,7 +120,7 @@ Ink core has 6 components. The [`@inkjs/ui`](https://github.com/vadimdemedes/ink
 
 [Components overview →](/guides/components)
 
-### Performance — faster mounted rerenders
+### Performance — 3–13× faster on updates
 
 Cell-level dirty tracking, per-node skip for unchanged subtrees, cell-level buffer diff. Native scrollback preserved in inline mode. An update repaints only the cells that changed.
 

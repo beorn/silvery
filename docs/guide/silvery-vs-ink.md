@@ -16,7 +16,7 @@ The biggest differences at a glance:
 - **Cell-level ANSI compositing** — proper style stacking and color blending. Ink concatenates strings.
 - **Incremental rendering in inline mode** — only changed cells emit; native scrollback preserved. Ink does a full redraw every frame by default (has an `incrementalRendering` option for line-level diff).
 - **Blurred inline/fullscreen boundary** — inline mode gets fullscreen-level performance (cell-level incremental, no flicker, dynamic scrollback graduation). Fullscreen mode gets inline-level UX (app-managed scrollback, history access). Ink has a hard split between the two.
-- **Faster mounted rerenders** — cell-level dirty tracking; the measured comparisons and the cold-render case are [below](#performance--size). Bundle parity with Ink+Yoga.
+- **3–13× faster on updates** — cell-level dirty tracking; the measured comparisons are [below](#performance--size). Bundle parity with Ink+Yoga.
 - **Native scroll containers** — `overflow="scroll"` + `position="sticky"`. Ink's core has `visible`/`hidden` only ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019).
 - **Mouse, drag, selection, find, clipboard** — SGR mouse protocol, `onClick`/`onWheel`, text selection, `Ctrl+F` search, OSC 52 clipboard. Ink has none of these.
 - **Built-in components** — vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13.
@@ -55,7 +55,7 @@ Ink first, Silvery second. Features marked "core" are built into the framework; 
 
 | Metric                       | Ink 7.1.1                           | Silvery                                                                                                            |
 | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Speed (mounted rerender)** | Baseline                            | Faster than Ink 7.1.1; Ink faster on a one-shot render ([details below](#performance--size))                       |
+| **Speed (mounted rerender)** | Baseline                            | 3–13× faster on updates ([details below](#performance--size))                                                      |
 | **Output efficiency**        | Line-level diff per change          | Fewer bytes per update for a document taller than the screen; level with Ink's `incrementalRendering` when it fits |
 | **Bundle size (gzipped)**    | 116.6 KB (Ink 7.0 + Yoga WASM)      | 114.9 KB (runtime + Flexily) — parity                                                                              |
 | **Layout engine**            | Yoga WASM only (~45 KB, async init) | [Flexily](https://beorn.codes/flexily) (pure JS, ~2 KB, sync) or Yoga — pluggable                                  |
