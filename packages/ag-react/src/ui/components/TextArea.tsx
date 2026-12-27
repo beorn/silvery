@@ -72,7 +72,8 @@ import { useFocusable } from "../../hooks/useFocusable"
 import { Box } from "../../components/Box"
 import { Text } from "../../components/Text"
 import { useTextArea } from "./useTextArea"
-import type { WrappedLine } from "@silvery/create/text-cursor"
+import { cursorAtColumn, type WrappedLine } from "@silvery/create/text-cursor"
+import { splitGraphemes } from "@silvery/ag-term/unicode"
 import type { SilveryMouseEvent } from "@silvery/ag-term/mouse-events"
 import { resolveInputState } from "./_input-state"
 
@@ -412,10 +413,7 @@ export const TextArea = forwardRef<TextAreaHandle, TextAreaProps>(function TextA
       const wl = lines[clampedRow]
       if (!wl) return
 
-      const relativeX = e.x - rect.x
-      const col = Math.min(Math.max(0, relativeX), wl.line.length)
-      const offset = Math.min(Math.max(0, wl.startOffset + col), ta.value.length)
-      ta.setCursor(offset)
+      ta.setCursor(cursorAtColumn(ta.value, wl, e.x - rect.x))
     },
     [ta, inputState.interactive, isActive, onActivate],
   )
@@ -549,9 +547,10 @@ export const TextArea = forwardRef<TextAreaHandle, TextAreaProps>(function TextA
           )
         }
 
-        const beforeCursor = wl.line.slice(0, ta.cursorCol)
-        const atCursor = wl.line[ta.cursorCol] ?? " "
-        const afterCursor = wl.line.slice(ta.cursorCol + 1)
+        const offset = ta.cursor - lineStart
+        const beforeCursor = wl.line.slice(0, offset)
+        const atCursor = splitGraphemes(wl.line.slice(offset))[0] ?? " "
+        const afterCursor = wl.line.slice(offset + atCursor.length)
 
         // Active: plain text (real cursor handles it). Inactive: fake cursor.
         const cursorEl = isActive ? (

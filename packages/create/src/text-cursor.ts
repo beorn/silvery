@@ -21,7 +21,12 @@
  * // next = 12 (moved to row 1, col 3 → "foo"[3] = end)
  * ```
  */
-import { type Measurer, displayWidth as measureWidth, wrapText } from "@silvery/ag-term/unicode"
+import {
+  type Measurer,
+  displayWidth as measureWidth,
+  sliceByWidth,
+  wrapText,
+} from "@silvery/ag-term/unicode"
 import { ANSI_REGEX, stripAnsi } from "@silvery/ansi"
 
 // =============================================================================
@@ -52,57 +57,23 @@ export function cursorToRowCol(
   measurer?: Measurer,
 ): { row: number; col: number } {
   if (wrapWidth <= 0) return { row: 0, col: 0 }
-  return cursorToRowColFromLines(
-    getWrappedLines(text, wrapWidth, measurer),
-    cursor,
-    wrapWidth,
-    measurer,
-  )
+  return cursorToRowColFromLines(text, getWrappedLines(text, wrapWidth, measurer), cursor, measurer)
 }
 
-/** Internal: compute row/col from pre-computed wrapped lines. */
+/** A soft wrap starts at the boundary. A newline starts the next row one offset later. */
 function cursorToRowColFromLines(
+  text: string,
   lines: WrappedLine[],
   cursor: number,
-  wrapWidth: number,
   measurer?: Measurer,
 ): { row: number; col: number } {
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!
-    const lineEnd = line.startOffset + line.line.length
-    const isLast = i === lines.length - 1
-
-    if (cursor < lineEnd || isLast) {
-      if (
-        cursor === lineEnd &&
-        isLast &&
-        line.line.length > 0 &&
-        displayWidth(line.line, measurer) >= wrapWidth
-      ) {
-        return { row: i + 1, col: 0 }
-      }
-      const col = Math.max(0, Math.min(cursor - line.startOffset, line.line.length))
-      return { row: i, col }
-    }
-
-    const nextLine = lines[i + 1]
-    if (cursor === lineEnd && nextLine) {
-      // Wrap boundary: next visual line starts at the same offset (no
-      // separator char in the buffer) → cursor jumps to start of next.
-      // \n boundary: next visual line starts AFTER cursor (the \n char
-      // occupies the offset between them) → cursor sits at end of THIS
-      // line, just before the \n. Without this branch, position == \n-offset
-      // got pushed into the next line at col 0, breaking Up/Down arithmetic
-      // for buffers like "line1\nline2" where every Up-from-row-1 landed
-      // back on row 1. See @km/silvery/14763-textarea-onedge-fires.
-      if (nextLine.startOffset === cursor) {
-        return { row: i + 1, col: 0 }
-      }
-      return { row: i, col: line.line.length }
-    }
+  for (let row = lines.length - 1; row >= 0; row--) {
+    const { line, startOffset } = lines[row]!
+    if (cursor < startOffset) continue
+    const col = displayWidth(text.slice(startOffset, cursor), measurer)
+    return { row, col: Math.min(col, displayWidth(line, measurer)) }
   }
-
-  return { row: Math.max(0, lines.length - 1), col: 0 }
+  return { row: 0, col: 0 }
 }
 
 /**
@@ -180,9 +151,7 @@ function consumeSource(text: string, from: number, fragment: string, limit: numb
 /**
  * Get all wrapped display lines with their starting character offsets.
  *
- * Each entry represents one visual line on screen. The startOffset can be
- * used to convert a (row, col) back to a flat cursor position:
- * `flatOffset = lines[row].startOffset + col`
+ * startOffset counts UTF-16 units. Use rowColToCursor for terminal columns.
  */
 export function getWrappedLines(
   text: string,
@@ -264,8 +233,20 @@ export function rowColToCursor(
   const lines = getWrappedLines(text, wrapWidth, measurer)
   if (row < 0) return 0
   if (row >= lines.length) return text.length
-  const line = lines[row]!
-  return line.startOffset + Math.min(col, line.line.length)
+  return cursorAtColumn(text, lines[row]!, col, measurer)
+}
+
+/** @internal Map a cell on an already wrapped line back to the source. */
+export function cursorAtColumn(
+  text: string,
+  { line, startOffset }: WrappedLine,
+  col: number,
+  measurer?: Measurer,
+): number {
+  if (col <= 0) return startOffset
+  const visible = stripAnsi(line)
+  const prefix = measurer ? measurer.sliceByWidth(visible, col) : sliceByWidth(visible, col)
+  return consumeSource(text, startOffset, prefix, text.length)
 }
 
 /**
@@ -289,7 +270,7 @@ export function cursorMoveUp(
   if (wrapWidth <= 0) return cursor > 0 ? 0 : null
 
   const lines = getWrappedLines(text, wrapWidth, measurer)
-  const { row, col } = cursorToRowColFromLines(lines, cursor, wrapWidth, measurer)
+  const { row, col } = cursorToRowColFromLines(text, lines, cursor, measurer)
 
   if (row === 0) return null // at first visual line — boundary
 
@@ -297,8 +278,7 @@ export function cursorMoveUp(
   // Try successive lines upward: if the target position equals the current cursor
   // (happens at wrap boundaries), keep going up to make real progress.
   for (let prevRow = row - 1; prevRow >= 0; prevRow--) {
-    const targetLine = lines[prevRow]!
-    const next = targetLine.startOffset + Math.min(targetX, targetLine.line.length)
+    const next = cursorAtColumn(text, lines[prevRow]!, targetX, measurer)
     if (next !== cursor) return next
   }
   return null // all preceding lines map to same position — boundary
@@ -322,7 +302,7 @@ export function cursorMoveDown(
   if (wrapWidth <= 0) return cursor < text.length ? text.length : null
 
   const lines = getWrappedLines(text, wrapWidth, measurer)
-  const { row, col } = cursorToRowColFromLines(lines, cursor, wrapWidth, measurer)
+  const { row, col } = cursorToRowColFromLines(text, lines, cursor, measurer)
 
   if (row >= lines.length - 1) return null // at last visual line — boundary
 
@@ -331,8 +311,7 @@ export function cursorMoveDown(
   // (happens at wrap boundaries where end-of-line-N == start-of-line-N+1),
   // advance to the next line to make real progress.
   for (let nextRow = row + 1; nextRow < lines.length; nextRow++) {
-    const targetLine = lines[nextRow]!
-    const next = targetLine.startOffset + Math.min(targetX, targetLine.line.length)
+    const next = cursorAtColumn(text, lines[nextRow]!, targetX, measurer)
     if (next !== cursor) return next
   }
   return null // all remaining lines map to same position — boundary

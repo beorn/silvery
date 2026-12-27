@@ -58,7 +58,7 @@ import {
   handleReadlineKey,
   type YankState,
 } from "../../hooks/readline-ops"
-import { cursorToRowCol, getWrappedLines } from "@silvery/create/text-cursor"
+import { cursorAtColumn, cursorToRowCol, getWrappedLines } from "@silvery/create/text-cursor"
 import type { WrappedLine } from "@silvery/create/text-cursor"
 
 // =============================================================================
@@ -460,11 +460,7 @@ export function useTextArea({
           stickyXRef.current = targetX
           const targetLine = lines[cRow - 1]
           if (targetLine) {
-            moveCursor(
-              targetLine.startOffset + Math.min(targetX, targetLine.line.length),
-              value,
-              true,
-            )
+            moveCursor(cursorAtColumn(value, targetLine, targetX), value, true)
           }
         }
         yankStateRef.current = null
@@ -478,11 +474,7 @@ export function useTextArea({
           stickyXRef.current = targetX
           const targetLine = lines[cRow + 1]
           if (targetLine) {
-            moveCursor(
-              targetLine.startOffset + Math.min(targetX, targetLine.line.length),
-              value,
-              true,
-            )
+            moveCursor(cursorAtColumn(value, targetLine, targetX), value, true)
           }
         }
         yankStateRef.current = null
@@ -527,11 +519,7 @@ export function useTextArea({
           stickyXRef.current = targetX
           const targetLine = lines[cRow - 1]
           if (targetLine) {
-            moveCursor(
-              targetLine.startOffset + Math.min(targetX, targetLine.line.length),
-              value,
-              false,
-            )
+            moveCursor(cursorAtColumn(value, targetLine, targetX), value, false)
           }
         } else {
           if (onEdgeRef.current?.("top")) {
@@ -550,11 +538,7 @@ export function useTextArea({
           stickyXRef.current = targetX
           const targetLine = lines[cRow + 1]
           if (targetLine) {
-            moveCursor(
-              targetLine.startOffset + Math.min(targetX, targetLine.line.length),
-              value,
-              false,
-            )
+            moveCursor(cursorAtColumn(value, targetLine, targetX), value, false)
           }
         } else {
           if (onEdgeRef.current?.("bottom")) {
@@ -632,7 +616,7 @@ export function useTextArea({
         stickyXRef.current = null
         const targetLine = lines[Math.max(0, cRow - height)]
         if (targetLine) {
-          moveCursor(targetLine.startOffset + Math.min(cCol, targetLine.line.length), value, false)
+          moveCursor(cursorAtColumn(value, targetLine, cCol), value, false)
         }
         yankStateRef.current = null
         return
@@ -642,7 +626,7 @@ export function useTextArea({
         stickyXRef.current = null
         const targetLine = lines[Math.min(lines.length - 1, cRow + height)]
         if (targetLine) {
-          moveCursor(targetLine.startOffset + Math.min(cCol, targetLine.line.length), value, false)
+          moveCursor(cursorAtColumn(value, targetLine, cCol), value, false)
         }
         yankStateRef.current = null
         return

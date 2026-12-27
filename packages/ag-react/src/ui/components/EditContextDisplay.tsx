@@ -26,7 +26,8 @@
  * that keeps cursor visible within the viewport.
  */
 import React, { useCallback, useMemo, useRef } from "react"
-import { cursorToRowCol, getWrappedLines } from "@silvery/create/text-cursor"
+import { cursorAtColumn, cursorToRowCol, getWrappedLines } from "@silvery/create/text-cursor"
+import { splitGraphemes } from "@silvery/ag-term/unicode"
 import type { WrappedLine } from "@silvery/create/text-cursor"
 import { Box } from "../../components/Box"
 import { Text } from "../../components/Text"
@@ -103,7 +104,7 @@ export function EditContextDisplay({
     [value, effectiveWrapWidth],
   )
 
-  const { row: cursorRow, col: cursorCol } = useMemo(
+  const { row: cursorRow } = useMemo(
     () => cursorToRowCol(value, clampedCursor, effectiveWrapWidth),
     [value, clampedCursor, effectiveWrapWidth],
   )
@@ -166,12 +167,9 @@ export function EditContextDisplay({
       const wl = lines[clampedRow]
       if (!wl) return
 
-      const relativeX = e.x - rect.x
-      const col = Math.min(Math.max(0, relativeX), wl.line.length)
-      const offset = Math.min(Math.max(0, wl.startOffset + col), value.length)
-      onCursorClick(offset)
+      onCursorClick(cursorAtColumn(value, wl, e.x - rect.x))
     },
-    [onCursorClick, value.length],
+    [onCursorClick, value],
   )
 
   // =========================================================================
@@ -194,9 +192,10 @@ export function EditContextDisplay({
         }
 
         // Render line with cursor highlight
-        const beforeCursorText = wl.line.slice(0, cursorCol)
-        const atCursor = wl.line[cursorCol] ?? " "
-        const afterCursorText = wl.line.slice(cursorCol + 1)
+        const offset = clampedCursor - wl.startOffset
+        const beforeCursorText = wl.line.slice(0, offset)
+        const atCursor = splitGraphemes(wl.line.slice(offset))[0] ?? " "
+        const afterCursorText = wl.line.slice(offset + atCursor.length)
 
         return (
           <Text key={absoluteRow}>

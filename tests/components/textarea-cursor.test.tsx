@@ -12,10 +12,32 @@
 
 import { describe, test, expect } from "vitest"
 import { createRenderer } from "@silvery/test"
-import { Box, Text, TextArea } from "silvery"
+import {
+  Box,
+  Text,
+  TextArea,
+  cursorMoveDown,
+  cursorMoveUp,
+  cursorToRowCol,
+  rowColToCursor,
+} from "silvery"
 import { useState } from "react"
 
 describe("TextArea cursor position", () => {
+  const prefixes = [
+    ["X", 1],
+    ["界", 2],
+    ["👩‍💻", 2],
+    ["e\u0301", 1],
+  ] as const
+  test.each(prefixes)("maps columns after %s", (prefix, col) => {
+    const text = prefix + "a\nabc"
+    expect(rowColToCursor(text, 0, col, 10)).toBe(prefix.length)
+    expect(cursorToRowCol(text, prefix.length, 10)).toEqual({ row: 0, col })
+    expect(cursorMoveDown(text, prefix.length, 10)).toBe(prefix.length + 2 + col)
+    expect(cursorMoveUp(text, prefix.length + 2 + col, 10)).toBe(prefix.length)
+  })
+
   test("cursor advances through trailing spaces at a soft-wrap boundary", async () => {
     const r = createRenderer({ cols: 80, rows: 8 })
     let observedValue = ""
@@ -194,30 +216,15 @@ describe("TextArea cursor position", () => {
     expect(app.getCursorState()?.x).toBe(5)
   })
 
-  test("cursor is after last character without border (uncontrolled)", () => {
+  test.each(prefixes)("shows the hardware cursor after %s", (prefix, col) => {
     const r = createRenderer({ cols: 40, rows: 10 })
-
-    function App() {
-      return (
-        <Box>
-          <TextArea defaultValue="X" fieldSizing="fixed" rows={3} />
-        </Box>
-      )
-    }
-
-    const app = r(<App />)
-
-    // Uncontrolled with defaultValue="X" places cursor at end (position 1)
-    // Without border, TextArea renders:
-    // X                                        (row 0)
-    //
-    // The cursor should be AFTER "X", at column 1 (cursorCol=1)
-    expect(app.text).toContain("X")
-    const cursor = app.getCursorState()
-    expect(cursor).not.toBeNull()
-    expect(cursor!.visible).toBe(true)
-    expect(cursor!.x).toBe(1)
-    expect(cursor!.y).toBe(0)
+    const app = r(
+      <Box>
+        <TextArea defaultValue={prefix} fieldSizing="fixed" rows={3} />
+      </Box>,
+    )
+    expect(app.text).toContain(prefix)
+    expect(app.getCursorState()).toMatchObject({ visible: true, x: col, y: 0 })
   })
 
   test("cursorStyle controls the active hardware cursor shape", () => {
