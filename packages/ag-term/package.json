@@ -146,7 +146,6 @@
     "./terminal-colors": "./src/terminal-colors.ts",
     "./terminal-links": "./src/terminal-links.ts",
     "./termtest": "./src/termtest.ts",
-    "./testing/fake-cascade-outputs": "./src/testing/fake-cascade-outputs.ts",
     "./testing/fake-term": "./src/testing/fake-term.ts",
     "./text-sizing": "./src/text-sizing.ts",
     "./text-surface": "./src/text-surface.ts",
@@ -278,7 +277,6 @@
       "./terminal-colors": "./dist/terminal-colors.mjs",
       "./terminal-links": "./dist/terminal-links.mjs",
       "./termtest": "./dist/termtest.mjs",
-      "./testing/fake-cascade-outputs": "./dist/testing/fake-cascade-outputs.mjs",
       "./testing/fake-term": "./dist/testing/fake-term.mjs",
       "./text-sizing": "./dist/text-sizing.mjs",
       "./text-surface": "./dist/text-surface.mjs",
@@ -455,7 +453,6 @@
       "src/strict-mode.ts",
       "src/strict-terminal-backends.ts",
       "src/terminal-links.ts",
-      "src/testing/fake-cascade-outputs.ts",
       "src/testing/fake-term.ts"
     ],
     "exports": {

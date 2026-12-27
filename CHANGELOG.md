@@ -11,6 +11,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Removed `useListItem` from `silvery`. It always threw because `ListView` never provided its context. Pass item state through props instead.
 - Removed the `ListItemContext` type that described the result of `useListItem`.
+- Removed the private workspace entry `@silvery/ag-react/hooks/scroll-accel`.
+- Removed the private workspace entry `@silvery/ag-react/testing/fake-capability-lookup`.
+- Removed the private workspace entry `@silvery/ag-react/testing/fake-term-edit-context`.
+- Removed the private workspace entry `@silvery/ag-term/testing/fake-cascade-outputs`.
+- Removed the private workspace entry `@silvery/ag/testing/fake-island-guest`.
 
 ## [0.32.0] - 2026-12-24
 
