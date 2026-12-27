@@ -23,7 +23,7 @@ Each layer builds on the one below. Layer 0 has no state, no hooks, no React dep
 
 ## API Reference
 
-All functions are exported from `silvery`:
+Import these functions from `silvery`. A cursor offset counts UTF-16 code units, the indices JavaScript uses for `slice`. A column counts terminal cells. Rows, columns and offsets start at zero.
 
 ```ts
 import {
@@ -33,8 +33,8 @@ import {
   cursorMoveUp,
   cursorMoveDown,
   countVisualLines,
-} from "@silvery/ag-term"
-import type { WrappedLine } from "@silvery/ag-term"
+} from "silvery"
+import type { WrappedLine } from "silvery"
 ```
 
 ### cursorToRowCol(text, cursor, wrapWidth)
@@ -54,9 +54,12 @@ function cursorToRowCol(
 cursorToRowCol("hello world", 5, 80)
 // { row: 0, col: 5 }
 
-// Text wraps at width 8: "hello wo" / "rld"
+// The first word fits on row 0. The second starts at offset 6.
 cursorToRowCol("hello world", 9, 8)
-// { row: 1, col: 1 } — "r" is col 1 on visual line 1
+// { row: 1, col: 3 }
+
+cursorToRowCol("界a", 1, 10)
+// { row: 0, col: 2 }
 
 // Multi-line text
 cursorToRowCol("first\nsecond", 8, 80)
@@ -81,8 +84,8 @@ interface WrappedLine {
 ```ts
 getWrappedLines("hello world", 8)
 // [
-//   { line: "hello wo", startOffset: 0 },
-//   { line: "rld",      startOffset: 8 },
+//   { line: "hello", startOffset: 0 },
+//   { line: "world", startOffset: 6 },
 // ]
 
 getWrappedLines("first\nsecond", 80)
@@ -92,11 +95,11 @@ getWrappedLines("first\nsecond", 80)
 // ]
 ```
 
-The `startOffset` enables converting a (row, col) back to a flat offset: `offset = lines[row].startOffset + col`.
+Use `startOffset` to locate a row in the source text. To find the source offset at a particular terminal column, call `rowColToCursor`. For example, `界` occupies two cells and one UTF-16 code unit.
 
 ### rowColToCursor(text, row, col, wrapWidth)
 
-Convert a visual (row, col) to a flat cursor offset. Clamps `col` to the line length if it exceeds it (important for stickyX on short lines).
+Convert a visual position to a source offset. A column inside a wide character maps to the start of that character. A column beyond the row maps to its end.
 
 ```ts
 function rowColToCursor(text: string, row: number, col: number, wrapWidth: number): number
@@ -105,6 +108,12 @@ function rowColToCursor(text: string, row: number, col: number, wrapWidth: numbe
 ```ts
 rowColToCursor("hello world", 0, 5, 80)
 // 5
+
+rowColToCursor("界a", 0, 2, 10)
+// 1
+
+rowColToCursor("e\u0301a", 0, 1, 10)
+// 2
 
 // Col exceeds line length — clamps to end
 rowColToCursor("hi\nbye", 0, 10, 80)
@@ -172,7 +181,7 @@ countVisualLines("hello world", 80)
 // 1
 
 countVisualLines("hello world", 8)
-// 2 — wraps to "hello wo" / "rld"
+// 2 — wraps to "hello" / "world"
 
 countVisualLines("one\ntwo\nthree", 80)
 // 3
@@ -182,7 +191,7 @@ countVisualLines("one\ntwo\nthree", 80)
 
 When navigating vertically through lines of different lengths, the cursor should "remember" its preferred column rather than drifting left on short lines.
 
-Consider this text at width 20:
+All three lines fit at width 24.
 
 ```
 This is a long line..  <- cursor at col 18
@@ -195,15 +204,16 @@ Without stickyX, pressing Down from col 18 would clamp to col 5 on "short", then
 With stickyX, the caller preserves the original column:
 
 ```ts
-const originalCol = 18
-const stickyX = originalCol
+const text = "This is a long line..\nshort\nAnother long line..."
+const cursor = 18
+const { col: stickyX } = cursorToRowCol(text, cursor, 24)
 
 // Down from "This is a long line.." col 18
-const pos1 = cursorMoveDown(text, cursor, 20, stickyX)
+const pos1 = cursorMoveDown(text, cursor, 24, stickyX)
 // Lands at col 5 (clamped to "short" length), but stickyX=18 is preserved
 
 // Down again from "short"
-const pos2 = cursorMoveDown(text, pos1!, 20, stickyX)
+const pos2 = cursorMoveDown(text, pos1!, 24, stickyX)
 // Lands at col 18 on "Another long line..." — stickyX restored
 ```
 
@@ -216,7 +226,7 @@ The text-cursor functions accept `stickyX` but don't store it -- the caller mana
 Use text-cursor functions with your own state (Slate, Zustand, or plain React state):
 
 ```ts
-import { cursorToRowCol, cursorMoveDown, cursorMoveUp, countVisualLines } from "@silvery/ag-term"
+import { cursorMoveDown } from "silvery"
 
 // In your state manager or hook:
 function handleArrowDown(text: string, cursor: number, width: number, stickyX: number) {
@@ -265,18 +275,23 @@ function handleVerticalMove(
 
 ### Rendering a Cursor Indicator
 
-Use `cursorToRowCol` to position a cursor overlay in your component:
+For a plain text preview, find the cursor row and subtract its `startOffset` from the source offset before slicing the string. With `text="界a"` and `cursor={1}`, this renders `界|a`.
 
 ```tsx
+import { Box, Text, cursorToRowCol, getWrappedLines } from "silvery"
+
+type Props = { text: string; cursor: number; width: number }
+
 function TextWithCursor({ text, cursor, width }: Props) {
-  const { row, col } = cursorToRowCol(text, cursor, width)
+  const { row } = cursorToRowCol(text, cursor, width)
   const lines = getWrappedLines(text, width)
+  const offset = cursor - lines[row]!.startOffset
 
   return (
     <Box flexDirection="column">
       {lines.map((wl, i) => (
         <Text key={i}>
-          {i === row ? wl.line.slice(0, col) + "|" + wl.line.slice(col) : wl.line}
+          {i === row ? wl.line.slice(0, offset) + "|" + wl.line.slice(offset) : wl.line}
         </Text>
       ))}
     </Box>
