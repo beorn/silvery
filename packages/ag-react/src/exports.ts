@@ -813,8 +813,6 @@ export {
 } from "@silvery/ag-term/copy-extraction"
 export { useVirtualizer } from "./hooks/useVirtualizer"
 export type { VirtualizerConfig, VirtualizerResult } from "./hooks/useVirtualizer"
-export { useListItem } from "./hooks/useListItem"
-export type { ListItemContext } from "./hooks/useListItem"
 export { useInteractiveState } from "./hooks/useInteractiveState"
 // oxlint-disable-next-line typescript/no-deprecated -- compatibility export pending selection migration
 export { useSelection } from "./hooks/useSelection"

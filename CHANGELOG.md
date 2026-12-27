@@ -7,6 +7,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Removed
+
+- Removed `useListItem` from `silvery`. It always threw because `ListView` never provided its context. Pass item state through props instead.
+- Removed the `ListItemContext` type that described the result of `useListItem`.
+
 ## [0.32.0] - 2026-12-24
 
 ### Changed
