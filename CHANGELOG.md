@@ -7,15 +7,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-27
+
 ### Removed
 
-- Removed `useListItem` from `silvery`. It always threw because `ListView` never provided its context. Pass item state through props instead.
-- Removed the `ListItemContext` type that described the result of `useListItem`.
+- Removed `useListItem` from `silvery`: it always threw, because `ListView` never provided its context. Pass item state through props instead — `renderItem(item, index, meta)` carries `meta.isCursor` and `meta.isHovered`, and `onSelect(index)` receives the chosen row:
+  ```tsx
+  <ListView items={rows} nav renderItem={(row, i, meta) => <Text>{meta.isCursor ? "> " : "  "}{row.name}</Text>} onSelect={(i) => open(rows[i])} />
+  ```
+- Removed the `ListItemContext` type that described the result of `useListItem`; it has no replacement, because `ListView` provides no per-item context.
 - Removed the private workspace entry `@silvery/ag-react/hooks/scroll-accel`.
 - Removed the private workspace entry `@silvery/ag-react/testing/fake-capability-lookup`.
 - Removed the private workspace entry `@silvery/ag-react/testing/fake-term-edit-context`.
 - Removed the private workspace entry `@silvery/ag-term/testing/fake-cascade-outputs`.
 - Removed the private workspace entry `@silvery/ag/testing/fake-island-guest`.
+
+### Fixed
+
+- In `TextArea` and `useTextArea`, a terminal column and a UTF-16 offset were read as the same number, so a click or Up/Down after a wide character (CJK, emoji) or a combining accent put the caret in the wrong place; a column is now mapped to its source offset by display width across graphemes. (48881)
+- `silvery --help` and `-h` from an npm install now print the usage on stdout and exit 0 instead of failing with the "examples ship with the repository" sentence; `silvery <name>` keeps that sentence and exit 1. (21452)
 
 ## [0.32.0] - 2026-12-24
 

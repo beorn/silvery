@@ -148,6 +148,7 @@ class YogaNodeAdapter implements LayoutNode {
     if (input === "auto" && (prop === "width" || prop === "height" || prop === "flexBasis")) {
       return input
     }
+    // Both keywords map to auto here; pipeline/measure-phase.ts gives fit-content and snug-content their rules.
     if (prop === "width" && (input === "fit-content" || input === "snug-content")) return "auto"
     // Height fit-content is measured by Silvery's pre-layout polyfill.
     if (prop === "height" && input === "fit-content") return "auto"
@@ -171,11 +172,11 @@ class YogaNodeAdapter implements LayoutNode {
     this.node.setWidthAuto()
   }
   setWidthFitContent(): void {
-    // Yoga doesn't support fit-content natively — fall back to auto
+    // Yoga has no fit-content; pipeline/measure-phase.ts adds its shrink-to-longest-line meaning.
     this.node.setWidthAuto()
   }
   setWidthSnugContent(): void {
-    // Yoga doesn't support snug-content natively — fall back to auto
+    // Yoga has no snug-content; pipeline/measure-phase.ts runs its fit-snug search.
     this.node.setWidthAuto()
   }
   setHeight(value: number | string): void {
