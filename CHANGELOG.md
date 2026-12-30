@@ -7,6 +7,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `setForegroundColor`, `setBackgroundColor`, `setCursorColor` and `setPaletteColor` throw a `TypeError` for a value that isn't a color. Names, `#rrggbb`, `rgb:rr/gg/bb` and CSS forms such as `rgb(1, 2, 3)` work as before.
+- `setTitle`, `setWindowTitle`, `setWindowAndIconTitle`, `textSized`, `writeTextToBuffer`, `writeTextTruncated` and `writeLinesToBuffer` keep the printable part of a text and leave out control characters, tabs and line breaks included.
+- `<Island>` shows a guest's Kitty picture when its data is inline (`t=d`, the default), and reports any other packet.
+
 ## [0.33.0] - 2026-12-27
 
 ### Changed

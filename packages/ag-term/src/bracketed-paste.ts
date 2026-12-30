@@ -26,6 +26,29 @@ export const PASTE_START = "\x1b[200~"
 /** Escape sequence that marks the end of pasted text */
 export const PASTE_END = "\x1b[201~"
 
+/**
+ * @internal Remove every PASTE_START and PASTE_END from paste content; they have no meaning inside it.
+ *
+ * One linear scan drops the tail the instant it completes a marker, so none is left when two fragments join
+ * (`"\x1b[20" + "\x1b[201~" + "1~"`). Both markers are 6 ASCII bytes.
+ */
+export function stripBracketedPasteMarkers(text: string): string {
+  // Fast path: no marker present ⇒ return as-is (the common plain-text paste).
+  if (!text.includes(PASTE_START) && !text.includes(PASTE_END)) return text
+  const markerLen = PASTE_END.length // === PASTE_START.length
+  const out: string[] = []
+  for (const ch of text) {
+    out.push(ch)
+    if (out.length >= markerLen) {
+      const tail = out.slice(out.length - markerLen).join("")
+      if (tail === PASTE_START || tail === PASTE_END) {
+        out.length -= markerLen
+      }
+    }
+  }
+  return out.join("")
+}
+
 // ============================================================================
 // Protocol Control
 // ============================================================================

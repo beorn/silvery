@@ -2,6 +2,8 @@
  * OSC 4 Terminal Color Palette Query/Set — pure ANSI protocol.
  */
 
+import { colorValue } from "./control-text"
+
 const ESC = "\x1b"
 const BEL = "\x07"
 
@@ -16,7 +18,7 @@ export function queryMultiplePaletteColors(indices: number[], write: (data: stri
 
 export function setPaletteColor(index: number, color: string, write: (data: string) => void): void {
   if (index < 0 || index > 255) throw new RangeError(`Palette index must be 0-255, got ${index}`)
-  write(`${ESC}]4;${index};${color}${BEL}`)
+  write(`${ESC}]4;${index};${colorValue(color)}${BEL}`)
 }
 
 const OSC4_PREFIX = `${ESC}]4;`

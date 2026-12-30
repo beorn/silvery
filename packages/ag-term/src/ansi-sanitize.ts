@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import { sanitizeHyperlinkTarget } from "@silvery/ansi"
+import { sanitizeHyperlinkTarget, stripControls } from "@silvery/ansi"
 
 // =============================================================================
 // Types
@@ -392,10 +392,10 @@ function sanitizeOscToken(value: string): string {
   if (semi < 0) return ""
   const params = body.slice(0, semi)
   const url = body.slice(semi + 1)
-  if (url.length === 0) return value
+  if (url.length === 0) return `${prefix}8;;${terminator}`
   const safe = sanitizeHyperlinkTarget(url)
-  if (safe === undefined) return ""
-  if (safe === url) return value
+  // Link parameters are printable text.
+  if (safe === undefined || stripControls(params) !== params) return ""
   return `${prefix}8;${params};${safe}${terminator}`
 }
 

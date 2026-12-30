@@ -26,7 +26,7 @@ import {
   styleResetCodes,
 } from "./buffer"
 import { isPrivateUseArea } from "./text-sizing"
-import { isTextPresentationEmoji, MAY_CONTAIN_TEXT_EMOJI } from "@silvery/ansi"
+import { isTextPresentationEmoji, MAY_CONTAIN_TEXT_EMOJI, stripControls } from "@silvery/ansi"
 
 // Re-export for consumers of silvery
 export { BG_OVERRIDE_CODE }
@@ -1776,7 +1776,8 @@ export function writeTextToBuffer(
   text: string,
   style: Style = { fg: null, bg: null, attrs: {} },
 ): number {
-  const graphemes = splitGraphemes(text)
+  // Cells hold printable text.
+  const graphemes = splitGraphemes(stripControls(text))
   let col = x
   let combineCell: Cell | null = null
 

@@ -50,6 +50,7 @@ import { CONTENT_BIT, SUBTREE_BIT, isDirty, markDirty } from "@silvery/ag/epoch"
 import type { AgNode, UserSelect } from "@silvery/ag/types"
 import type { ViewportPalette } from "@silvery/ag/viewport-types"
 import type { IslandLayoutProps } from "../reconciler/nodes"
+import { isPictureOnly } from "./island-artifacts"
 import { FocusManagerContext, StdoutContext } from "../context"
 import { useTerm } from "../hooks/useTerm"
 import { useScopeEffect } from "../hooks/useScopeEffect"
@@ -400,14 +401,17 @@ export const Island = forwardRef(function Island(
                   packet.col >= 0 &&
                   packet.row < rect.height &&
                   packet.col < rect.width
-                if (!queueFrameArtifact || !protocolSupported || !anchorInRect) {
+                const pictureOnly = isPictureOnly(packet)
+                if (!queueFrameArtifact || !protocolSupported || !anchorInRect || !pictureOnly) {
                   console.error(
                     `[silvery] refused island ${packet.protocol} artifact: ` +
                       (!queueFrameArtifact
                         ? "no frame-artifact consumer"
                         : !protocolSupported
                           ? "outer terminal capability unconfirmed"
-                          : "guest anchor outside committed rect"),
+                          : !anchorInRect
+                            ? "guest anchor outside committed rect"
+                            : "not a picture with inline data"),
                   )
                   continue
                 }

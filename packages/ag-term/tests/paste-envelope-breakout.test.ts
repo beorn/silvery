@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PASTE_START, PASTE_END } from "../src/bracketed-paste"
+import { PASTE_START, PASTE_END, stripBracketedPasteMarkers } from "../src/bracketed-paste"
 import type { FocusManager } from "@silvery/ag/focus-manager"
 
 // event-handlers.ts pulls in @silvery/ag-react/reconciler → packages/scope,
@@ -45,8 +45,7 @@ if (
 
 // Dynamic import so the polyfill above is installed before the reconciler chain
 // evaluates. bracketed-paste (static import) has no reconciler dependency.
-const { routePasteToFocusedIsland, stripBracketedPasteMarkers } =
-  await import("../src/runtime/event-handlers")
+const { routePasteToFocusedIsland } = await import("../src/runtime/event-handlers")
 
 // Count non-overlapping occurrences of a needle in a haystack.
 function count(haystack: string, needle: string): number {

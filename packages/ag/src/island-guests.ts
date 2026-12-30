@@ -28,6 +28,7 @@
  * - `replayGuest(asciicast)` — plays an asciicast (.cast) file frame-by-frame.
  */
 
+import { stripControls } from "@silvery/ansi"
 import type { CellBuffer } from "./viewport-types"
 import { createCellBuffer, type MutableCellBuffer } from "./viewport-buffer"
 import type { Cell } from "./types"
@@ -432,7 +433,7 @@ export function synthesizeOSCResponse(
 
   // Window title query — OSC 21 (icon name) / OSC 2 (title) / CSI 21t.
   if (command === "\x1b[21t" || /^\x1b\]2(1)?;\?(\x07|\x1b\\)$/.test(command)) {
-    return `\x1b]l${options.windowTitle ?? ""}\x1b\\`
+    return `\x1b]l${stripControls(options.windowTitle ?? "")}\x1b\\`
   }
 
   return undefined

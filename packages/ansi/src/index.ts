@@ -67,6 +67,7 @@ export {
   buildHyperlinkSequence,
   closeHyperlinkSequence,
 } from "./hyperlink-sanitize"
+export { stripControls } from "./control-text"
 
 // =============================================================================
 // Caps + Emulator defaults. Full caps/color detection is owned by

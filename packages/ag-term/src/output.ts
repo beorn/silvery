@@ -11,6 +11,7 @@ import {
   disableMouse as _disableMouse,
   enableKittyKeyboard as _enableKittyKeyboard,
   disableKittyKeyboard as _disableKittyKeyboard,
+  stripControls,
 } from "@silvery/ansi"
 
 // ============================================================================
@@ -268,7 +269,7 @@ export const BEL = "\x07"
  * Widely supported: xterm, Ghostty, iTerm2, Kitty, WezTerm, Alacritty, foot.
  */
 export function setWindowTitle(stdout: NodeJS.WriteStream, title: string): void {
-  stdout.write(`${ESC}]2;${title}${BEL}`)
+  stdout.write(`${ESC}]2;${stripControls(title)}${BEL}`)
 }
 
 /**
@@ -277,7 +278,7 @@ export function setWindowTitle(stdout: NodeJS.WriteStream, title: string): void 
  * dock/taskbar icon name.
  */
 export function setWindowAndIconTitle(stdout: NodeJS.WriteStream, title: string): void {
-  stdout.write(`${ESC}]0;${title}${BEL}`)
+  stdout.write(`${ESC}]0;${stripControls(title)}${BEL}`)
 }
 
 /**

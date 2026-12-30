@@ -21,7 +21,7 @@
  * @see https://sw.kovidgoyal.net/kitty/text-sizing-protocol/
  */
 
-import type { TerminalCaps } from "@silvery/ansi"
+import { stripControls, type TerminalCaps } from "@silvery/ansi"
 
 const OSC = "\x1b]"
 const ST = "\x07" // BEL terminator (more compatible than ESC \)
@@ -31,7 +31,7 @@ const ST = "\x07" // BEL terminator (more compatible than ESC \)
  * in exactly `width` cells.
  */
 export function textSized(text: string, width: number): string {
-  return `${OSC}66;w=${width};${text}${ST}`
+  return `${OSC}66;w=${width};${stripControls(text)}${ST}`
 }
 
 // ============================================================================

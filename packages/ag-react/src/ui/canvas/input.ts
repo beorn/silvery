@@ -5,6 +5,12 @@
  * Uses a hidden <textarea> for keyboard capture (standard web terminal technique).
  */
 
+import {
+  PASTE_END,
+  PASTE_START,
+  stripBracketedPasteMarkers,
+} from "@silvery/ag-term/bracketed-paste"
+
 /** Convert a DOM KeyboardEvent to a terminal escape sequence string.
  * Returns null for keys that shouldn't produce output (Shift alone, Meta alone, etc). */
 export function keyboardEventToSequence(e: KeyboardEvent): string | null {
@@ -210,7 +216,7 @@ export function createCanvasInput(config: CanvasInputConfig): CanvasInputInstanc
     if (text) {
       e.preventDefault()
       // Send as bracketed paste: ESC[200~ ... ESC[201~
-      onData("\x1b[200~" + text + "\x1b[201~")
+      onData(PASTE_START + stripBracketedPasteMarkers(text) + PASTE_END)
     }
   }
 

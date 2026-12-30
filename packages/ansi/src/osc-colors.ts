@@ -2,6 +2,7 @@
  * OSC 10/11/12 Terminal Color Queries — pure ANSI protocol.
  */
 
+import { colorValue } from "./control-text"
 import { ProtocolError } from "./protocol-error"
 
 const ESC = "\x1b"
@@ -97,13 +98,13 @@ export async function queryCursorColor(
 }
 
 export function setForegroundColor(write: (data: string) => void, color: string): void {
-  write(`${ESC}]10;${color}${BEL}`)
+  write(`${ESC}]10;${colorValue(color)}${BEL}`)
 }
 export function setBackgroundColor(write: (data: string) => void, color: string): void {
-  write(`${ESC}]11;${color}${BEL}`)
+  write(`${ESC}]11;${colorValue(color)}${BEL}`)
 }
 export function setCursorColor(write: (data: string) => void, color: string): void {
-  write(`${ESC}]12;${color}${BEL}`)
+  write(`${ESC}]12;${colorValue(color)}${BEL}`)
 }
 export function resetForegroundColor(write: (data: string) => void): void {
   write(`${ESC}]110${BEL}`)

@@ -11,6 +11,8 @@
  * @see https://sw.kovidgoyal.net/kitty/keyboard-protocol/
  */
 
+import { stripControls } from "./control-text"
+
 // =============================================================================
 // Base Constants
 // =============================================================================
@@ -127,7 +129,7 @@ export function cursorStyle(style: "block" | "underline" | "beam"): string {
  * Does not affect icon title. Widely supported.
  */
 export function setTitle(title: string): string {
-  return `${OSC}2;${title}${BEL}`
+  return `${OSC}2;${stripControls(title)}${BEL}`
 }
 
 /**
