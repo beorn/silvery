@@ -4,12 +4,12 @@ Silvery provides compatibility layers for both Ink and Chalk. This reference doc
 
 ## Compatibility Summary
 
-| Test suite                                  | Pass rate                            | Notes                          |
-| ------------------------------------------- | ------------------------------------ | ------------------------------ |
-| Ink's own test suite (via `bun run compat`) | **918/931 (~98.6%) against Ink 7.0** | Real Ink tests, Flexily engine |
-| Chalk's own test suite                      | **32/32 (100%)**                     | Full Chalk API compatibility   |
+| Test suite                                  | Pass rate                   | Notes                          |
+| ------------------------------------------- | --------------------------- | ------------------------------ |
+| Ink's own test suite (via `bun run compat`) | **871/931 against Ink 7.0** | Real Ink tests, Flexily engine |
+| Chalk's own test suite                      | **32/32**                   | Chalk API compatibility        |
 
-Compatibility is tested by cloning the real Ink and Chalk repos and running their original test suites against silvery's compat layer (`bun run compat`). The ~13 remaining Ink test failures break down into W3C spec divergence (flex-wrap, aspect ratio — intentional: Flexily follows the spec where Yoga doesn't), build artifact expectations (silvery publishes TypeScript source + `dist/`), and minor rendering timing edge cases. For exact Yoga layout parity, silvery supports Yoga as a pluggable engine. See [Silvery vs Ink](/guide/silvery-vs-ink#compatibility-at-a-glance) for the full breakdown.
+Compatibility is tested by cloning the real Ink and Chalk repos and running their original test suites against silvery's compat layer (`bun run compat`). Remaining Ink test differences break down into W3C spec divergence (flex-wrap, aspect ratio — intentional: Flexily follows the spec where Yoga doesn't), build artifact expectations, and rendering edge cases. For exact Yoga layout parity, silvery supports Yoga as a pluggable engine. See [Silvery vs Ink](/guide/silvery-vs-ink#compatibility) for the full breakdown.
 
 ## Ink Compatibility
 
@@ -17,10 +17,10 @@ Compatibility is tested by cloning the real Ink and Chalk repos and running thei
 
 ```diff
 - import { Box, Text, render, useInput, useApp } from 'ink'
-+ import { Box, Text, render, useInput, useApp } from 'silvery'
++ import { Box, Text, render, useInput, useApp } from 'silvery/ink'
 
 - import { render } from 'ink-testing-library'
-+ import { render } from '@silvery/test'
++ import { render } from 'silvery/test'
 ```
 
 Or use the explicit compat layer:

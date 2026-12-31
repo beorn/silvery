@@ -143,11 +143,11 @@ program.addHelpSection("Getting Started:", [
 ])
 
 // Free-form text section
-program.addHelpSection("Note:", "Requires Node.js 23+")
+program.addHelpSection("Note:", "Requires Node.js 24+")
 
 // Explicit position (before/after/beforeAll/afterAll)
 program.addHelpSection("before", "Prerequisites:", [
-  ["node >= 23", "Required runtime"],
+  ["node >= 24", "Required runtime"],
   ["-p, --port", "Must be available"], // option-like terms auto-styled
 ])
 ```

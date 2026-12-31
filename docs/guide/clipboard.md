@@ -23,7 +23,7 @@ Silvery extracts text correctly from the terminal buffer:
 ## Layer 2: Semantic Copy Providers
 
 ::: warning Not wired yet
-There is no `<CopyProvider>` component and `silvery` does not export one. The pieces exist — `createCopyProvider(enrichCopy)` returns a `SemanticCopyProvider` with `enrichCopy(event: CopyEvent)` — but nothing in the render pipeline calls `enrichCopy` yet, so enriching a copy with markdown, HTML or an internal format does not happen today. Copy is the visual copy described in Layer 1.
+There is no `<CopyProvider>` component and `silvery` does not export one (unlike `<PasteProvider>` below, which handles incoming bracketed paste events). Visual copy runs directly from the selection buffer as described in Layer 1, so enriching a copy with markdown, HTML, or an internal format is not wired into the render pipeline yet.
 :::
 
 ### CopyEvent
@@ -110,11 +110,13 @@ import { PasteProvider } from "silvery"
 function Editor() {
   return (
     <PasteProvider
-      onPaste={(event) => {
-        // event.text — raw pasted text
-        // event.source — "bracketed" or "internal"
-        // event.structured — ClipboardData if internal paste
-        insertAtCursor(event.text)
+      handler={{
+        onPaste(event) {
+          // event.text — raw pasted text
+          // event.source — "bracketed" or "internal"
+          // event.structured — ClipboardData if internal paste
+          insertAtCursor(event.text)
+        },
       }}
     >
       <TextArea />
@@ -139,6 +141,10 @@ interface PasteEvent {
 - **Internal paste**: If the last copy produced `ClipboardData` with `internal` or `markdown` fields, paste provides the structured data alongside the plain text.
 
 ## Advanced Clipboard (OSC 5522)
+
+::: info Internal / not yet exported on `silvery`
+`createAdvancedClipboard` lives in the internal workspace package `@silvery/ag-term` and is not re-exported by the published `silvery` package yet. For published apps today, use `createOsc52Backend` from `silvery` above.
+:::
 
 The advanced clipboard extends OSC 52 with MIME type support, large payload chunking, and paste events using the [kitty clipboard protocol](https://sw.kovidgoyal.net/kitty/clipboard/).
 

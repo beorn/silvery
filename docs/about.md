@@ -5,7 +5,7 @@ description: "About Silvery — a React TUI framework for modern terminal applic
 
 # About Silvery
 
-Polished terminal apps in React. A built-in component library, layout-first rendering, broad terminal protocol support. Pure TypeScript, no WASM. Runs on Bun and Node.js (23.6+).
+Polished terminal apps in React. A built-in component library, responsive layout, broad terminal protocol support. Pure TypeScript, no WASM. Runs on Node.js 24.0+ and Bun 1.0+.
 
 ## How It Started
 
@@ -23,13 +23,13 @@ What started as fixing two Ink limitations grew into something much broader — 
 
 ## How It Grew
 
-The renderer needed a layout engine. I started with a two-phase layout based on Yoga, but questioned whether the WASM tax was worth paying — the async initialization, the binary blob, the separate memory heap. So I built [Flexily](https://beorn.codes/flexily), a pure-TypeScript flexbox engine that follows the W3C spec. It turned out to be 1.5-5.5× faster than Yoga WASM, with zero native dependencies.
+The renderer needed a layout engine. I started with a two-phase layout based on Yoga, but questioned whether the WASM tax was worth paying — the async initialization, the binary blob, the separate memory heap. So I built [Flexily](https://beorn.codes/flexily), a pure-TypeScript flexbox engine that follows the W3C spec with zero native dependencies.
 
 Testing the renderer meant testing against real terminals. I missed Playwright — the confidence you get from running your app in a real browser and asserting on what the user sees. So I built [Termless](https://termless.dev), which runs your terminal app through real parser backends (xterm.js, vt100, Ghostty, Kitty, Alacritty, and more) in-process. Playwright-style testing for the terminal.
 
-But there was a surprising lack of information about what terminals actually support. Which ones handle Kitty keyboard? OSC 52 clipboard? Sixel graphics? The answers were scattered across source code, GitHub issues, and trial-and-error. So I built [terminfo.dev](https://terminfo.dev) — an empirical compatibility database covering 161 features across 19 terminals, all probed via Termless.
+But there was a surprising lack of information about what terminals actually support. Which ones handle Kitty keyboard? OSC 52 clipboard? Sixel graphics? The answers were scattered across source code, GitHub issues, and trial-and-error. So I built [terminfo.dev](https://terminfo.dev) — an empirical terminal feature compatibility database, probed via Termless.
 
-Inside Silvery itself, the same pattern repeated. The framework needed a theme system that auto-detects terminal colors and adjusts for contrast — that became [@silvery/ansi/schemes](https://silvery.dev/themes) with 84 color schemes and semantic tokens. It needed built-in testing utilities — that became [@silvery/test](https://silvery.dev/examples/testing) with Playwright-style locators and `press()` simulation. CLI apps needed beautiful help text — that became [@silvery/commander](https://silvery.dev/reference/commander), which renders its help through Silvery itself.
+Inside Silvery itself, the same pattern repeated. The framework needed a theme system that auto-detects terminal colors and adjusts for contrast — that became `silvery/theme` (`@silvery/ansi/schemes`) with 84 color schemes and semantic tokens. It needed built-in testing utilities — that became `silvery/test` with Playwright-style locators and `press()` simulation. CLI apps needed styled help text — that became `@silvery/commander`, which renders its help through Silvery itself.
 
 It's a little addictive, owning the entire pipeline. Each piece you build reveals the next opportunity. And there are a lot of opportunities that have come — and will come — out of having every layer work together.
 
@@ -37,16 +37,15 @@ Along the way, three principles emerged. Take the best from the web, stay true t
 
 ## How It Works
 
-**Layout first, then render.** Silvery inverts the pipeline: [Flexily](https://beorn.codes/flexily) (a Yoga-compatible layout engine) calculates positions and sizes, then React renders components with their actual content box available via `useBoxRectDangerously()`:
+**Responsive layout.** Use `useResponsiveBoxProps()` for first-paint viewport breakpoints, or `useBoxRectDangerously()` when a component depends on its parent container's committed measured dimensions (starts at `{ x: 0, y: 0, width: 0, height: 0 }` on first render, then updates in one batch without prop drilling):
 
 ```tsx
 function IssueCard({ issue }: { issue: Issue }) {
   const { width } = useBoxRectDangerously()
+  if (width === 0) return null
   return width >= 32 ? <FullCard issue={issue} /> : <CompactCard issue={issue} />
 }
 ```
-
-Because width is known during render, this works on the first paint — no prop drilling, no measurement pass, no `width: 0` flash. The same mechanism makes `overflow="scroll"` and automatic text truncation possible.
 
 **Incremental rendering.** Each node tracks dirty state independently, so an update repaints only the cells that changed instead of the whole frame. The [benchmark comparison](/guide/silvery-vs-ink#performance) has the method and the measured numbers, including the cases where Ink is ahead.
 
@@ -58,34 +57,33 @@ Because width is known during render, this works on the first paint — no prop 
 
 All MIT-licensed, all part of the same development effort.
 
-### Packages
+### Packages & Subpaths
 
-| Package                           | Description                                                           |
-| --------------------------------- | --------------------------------------------------------------------- |
-| `silvery`                         | Components, hooks, renderer — the one package you need                |
-| `@silvery/ink` / `@silvery/chalk` | Ink compatibility — 99% of Ink 7.0 tests, 100% of Chalk tests         |
-| `@silvery/test`                   | Playwright-style testing — locators, `press()`, buffer assertions     |
-| `@silvery/create`                 | Composable app builder — `pipe()` providers _(coming soon)_           |
-| `@silvery/ansi/schemes`           | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect |
-| `@silvery/commander`              | **Beautiful CLIs for free** — help renders through Silvery itself     |
-| `@silvery/headless`               | Pure state machines — portable, embeddable, no React                  |
-| `@silvery/ansi`                   | Terminal primitives — styling, SGR, truecolor, detection              |
+| Package / Subpath               | Description                                                          |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `silvery`                       | Components, hooks, renderer — the one package you need               |
+| `silvery/ink` / `silvery/chalk` | Ink & Chalk compatibility (871/931 Ink 7.0 tests, 32/32 Chalk tests) |
+| `silvery/test`                  | Playwright-style testing — locators, `press()`, buffer assertions    |
+| `@silvery/create`               | Composable app builder _(planned, not released yet)_                 |
+| `@silvery/ansi/schemes`         | 84 color schemes, Sterling semantic tokens, auto-detect              |
+| `@silvery/commander`            | CLI argument parsing with Silvery-rendered help                      |
+| `@silvery/ansi`                 | Terminal primitives — styling, SGR, truecolor, detection             |
 
 ### Standalone projects
 
 Each stands on its own — Silvery builds on them, but they work independently:
 
-- **[Flexily](https://beorn.codes/flexily)** — Pure-TypeScript flexbox layout engine, Yoga-compatible, W3C spec. 1.5-5.5× faster than Yoga WASM, zero native dependencies.
+- **[Flexily](https://beorn.codes/flexily)** — Pure-TypeScript flexbox layout engine, Yoga-compatible, W3C spec, zero native dependencies.
 - **[Termless](https://termless.dev)** — Headless terminal testing against 12 real parser backends. Like Playwright for terminal apps.
-- **[terminfo.dev](https://terminfo.dev)** — Terminal feature compatibility database. 161 features × 19 terminals, empirically probed via Termless.
+- **[terminfo.dev](https://terminfo.dev)** — Terminal feature compatibility database, empirically probed via Termless.
 - **[Loggily](https://loggily.dev)** — Structured logging + span tracing + metrics in one library. Zero dependencies.
 
 ## Numbers
 
 - Components — Box, Text, SelectList, ListView, CommandPalette, TreeView, Table, Form, and more
-- 23 color palettes with semantic tokens and WCAG-aware contrast
-- [~99% of Ink 7.0's test suite (918/931)](/guide/silvery-vs-ink#compatibility) passes via the compatibility layer
-- Runs on Bun and Node.js 23.6+
+- 84 color palettes with semantic tokens and WCAG-aware contrast
+- [871/931 Ink 7.0 tests](/guide/silvery-vs-ink#compatibility) pass via the compatibility layer (`silvery/ink`)
+- Runs on Node.js 24.0+ and Bun 1.0+
 
 Silvery is a good fit for interactive, keyboard-heavy terminal apps with large or responsive UIs. For simpler CLIs, output-only tools, or apps that rebuild the full screen on every update, [Ink](https://github.com/vadimdemedes/ink) is a solid choice with a bigger ecosystem. If you don't want React or TypeScript, frameworks in Go, Python, and Rust may be a better fit.
 

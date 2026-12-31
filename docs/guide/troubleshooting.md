@@ -4,21 +4,25 @@
 
 ### Blank screen / no output
 
-- Check that `using term = createTerm()` is called before `render()`.
-- Ensure stdout is a TTY. Piped output needs `renderString()` instead of `render()`.
+- Use `await render(<App />).run()` (from `silvery`) or `const h = await run(<App />); await h.waitUntilExit()` (from `silvery/runtime`) — calling `await run(<App />)` without `waitUntilExit()` returns immediately.
+- Ensure stdout is a TTY. For piped or non-TTY output (CI, shell pipes), use `renderString()` from `silvery`:
+  ```tsx
+  import { renderString, Text } from "silvery"
+  console.log(await renderString(<Text>Hello</Text>, { plain: true }))
+  ```
 - Verify the component returns visible content (not `null` or empty fragments).
 
 ### Content overflows / truncation
 
-- Text auto-truncates by default. Use `wrap="wrap"` on Text to wrap instead, or `wrap="overflow"` to allow overflow.
-- Check `overflow="hidden"` on the parent Box to clip children.
+- `<Text>` wraps at word boundaries by default (`wrap="wrap"`). Pass `wrap="truncate"` (or `"truncate-end"`, `"truncate-start"`, `"truncate-middle"`) to fit onto a single line with an ellipsis, or `wrap="clip"` to hard-cut without an ellipsis.
+- Check `overflow="hidden"` on the parent `Box` to clip children.
 - For scrollable content, use `overflow="scroll"` with a `scrollTo` prop.
 
 ### Incremental rendering mismatches
 
 - Run with `SILVERY_STRICT=1` to compare incremental vs fresh render output on every frame.
 - If a mismatch is found, file a bug with the minimal reproduction.
-- Use `withDiagnostics({ checkIncremental: true })` in tests to catch these automatically.
+- Wrap your app driver with `withDiagnostics(driver, { checkIncremental: true })` (from `silvery`) in tests to catch these automatically.
 
 ### useInput not receiving keys
 
@@ -58,7 +62,7 @@ Some layout behaviors differ between Flexily and Yoga (the engine Ink uses), so 
 - **`flexBasis="auto"`**: Yoga uses the intrinsic content size. Flexily does the same but measures text differently for multi-line content. If text wraps unexpectedly, set an explicit `width`.
 - **Gap**: Flexily supports `gap`, `rowGap`, `columnGap` the same as Yoga. If gaps don't appear, verify `flexDirection` is set (gap only applies between flex children along the main axis).
 
-Switch engines to isolate: `SILVERY_ENGINE=yoga bun run app.ts`
+Switch engines to isolate: `SILVERY_ENGINE=yoga npx tsx app.tsx` (or `SILVERY_ENGINE=yoga bun run app.ts` on Bun)
 
 ### Focus routing debugging
 
@@ -81,7 +85,7 @@ ListView shows blank rows when:
 
 ### useBoxRectDangerously returning zeros
 
-`useBoxRectDangerously()` returns `{ width: 0, height: 0 }` on the first render because layout hasn't run yet. This is by design.
+`useBoxRectDangerously()` returns `{ x: 0, y: 0, width: 0, height: 0 }` on the first render because layout hasn't committed yet. This is by design.
 
 - **Normal case**: The component re-renders once layout completes (usually the same frame). Your UI should handle `width === 0` gracefully (return `null` or a placeholder).
 - **Not updating at all**: Ensure the component's parent has a concrete size. A chain of `flexGrow={1}` without a root-level size means layout can't resolve.
@@ -95,9 +99,10 @@ ListView shows blank rows when:
 See **[debugging.md](./debugging.md)** for the full reference: STRICT verification modes, diagnostic workflow, and symptom→check cross-reference.
 
 ```bash
-SILVERY_STRICT=1 bun run app.ts              # Buffer-level (includes vt100 output check)
-SILVERY_STRICT_TERMINAL=xterm bun run app.ts # Independent terminal verification
-DEBUG=silvery:* DEBUG_LOG=/tmp/silvery.log bun run app.ts  # Pipeline traces
+# With npm / Node (replace `npx tsx app.tsx` with `bun run app.ts` on Bun)
+SILVERY_STRICT=1 npx tsx app.tsx              # Buffer-level (includes vt100 output check)
+SILVERY_STRICT_TERMINAL=xterm npx tsx app.tsx # Independent terminal verification
+DEBUG=silvery:* DEBUG_LOG=/tmp/silvery.log npx tsx app.tsx  # Pipeline traces
 ```
 
 ### Test Debug

@@ -7,7 +7,7 @@ Colors tarnish fast. Typography gets inconsistent. A hardcoded `"red"` here, a `
 ::: info Sterling is the system
 Silvery 0.20.0 ships [Sterling](/reference/sterling) as **THE Theme**. The tokens used below — `$fg-accent`, `$fg-muted`, `$bg-surface-subtle`, `$border-focus`, `$bg-selected`, `$fg-on-error` — are Sterling's flat hyphen-keys. Every silvery component already speaks them.
 
-Migrating from silvery 0.19.x? Legacy `$tokens` (`$primary`, `$muted`, `$selectionbg`, …) keep resolving through 0.20.x via a kebab-fallback path. Migrate during this window — they're removed in 0.21.0. The full map is in the [Sterling primer](/reference/sterling#token-migration-map).
+Migrating from earlier versions? Legacy `$tokens` (`$primary`, `$muted`, `$surface-bg`, …) still resolve via the kebab-fallback path for backward compatibility, though new code should use Sterling's flat hyphen-keys. The full map is in the [Sterling primer](/reference/sterling#token-migration-map).
 
 **`$muted` is not "dim"** — it is the legacy muted-_surface_ text slot (pairs with `$mutedbg`), and in dark themes it resolves to ≈`$fg`. Code that reaches for `$muted` expecting dimmed text gets full-brightness foreground and the "dimming" silently does nothing. The dim foreground slot is **`$fg-muted`**. (Found the hard way: a default elision-marker color set to `$muted` never dimmed; only a cell-color test against the resolved RGB caught it.)
 :::
@@ -23,7 +23,7 @@ Most Silvery components already use the correct semantic colors by default. **Th
 | `<TextArea>`           | `$border-default` → `$border-focus` on focus                               |
 | `<ModalDialog>`        | `$bg-surface-raised` bg, `$border-default` border, `$fg-accent` title      |
 | `<CommandPalette>`     | `$bg-surface-raised` bg, `$border-default` border                          |
-| `<Toast>`              | `$bg-surface-raised` bg, `$border-default` border                          |
+| `<ToastContainer>`     | `$bg-surface-raised` bg, `$border-default` border                          |
 | `<SelectList>`         | `$bg-selected` / `$fg-on-selected` for selection, `$fg-muted` for disabled |
 | `<Badge>`              | Variant colors: `$fg-success`, `$fg-error`, `$fg-warning`, `$fg-accent`    |
 | `<ErrorBoundary>`      | `$fg-error` border                                                         |

@@ -4,13 +4,19 @@ Silvery captures all mouse events via DECSET 1003, which kills native terminal t
 
 ## How It's Activated
 
-Text selection is a **runtime feature** (`SelectionFeature`) installed by mouse-enabled `run()` composition:
+Text selection is a **runtime feature** (`SelectionFeature`) enabled automatically when mouse tracking is active in `run()` or `createApp()`. In fullscreen mode (the default), mouse tracking is **on by default** — no flag needed. In inline mode (`mode: "inline"`), mouse tracking defaults to `false`, so pass `mouse: true` if you want selection there:
 
-```typescript
-await run(<App />, { mouse: true })
+```tsx
+import { run } from "silvery/runtime"
+
+// Fullscreen (default): mouse and text selection are already enabled
+const handle = await run(<App />)
+await handle.waitUntilExit()
+
+// Inline mode: opt in to mouse tracking explicitly
+const inlineHandle = await run(<App />, { mode: "inline", mouse: true })
+await inlineHandle.waitUntilExit()
 ```
-
-`withDomEvents()` provides DOM-style component event dispatch for explicitly composed apps; it does not create the selection feature.
 
 No explicit hook setup is needed. To observe selection state from a React component, use the `useSelection()` hook:
 
@@ -192,9 +198,11 @@ To suppress auto-copy without losing selection highlighting, pass `copyOnSelect:
 ```tsx
 import { run } from "silvery/runtime"
 
-await run(<App />, { mouse: true, copyOnSelect: false })
+const handle = await run(<App />, { copyOnSelect: false })
+await handle.waitUntilExit()
 // ↳ selection still highlights, but mouse-up does not write the clipboard.
-//   Copy-mode `y` and `term.clipboard.copy()` still work on demand.
+//   Copy-mode `y` and explicit `createOsc52Backend(stdout).write({ text })`
+//   (see Clipboard guide) still work on demand.
 ```
 
 This is useful for apps that prefer explicit copy gestures only — for example, a viewer that uses selection ranges for in-app navigation without leaking text to the system clipboard.

@@ -96,7 +96,7 @@ function Panel() {
 
 ::: tip ⚠ Reading layout on mount
 
-The reactive layout hooks (`useBoxRectDangerously`, `useScrollRect`, `useScreenRect`) return the COMMITTED rect — the value as of the most recent event-batch commit. On the very first render the rect is `{0,0,0,0}`; the measured value arrives one batch later. For layout decisions that need to be correct on the first paint, prefer `useResponsiveBoxProps` — it reads the global viewport directly, no layout-pass dependency.
+The reactive layout hooks (`useBoxRectDangerously`, `useScrollRect`, `useScreenRect`) return the COMMITTED rect — the value as of the most recent event-batch commit. On the very first render the rect is `{ x: 0, y: 0, width: 0, height: 0 }`; the measured value arrives one batch later. For layout decisions that need to be correct on the first paint, prefer `useResponsiveBoxProps` — it reads the global viewport directly, no layout-pass dependency.
 
 For framework primitives that must publish positioned terminal escapes on the same frame the host node lays out (e.g. `Image` writing Kitty graphics escapes), read `node.boxRect` from `useAgNode()` inside a `useLayoutEffect`. That's the in-flight value, written every layout pass. This is recommended only for leaf primitives in silvery itself, not application code.
 :::
@@ -155,7 +155,7 @@ const visible = items.slice(scrollOffset, scrollOffset + pageSize)
 }
 ```
 
-Manual scroll offset tracking is the #1 source of off-by-one bugs in terminal apps. Let the framework handle it.
+Manual scroll offset tracking is a common source of off-by-one bugs in terminal apps. Let the framework handle it.
 :::
 
 → [Scrolling guide](/guide/scrolling) · [Scroll regions reference](/reference/scroll-regions) · [Scrollback examples](/examples/scrollback)
@@ -357,16 +357,17 @@ Classes encourage hidden state and rigid hierarchies. Factory functions return p
 ::: tip ✨ Shiny
 
 ```tsx
-// render() takes explicit deps — term is optional, options are plain objects
-const app = render(<App />, term, { incremental: true })
+// Simple default: render(<App />).run() manages the terminal automatically.
+// Or pass an explicit Term when configuring sub-owners directly:
+const app = render(<App />, term)
 
-// createRenderer() for tests — explicit config, no global state
-const render = createRenderer({ cols: 80, rows: 24 })
-const app = render(<MyComponent />)
-expect(app.text).toContain("Hello")
+// createRenderer() for tests — returns a render function, no global state
+const renderTest = createRenderer({ cols: 80, rows: 24 })
+const testApp = renderTest(<MyComponent />)
+expect(testApp.text).toContain("Hello")
 ```
 
-With `@silvery/create`, this extends to app-level composition via `pipe()`:
+Planned (`@silvery/create`, not released yet) — app-level composition via `pipe()`:
 
 ```tsx
 // Each function adds a capability — explicit, composable, no inheritance
@@ -452,49 +453,49 @@ The idea: [The Elm Architecture](https://guide.elm-lang.org/architecture/) model
 ::: tip ✨ Shiny — sip at your own pace
 
 ```tsx
-// Level 1: useState + useInput — just React, nothing extra
+// Stage 1: useState + useInput — just React, nothing extra
 const [count, setCount] = useState(0)
 useInput((input) => {
   if (input === "j") setCount((c) => c + 1)
 })
 
-// Level 2: useReducer — actions as data, one step toward TEA
+// Stage 2: useReducer or createApp() (silvery/runtime) — shared state and centralized handlers
 const [state, dispatch] = useReducer(reducer, initialState)
-// Now you can log actions, replay them, test the reducer in isolation
+// Or use createApp() / useApp() from silvery/runtime, or any React state library (Zustand, Jotai, Redux)
 
-// Level 3: Zustand / external store — shared state across components
-// Level 4: @silvery/create — commands, keybindings, effects-as-data (coming soon)
+// Planned (not released yet): @silvery/create — slices, commands, keybindings, effects-as-data
 ```
 
-Each level works independently. Some apps never need more than `useState`. Others need undo from day one — start at Level 2. The framework doesn't force a choice; it makes graduation painless.
+Each stage works independently. Most apps only need `useState`, `useReducer`, or `createApp()` from `silvery/runtime`.
 :::
 
 **When to graduate:**
 
-- **Need undo/redo?** → actions as data (Level 2+)
-- **Need customizable keybindings?** → named commands (Level 4)
-- **Need a command palette?** → discoverable command registry (Level 4)
-- **Need replay/recording?** → serializable actions + effects (Level 4)
-- **Need AI automation?** → commands as a tool surface (Level 4)
+- **Need undo/redo?** → actions as data (`useReducer` or a pure reducer)
+- **Need shared state across components?** → `createApp()` / `useApp()` from `silvery/runtime`, or any React state library
+- **Planned (not released yet):** named commands, discoverable command registries, and effect runners (`@silvery/create`)
 
-::: warning Coming Soon
-`@silvery/create` (Level 4 — commands, keybindings, composable plugins) is under active development. Levels 1-3 work today with any React state library.
+::: warning Planned (not released yet)
+`@silvery/create` (slices, commands, keybindings, composable plugins) is planned and not released yet. `useState`, `useReducer`, `createApp()` (`silvery/runtime`), and external React state libraries work today.
 :::
 
 ## 10. Test Against What the User Sees
 
-[`@silvery/test`](/reference/packages) gives you headless rendering with Playwright-style locators. State assertions pass while the screen is garbled — `selectedIndex === 2` doesn't catch the selection rendering on the wrong row, or the border overlapping content, or the scroll indicator showing the wrong count. Test what the user actually sees.
+[`silvery/test`](/guide/testing) gives you headless rendering with Playwright-style locators. State assertions pass while the screen is garbled — `selectedIndex === 2` doesn't catch the selection rendering on the wrong row, or the border overlapping content, or the scroll indicator showing the wrong count. Test what the user actually sees.
 
 For full ANSI verification (colors, cursor positioning, scrollback), use [Termless](https://termless.dev) — headless terminal testing, like Playwright for terminals. It runs a real terminal emulator in-process so you can assert on exactly what would appear on screen, including escape sequences and wide characters. See [terminfo.dev](https://terminfo.dev) for how different terminals handle the same sequences — useful when your app needs to work across Ghostty, iTerm2, Windows Terminal, and more.
 
 ::: tip ✨ Shiny
 
 ```tsx
-// Headless rendering with Playwright-style locators
-const app = createRenderer(<MyList items={items} />)
+import { createRenderer } from "silvery/test"
 
-app.press("j")
-app.press("j")
+// Headless rendering with Playwright-style locators
+const render = createRenderer()
+const app = render(<MyList items={items} />)
+
+await app.press("j")
+await app.press("j")
 expect(app.text).toContain("▶ Third item") // What the user sees
 
 // Full buffer assertions — catches rendering bugs

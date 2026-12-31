@@ -1,6 +1,6 @@
 # Testing
 
-Silvery includes a comprehensive test suite with **870+ tests** covering everything from low-level buffer operations to high-level React component rendering. This guide documents the test structure and how to use `createRenderer` for testing your own Silvery applications.
+Silvery ships a built-in testing subpath, `silvery/test`, with `createRenderer()` for headless component and app testing. This guide covers how to test your own Silvery apps and how Silvery's verification modes work.
 
 ## Test Suite Overview
 
@@ -41,14 +41,14 @@ The test suite is organized by domain:
 Silvery ships with a single canonical truth-of-render gate: **`SILVERY_STRICT`**. Every runtime check (incremental ≡ fresh, degenerate-frame canary, future invariants) fires under this one env var. The contract:
 
 ```bash
-SILVERY_STRICT=1                # tier 1 — all canonical checks
-SILVERY_STRICT=2                # tier 2 — tier 1 + every-action invariants (slower)
+SILVERY_STRICT=1                # tier 1 — canonical checks
+SILVERY_STRICT=2                # tier 2 — tier 1 + every-action invariants (including canary, slower)
 SILVERY_STRICT=canary           # only the degenerate-frame canary (debugging isolate)
 SILVERY_STRICT=residue,canary   # combine specific checks without a full tier
-SILVERY_STRICT=1,!canary        # tier 1 minus the canary (per-test skip with `!` prefix)
+SILVERY_STRICT=2,!canary        # tier 2 minus the canary (per-check skip with `!` prefix)
 ```
 
-**Design rule: no other `SILVERY_*` enable env vars.** Adding new checks doesn't add new env vars; they pick a slug + a tier and inherit. `bun run test:fast` (sets `SILVERY_STRICT=1` by default) gets every new check at zero developer-friction cost.
+All render-correctness checks live under this one `SILVERY_STRICT` gate (backend and diagnostic selectors such as `SILVERY_STRICT_TERMINAL`, `SILVERY_TRACE`, and `SILVERY_ENGINE` are separate orthogonal variables).
 
 See the full debugging reference at [debugging.md](./debugging.md#silvery_strict--the-canonical-truth-of-render-gate).
 
@@ -71,14 +71,14 @@ const app = render(
 )
 ```
 
-The framework's degenerate-frame canary catches this misconfiguration when running under `SILVERY_STRICT`. It throws with a diagnostic pointing at this section. Per-test opt-out for legitimate empty-state tests: `SILVERY_STRICT=1,!canary`.
+The framework's degenerate-frame canary catches this misconfiguration when running under `SILVERY_STRICT=2` or `SILVERY_STRICT=canary`. It throws with a diagnostic pointing at this section. Per-test opt-out for legitimate empty-state tests under tier 2: `SILVERY_STRICT=2,!canary`.
 
 **Geometry tiering**: 360×120 (or close) for full-app helpers; 80×24 stays the default for narrow component fixtures. Width-sensitive bugs at 13 columns × ~110 rows of content only manifest at user-realistic geometries.
 
 ### Basic Usage
 
 ```tsx
-import { createRenderer } from "@silvery/test"
+import { createRenderer } from "silvery/test"
 import { Text } from "silvery"
 
 const render = createRenderer()
@@ -141,6 +141,8 @@ test("handles literal and named bindings", async () => {
 ```
 
 ### Named Keys for press()
+
+`press()` uses DOM-style key names (for example `"Enter"` and `"ArrowUp"`), whereas `useInput`'s `Key` object uses `key.return` and `key.upArrow`:
 
 | Key          | Name         |
 | ------------ | ------------ |
@@ -218,7 +220,7 @@ app.clear()
 Remove ANSI escape codes for easier assertions:
 
 ```tsx
-import { stripAnsi } from "@silvery/test"
+import { stripAnsi } from "silvery/test"
 
 const app = render(<Text color="red">Hello</Text>)
 // app.text already strips ANSI, but stripAnsi is useful for app.ansi
@@ -231,7 +233,7 @@ expect(text).toBe("Hello")
 Strip ANSI codes and normalize whitespace:
 
 ```tsx
-import { normalizeFrame } from "@silvery/test"
+import { normalizeFrame } from "silvery/test"
 
 const app = render(<MyComponent />)
 const normalized = normalizeFrame(app.ansi)
@@ -243,7 +245,7 @@ const normalized = normalizeFrame(app.ansi)
 Wait for async conditions:
 
 ```tsx
-import { waitFor } from "@silvery/test"
+import { waitFor } from "silvery/test"
 
 test("async update", async () => {
   const app = render(<AsyncComponent />)
@@ -351,14 +353,30 @@ Truecolor cells (`"#ff8800"`, `rgb(...)`) carry no `index`.
 
 Two different "are these the same?" questions use two different comparators:
 
-- **`compareBuffers(a, b)`** (from `@silvery/test`) compares two silvery `TerminalBuffer` render targets cell-by-cell and returns the first mismatch — the render-level check behind the `SILVERY_STRICT` `incremental ≡ fresh` invariant and render-plan replay parity. Use it when you're verifying silvery's own rendering pipeline produced identical buffers.
+- **`compareBuffers(a, b)`** (from `silvery/test`) compares two silvery `TerminalBuffer` render targets cell-by-cell and returns the first mismatch — the render-level check behind the `SILVERY_STRICT` `incremental ≡ fresh` invariant and render-plan replay parity. Use it when you're verifying silvery's own rendering pipeline produced identical buffers.
 - **termless `diffBuffers` / `terminalStateDigest`** compare terminal _state_ read through the `TerminalReadable` contract ("are these two terminals in the same observable state?"), across any backend. Use them for cross-backend / rehydration equivalence.
 
 These are deliberately distinct, not a duplicate pair: a silvery `TerminalBuffer` is the internal render target (with render-only semantics that never reach an emulator), not a `TerminalReadable`. See the header of `packages/test/src/compare-buffers.ts` for the full correspondence.
 
 ## Running Tests
 
-```bash
+::: code-group
+
+```bash [npm]
+# Run all tests
+npx vitest run
+
+# Run specific test file
+npx vitest run tests/unicode.test.ts
+
+# Run tests matching pattern
+npx vitest run -t "CJK"
+
+# Run with verbose output
+npx vitest run --reporter=verbose
+```
+
+```bash [bun]
 # Run all tests
 bunx --bun vitest run
 
@@ -371,6 +389,8 @@ bunx --bun vitest run -t "CJK"
 # Run with verbose output
 bunx --bun vitest run --reporter=verbose
 ```
+
+:::
 
 ## Test Organization Patterns
 
