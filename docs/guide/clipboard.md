@@ -178,6 +178,10 @@ interface AdvancedClipboard {
 
 ### Creating an Advanced Clipboard
 
+::: info Internal workspace API
+`createAdvancedClipboard`, `ENABLE_PASTE_EVENTS`, and `DISABLE_PASTE_EVENTS` currently live in the internal `@silvery/ag-term` monorepo package and are not yet exported from the published `silvery@0.34.0` npm package. For published apps today, use `createOsc52Backend` and `PasteProvider` from `silvery` above.
+:::
+
 ```typescript
 import { createAdvancedClipboard } from "@silvery/ag-term"
 

@@ -1,36 +1,38 @@
 # Silvery vs Ink
 
-_External project claims last verified: 2026-04. Ink version: 7.0.0; speed and output size measured with 7.1.1._
+_External project claims last verified: 2026-12 against Ink 7.1.1. The compatibility test suite runs against Ink 7.0.0's tests; speed, output-byte, and bundle measurements use Ink 7.1.1 (`yoga-layout@3.2.1`) and Silvery 0.34.0 (`flexily@0.8.6`)._
 
-[Ink](https://github.com/vadimdemedes/ink) (2017) brought React to the terminal. ~1.3M npm weekly downloads, used by Gatsby, Prisma, Terraform CDK, Shopify CLI, Claude Code, and many more. Mature, stable, and actively maintained — [v7.0.0](https://github.com/vadimdemedes/ink/releases/tag/v7.0.0) shipped April 2026 with Kitty keyboard, `useBoxMetrics`, synchronized output, and more. Ink defined the category.
+[Ink](https://github.com/vadimdemedes/ink) (2017) brought React to the terminal and defined the category. It is mature, stable, widely used in production, and actively maintained — [v7.0.0](https://github.com/vadimdemedes/ink/releases/tag/v7.0.0) added Kitty keyboard, `useBoxMetrics`, synchronized output, and more.
 
-Silvery is a ground-up reimplementation with a different rendering architecture. Same `Box`, `Text`, `useInput` API — <a href="#compatibility" title="918/931 Ink 7.0 tests pass. 13 intentional differences: Flexily follows W3C spec where Yoga doesn't (4), build artifact format (2), minor edge cases (~7). Silvery supports Yoga as a pluggable engine for exact parity.">99% of Ink's tests pass</a> on silvery's compat layer.
+Silvery is a ground-up reimplementation with a different rendering architecture. Same `Box`, `Text`, `useInput` API — [871 of Ink 7.0's 931 tests (93.6%) pass](#compatibility) on Silvery's `silvery/ink` compat layer (with 60 known/expected divergences).
 
-Silvery grew out of building a complex terminal app where components needed to know their size during render, updates needed to be fast, and scroll containers, mouse events, focus scopes, and Playwright-style testing needed to just work. Three principles emerged: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance. The feature matrix below is what those principles look like in practice.
+Silvery grew out of building a complex terminal app where components needed layout-aware rendering, updates needed to stay fast on large trees, and scroll containers, mouse events, focus scopes, and terminal-emulator testing needed to work together. Three principles emerged: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance. The feature matrix below is what those principles look like in practice.
 
 ## Highlights
 
 The biggest differences at a glance:
 
-- **Layout-first rendering** — components know their size _during_ render via `useBoxRectDangerously()`, not after. Ink's `useBoxMetrics()` returns 0×0 on first render.
-- **Cell-level ANSI compositing** — proper style stacking and color blending. Ink concatenates strings.
-- **Incremental rendering in inline mode** — only changed cells emit; native scrollback preserved. Ink does a full redraw every frame by default (has an `incrementalRendering` option for line-level diff).
-- **Blurred inline/fullscreen boundary** — inline mode gets fullscreen-level performance (cell-level incremental, no flicker, dynamic scrollback graduation). Fullscreen mode gets inline-level UX (app-managed scrollback, history access). Ink has a hard split between the two.
-- **3–13× faster on updates** — cell-level dirty tracking; the measured comparisons are [below](#performance--size). Bundle parity with Ink+Yoga.
-- **Native scroll containers** — `overflow="scroll"` + `position="sticky"`. Ink's core has `visible`/`hidden` only ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019).
-- **Mouse, drag, selection, find, clipboard** — SGR mouse protocol, `onClick`/`onWheel`, text selection, `Ctrl+F` search, OSC 52 clipboard. Ink has none of these.
-- **Built-in components** — vs Ink's 6 core + [@inkjs/ui](https://github.com/vadimdemedes/ink-ui)'s 13.
-- **Multi-backend test matrix** — [Termless](https://termless.dev) runs tests across 10+ real terminal parsers (xterm.js, vt100, Ghostty, Kitty, Alacritty, ...). Ink has no equivalent.
-- **Pure TypeScript, no WASM** — synchronous import, normal GC, no native code required.
+- **Responsive layout** — `useResponsiveBoxProps()` resolves viewport breakpoints on first paint without a zero-width pass, and `useBoxRectDangerously()` reads committed container dimensions without prop or ref threading (both `useBoxRectDangerously()` and Ink's `useBoxMetrics()` start at `0×0` before the first layout pass).
+- **Cell-level ANSI compositing** — style stacking and color blending in a cell buffer. Ink writes into a string grid.
+- **Incremental rendering in inline mode** — only changed cells emit; native scrollback is preserved. Ink does a full redraw every frame by default (and offers an `incrementalRendering` option for line-level diff when content fits on screen).
+- **Blurred inline/fullscreen boundary** — inline mode gets cell-level incremental rendering and dynamic scrollback graduation; fullscreen mode gets app-managed scrollback graduation. Ink separates inline and alternate-screen modes.
+- **Mounted rerender throughput (3–13× faster per-update render work vs Ink 7.1.1)** — cell-level dirty tracking measured in `benchmarks/plain-bun.ts` with Ink running `debug: true` (which disables Ink's own diff and throttling to measure per-update render work, not Ink's throttled wall-clock output; see [Performance](#performance)). On one-shot cold renders, Ink is faster on most shapes measured.
+- **Bundle size trade-off** — standalone `flexily@0.8.6` (29.2 KB gzip) is ~1.8× smaller than `yoga-layout@3.2.1` (52.1 KB gzip), while the full `silvery/ink@0.34.0` (327.3 KB gzip, 2.08×) and `silvery/runtime@0.34.0` (381.1 KB gzip, 2.42×) entrypoints are larger than `ink@7.1.1` (157.7 KB gzip) because Silvery bundles themes, Unicode tables, terminal protocols, and component machinery (see [Bundle size](#bundle-size)).
+- **Native scroll containers** — `overflow="scroll"` + `position="sticky"`. Ink core has `visible`/`hidden` only ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019).
+- **Mouse, drag, selection, find, clipboard** — SGR mouse protocol, `onClick`/`onWheel`, text selection, `Ctrl+F` search, OSC 52 clipboard. Ink core does not include these features.
+- **Built-in components** — vs Ink's 6 core components + [`@inkjs/ui`](https://github.com/vadimdemedes/ink-ui)'s 13.
+- **Multi-backend test matrix** — [Termless](https://termless.dev) runs tests across 12 terminal backends (`xterm.js`, `Ghostty`, `vt100`, `vt220`, `vterm.js`, `Alacritty`, `WezTerm`, `Peekaboo`, `vt100-rust`, `libvterm`, `Ghostty Native`, and `Kitty` — see [termless.dev/guide/backends](https://termless.dev/guide/backends)). Ink has no built-in terminal-emulator test runner.
+- **Pure TypeScript, no WASM** — synchronous import, standard JS GC, no WASM binary required.
 
 **Where Ink is stronger:**
 
-- **Community** — ~1.3M npm weekly downloads, 50+ third-party packages, used in production since 2017. Silvery is newer and has a smaller community.
+- **Community & ecosystem** — widely adopted since 2017 with an established third-party ecosystem ([community list](https://github.com/vadimdemedes/ink#community)). Silvery is newer and has a smaller community.
+- **Smaller renderer bundle** — `ink@7.1.1` (157.7 KB gzip with Yoga WASM) is less than half the size of `silvery/ink` (327.3 KB) or `silvery/runtime` (381.1 KB).
 - **Accessibility** — Ink has `aria-role`, `aria-label`, `aria-state`, and `useIsScreenReaderEnabled`. Silvery has basic support.
 - **Documentation** — Ink's README and community examples are extensive. Silvery's docs site is growing.
-- **Cold-render performance** — when a tree is rendered once into a string, with no mounted frame to diff, Ink is ahead on flat lists, kanban boards and indented trees; a wide flat list and deeply nested borders come out in Silvery's favour. See [Cold render](#cold-render-one-shot) below.
+- **Cold-render performance** — when a tree is rendered once into a string with no mounted frame to diff, Ink 7.1.1 is ahead on flat lists, styled lists, kanban boards, and indented trees; a wide flat list and deeply nested borders come out in Silvery's favour. See [Cold render](#cold-render-one-shot) below.
 
-**What's the same:** React 19, `Box`/`Text`/`useInput`, flexbox layout, `Static`, `useFocus`, `usePaste`, `useAnimation`, `useWindowSize`, Kitty keyboard, synchronized output (DEC 2026), alternate screen, concurrent mode, Suspense. Most Ink code works with an import change.
+**What's the same:** React 19, `Box`/`Text`/`useInput`, flexbox layout, `Static`, `Transform`, `renderToString`, `useFocus`/`useFocusManager`, `usePaste`, `useAnimation`, `useWindowSize`, `useCursor`, `measureElement`, Kitty keyboard, synchronized output (DEC 2026), alternate screen, concurrent mode, Suspense. Most Ink code runs with an import change to `silvery/ink`.
 
 ## Feature Matrix
 
@@ -38,82 +40,82 @@ Ink first, Silvery second. Features marked "core" are built into the framework; 
 
 ### Rendering
 
-| Feature                                 | Ink 7.0                                                                                                        | Silvery                                                                                                       |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **ANSI compositing**                    | String concatenation; no compositing layer                                                                     | Cell-level buffer with style stacking + color blending                                                        |
-| **Incremental rendering (fullscreen)**  | Line-level diff; any change rewrites entire line                                                               | Cell-level dirty tracking (7 flags/node), cell-level buffer diff                                              |
-| **Incremental rendering (inline mode)** | Full redraw every frame by default (`incrementalRendering` option for line-level diff)                         | Cell-level diff works in inline mode with native scrollback                                                   |
-| **Responsive layout**                   | `useBoxMetrics()` — post-layout via `useEffect`, returns 0×0 first                                             | `useBoxRectDangerously()` — dimensions available _during_ render, first pass                                  |
-| **Scrollable containers**               | `visible`/`hidden` only; ecosystem packages available ([#222](https://github.com/vadimdemedes/ink/issues/222)) | `overflow="scroll"` + `scrollTo` — core framework, handles clipping                                           |
-| **Sticky headers**                      | None                                                                                                           | `position="sticky"` in scroll containers                                                                      |
-| **Dynamic scrollback**                  | All items stay in render tree                                                                                  | Items automatically graduate to terminal history; Cmd+F works                                                 |
-| **Fullscreen-like inline**              | Hard split: inline = full redraw, fullscreen = no scrollback                                                   | Inline mode with cell-level incremental rendering + scrollback graduation — fullscreen performance, inline UX |
-| **Inline-like fullscreen**              | None                                                                                                           | Alt-screen with app-managed scrollback graduation — fullscreen control, inline history access                 |
-| **Render targets**                      | Terminal only                                                                                                  | Terminal, Canvas 2D, DOM (experimental)                                                                       |
+| Feature                                 | Ink 7.1.1                                                                                                              | Silvery 0.34.0                                                                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ANSI compositing**                    | String grid; no cell-level compositing layer                                                                           | Cell-level buffer with style stacking + color blending                                                                                                                    |
+| **Incremental rendering (fullscreen)**  | Line-level diff; any change rewrites entire line                                                                       | Cell-level dirty tracking (7 flags/node), cell-level buffer diff                                                                                                          |
+| **Incremental rendering (inline mode)** | Full redraw every frame by default (`incrementalRendering` option for line-level diff)                                 | Cell-level diff works in inline mode with native scrollback                                                                                                               |
+| **Responsive layout**                   | `useBoxMetrics()` — post-layout via `useEffect`, returns `0×0` on first render                                         | `useResponsiveBoxProps()` for first-paint viewport breakpoints; `useBoxRectDangerously()` for container rects (also `0×0` before first layout pass, updated in one batch) |
+| **Scrollable containers**               | `visible`/`hidden` only in core; ecosystem packages available ([#222](https://github.com/vadimdemedes/ink/issues/222)) | `overflow="scroll"` + `scrollTo` — core framework, handles clipping                                                                                                       |
+| **Sticky headers**                      | None in core                                                                                                           | `position="sticky"` in scroll containers                                                                                                                                  |
+| **Dynamic scrollback**                  | All items stay in render tree (except `<Static>`)                                                                      | Items automatically graduate to terminal history; Cmd+F works                                                                                                             |
+| **Fullscreen-like inline**              | Separate modes: inline redraws lines, alternate screen drops scrollback                                                | Inline mode with cell-level incremental rendering + scrollback graduation — fullscreen performance, inline UX                                                             |
+| **Inline-like fullscreen**              | None in core                                                                                                           | Alt-screen with app-managed scrollback graduation — fullscreen control, inline history access                                                                             |
+| **Render targets**                      | Terminal only                                                                                                          | Terminal, Canvas 2D, DOM (experimental)                                                                                                                                   |
 
 ### Performance & Size
 
-| Metric                       | Ink 7.1.1                           | Silvery                                                                                                            |
-| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Speed (mounted rerender)** | Baseline                            | 3–13× faster on updates ([details below](#performance--size))                                                      |
-| **Output efficiency**        | Line-level diff per change          | Fewer bytes per update for a document taller than the screen; level with Ink's `incrementalRendering` when it fits |
-| **Bundle size (gzipped)**    | 116.6 KB (Ink 7.0 + Yoga WASM)      | 114.9 KB (runtime + Flexily) — parity                                                                              |
-| **Layout engine**            | Yoga WASM only (~45 KB, async init) | [Flexily](https://beorn.codes/flexily) (pure JS, ~2 KB, sync) or Yoga — pluggable                                  |
-| **Layout caching**           | Full tree recomputation every pass  | Fingerprint + cache unchanged subtrees                                                                             |
-| **Memory (long sessions)**   | Yoga WASM linear heap can grow      | Normal JS GC; graduated scrollback frees React tree                                                                |
-| **Native dependencies**      | Yoga WASM binary blob               | None — pure TypeScript                                                                                             |
-| **Initialization**           | Async WASM loading                  | Synchronous import                                                                                                 |
+| Metric                         | Ink 7.1.1                                                          | Silvery 0.34.0                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Speed (mounted rerender)**   | Baseline (`debug: true` in `benchmarks/plain-bun.ts`)              | 3–13× faster per-update render work (Ink `debug: true`, disabling Ink's diff/throttle; [details below](#performance))                           |
+| **Speed (cold one-shot)**      | 1.2–3.3× faster on flat, styled, kanban, and indented trees        | 1.1–2.1× faster on 200-col flat list and nested borders ([details below](#cold-render-one-shot))                                                |
+| **Output efficiency**          | Line-level diff (`incrementalRendering`) or full frame (default)   | Fewer bytes per update for a document taller than the screen; level with Ink's `incrementalRendering` when it fits (Ink ahead on 50-row 200×60) |
+| **Full package bundle (gzip)** | **157.7 KB** (`ink@7.1.1` + `yoga-layout@3.2.1`, 474.2 KB min)     | 327.3 KB (`silvery/ink`, 999.2 KB min) · 381.1 KB (`silvery/runtime`, 1,180.7 KB min) — [reproduce below](#bundle-size)                         |
+| **Layout engine alone (gzip)** | `yoga-layout@3.2.1` WASM: 52.1 KB gzip / 127.5 KB min (async init) | [`flexily@0.8.6`](https://beorn.codes/flexily): **29.2 KB gzip** / 90.0 KB min (pure JS, sync), or optional `yoga-wasm-web`                     |
+| **Layout caching**             | Full tree layout per pass                                          | Fingerprint + cache unchanged subtrees                                                                                                          |
+| **Memory model**               | WASM linear memory (Yoga) + JS heap                                | Normal JS GC; graduated scrollback frees React tree                                                                                             |
+| **Native/WASM dependencies**   | `yoga-layout` WASM binary                                          | None — pure TypeScript                                                                                                                          |
+| **Initialization**             | Async WASM loading                                                 | Synchronous import                                                                                                                              |
 
 ### Interaction
 
-| Feature                               | Ink 7.0                                                                                                                                        | Silvery                                                                                                                     |
+| Feature                               | Ink 7.1.1                                                                                                                                      | Silvery 0.34.0                                                                                                              |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Mouse + drag-and-drop**             | None                                                                                                                                           | SGR mouse, `onClick`/`onWheel`, hit testing, drag                                                                           |
-| **Input layering**                    | Flat: all handlers see all input                                                                                                               | DOM-style bubbling, modal isolation, `stopPropagation`                                                                      |
-| **Focus system**                      | Tab-order (`useFocus`, `useFocusManager`)                                                                                                      | Tree-based: scopes, spatial nav (arrow keys), click-to-focus, `useFocusWithin`                                              |
-| **Text selection + find + copy-mode** | None                                                                                                                                           | Mouse drag, `Ctrl+F` search, `Esc,v` keyboard selection                                                                     |
+| **Mouse + drag-and-drop**             | None in core                                                                                                                                   | SGR mouse, `onClick`/`onWheel`, hit testing, drag                                                                           |
+| **Input layering**                    | Flat `useInput` hooks with per-handler `{ isActive }` option                                                                                   | `InputLayerProvider` with DOM-style bubbling, modal isolation, `stopPropagation`                                            |
+| **Focus system**                      | Tab-order (`useFocus`, `useFocusManager`)                                                                                                      | Tree-based: `focusScope`, spatial nav (arrow keys), click-to-focus, `useFocusWithin`                                        |
+| **Text selection + find + copy-mode** | None in core                                                                                                                                   | Mouse drag, `Ctrl+F` search, `Esc,v` keyboard selection                                                                     |
 | **TextInput / TextArea**              | Ecosystem: [`@inkjs/ui`](https://github.com/vadimdemedes/ink-ui) TextInput, [`ink-text-input`](https://github.com/vadimdemedes/ink-text-input) | Core: built-in readline, cursor, selection, undo/redo                                                                       |
-| **Command + keybinding system**       | None                                                                                                                                           | Named commands, context-aware keys, `parseHotkey("⌘K")`                                                                     |
-| **Clipboard**                         | None                                                                                                                                           | OSC 52 — works across SSH; auto-copy on mouse-up (`copyOnSelect`, default on) writes to tmux paste buffer or host clipboard |
-| **Image rendering**                   | Ecosystem (no maintained packages)                                                                                                             | Core: `<Image>` — Kitty graphics + Sixel + text fallback                                                                    |
-| **Hyperlinks**                        | OSC 8 (v6.8.0+)                                                                                                                                | `<Link>` — OSC 8 clickable URLs                                                                                             |
+| **Command + keybinding system**       | None in core                                                                                                                                   | Named commands, context-aware keys, `parseHotkey("⌘K")`                                                                     |
+| **Clipboard**                         | None in core                                                                                                                                   | OSC 52 — works across SSH; auto-copy on mouse-up (`copyOnSelect`, default on) writes to tmux paste buffer or host clipboard |
+| **Image rendering**                   | Not built-in (ecosystem packages or raw terminal escape sequences)                                                                             | Core: `<Image>` — Kitty graphics + Sixel + text fallback                                                                    |
+| **Hyperlinks**                        | Preserves OSC 8 sequences in text (`sanitize-ansi`); no built-in `<Link>` component                                                            | Core `<Link>` component emitting OSC 8 clickable URLs                                                                       |
 
 ### Components & Framework
 
-| Feature                        | Ink 7.0                                                                                                                                                                                                                | Silvery                                                                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Built-in components**        | 6 core (Box, Text, Static, Newline, Spacer, Transform)                                                                                                                                                                 | **Built-in** core (ListView, Table, CommandPalette, TreeView, Toast, Tabs, SplitView, ...)                                                        |
-| **Official component library** | [`@inkjs/ui`](https://github.com/vadimdemedes/ink-ui): 13 input-focused components (TextInput, Select, MultiSelect, Spinner, ProgressBar, ConfirmInput, EmailInput, PasswordInput, Badge, Alert, StatusMessage, lists) | Built-in component library — includes advanced widgets (Table, TreeView, CommandPalette, Toast, SplitView, ModalDialog, Tabs, TextArea, ListView) |
-| **Third-party ecosystem**      | 50+ community packages ([ecosystem list](https://github.com/vadimdemedes/ink#community))                                                                                                                               | Newer, smaller community                                                                                                                          |
-| **Theme system**               | Manual chalk styling                                                                                                                                                                                                   | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                                                                             |
-| **Accessibility**              | `aria-role`, `aria-label`, `aria-state`, `useIsScreenReaderEnabled`                                                                                                                                                    | Basic support                                                                                                                                     |
-| **TEA state machines**         | None                                                                                                                                                                                                                   | `@silvery/create`: `(action, state) → [state, effects]`, replay, undo                                                                             |
-| **Plugin composition**         | None                                                                                                                                                                                                                   | `withCommands` / `withKeybindings` / `withDomEvents` / `withFocus`                                                                                |
-| **Animation**                  | `useAnimation` (frame/time/delta, v7.0+)                                                                                                                                                                               | `useAnimation` + easing functions + `useAnimatedTransition`                                                                                       |
-| **Resource cleanup**           | Manual `unmount()`                                                                                                                                                                                                     | `using` / Disposable — automatic teardown                                                                                                         |
+| Feature                        | Ink 7.1.1                                                                                                                                                                                                              | Silvery 0.34.0                                                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Built-in components**        | 6 core (`Box`, `Text`, `Static`, `Newline`, `Spacer`, `Transform`)                                                                                                                                                     | Built-in core (`ListView`, `Table`, `CommandPalette`, `TreeView`, `ToastContainer`, `Tabs`, `SplitView`, ...)                                             |
+| **Official component library** | [`@inkjs/ui`](https://github.com/vadimdemedes/ink-ui): 13 input-focused components (TextInput, Select, MultiSelect, Spinner, ProgressBar, ConfirmInput, EmailInput, PasswordInput, Badge, Alert, StatusMessage, lists) | Built-in component library — includes `Table`, `TreeView`, `CommandPalette`, `ToastContainer`, `SplitView`, `ModalDialog`, `Tabs`, `TextArea`, `ListView` |
+| **Third-party ecosystem**      | Established community ecosystem ([community list](https://github.com/vadimdemedes/ink#community))                                                                                                                      | Newer, smaller community                                                                                                                                  |
+| **Theme system**               | Manual styling (e.g. Chalk)                                                                                                                                                                                            | 84 color schemes, Sterling semantic tokens (`$fg-accent`, `$fg-muted`), auto-detect                                                                       |
+| **Accessibility**              | `aria-role`, `aria-label`, `aria-state`, `useIsScreenReaderEnabled`                                                                                                                                                    | Basic support                                                                                                                                             |
+| **State & app wiring**         | BYO React state                                                                                                                                                                                                        | BYO React state + `createApp`/`useApp` in `silvery/runtime` (optional TEA slices/plugins in `@silvery/create` are planned, not yet released)              |
+| **Animation**                  | `useAnimation` (frame/time/delta, v7.0+)                                                                                                                                                                               | `useAnimation` + easing functions + `useAnimatedTransition`                                                                                               |
+| **Resource cleanup**           | Manual `unmount()`                                                                                                                                                                                                     | `using` / Disposable — automatic teardown                                                                                                                 |
 
 ### Testing
 
-| Feature                           | Ink 7.0                                                                                 | Silvery                                                                                                                                                                                                              |
-| --------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Test library**                  | [`ink-testing-library`](https://github.com/vadimdemedes/ink-testing-library) (official) | Built-in `@silvery/test` with Playwright-style locators, `press()`, buffer assertions                                                                                                                                |
-| **Headless rendering**            | None (always renders to stdout)                                                         | `createTerm({ cols, rows })` — no terminal needed                                                                                                                                                                    |
-| **Terminal emulator in tests**    | None                                                                                    | `createTermless()` via [Termless](https://termless.dev) — in-process terminal emulation with 10+ backends: xterm.js, vt100, libvterm, Ghostty, Kitty, Alacritty, WezTerm, and more. Matrix-test across real parsers. |
-| **Render invariant checks**       | None                                                                                    | `SILVERY_STRICT=1` verifies incremental = fresh on every frame                                                                                                                                                       |
-| **Multi-backend verification**    | None                                                                                    | STRICT checks against vt100, xterm.js, and Ghostty backends                                                                                                                                                          |
-| **Visual snapshots + recordings** | None                                                                                    | `bufferToHTML()`, Playwright capture, and Termless `.tape` recordings → animated GIF, PNG, SVG with 77 themes and window chrome                                                                                      |
+| Feature                           | Ink 7.1.1                                                                                           | Silvery 0.34.0                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Test library**                  | [`ink-testing-library`](https://github.com/vadimdemedes/ink-testing-library) (official)             | Built-in `silvery/test` with `createRenderer()`, Playwright-style locators, `press()`, buffer assertions                                                                                                                                                                                                    |
+| **Headless rendering**            | Built-in `renderToString()` for one-shot strings; interactive rendering uses stdout or mock streams | `createTerm({ cols, rows })` and `createRenderer()` — headless interactive rendering without a TTY                                                                                                                                                                                                          |
+| **Terminal emulator in tests**    | None in core                                                                                        | `createTermless()` via [Termless](https://termless.dev/guide/backends) (install `@termless/xtermjs`, plus `@termless/test` for Vitest matchers) — 12 backends: `xterm.js`, `Ghostty`, `vt100`, `vt220`, `vterm.js`, `Alacritty`, `WezTerm`, `Peekaboo`, `vt100-rust`, `libvterm`, `Ghostty Native`, `Kitty` |
+| **Render invariant checks**       | None in core                                                                                        | `SILVERY_STRICT=1` verifies incremental = fresh on every frame                                                                                                                                                                                                                                              |
+| **Multi-backend verification**    | None in core                                                                                        | STRICT checks against vt100, xterm.js, and Ghostty backends                                                                                                                                                                                                                                                 |
+| **Visual snapshots + recordings** | None in core                                                                                        | `bufferToHTML()`, Playwright capture, and Termless `.tape` recordings → animated GIF, PNG, SVG with built-in themes and window chrome                                                                                                                                                                       |
 
 ### API & DX
 
-| Feature               | Ink 7.0                                          | Silvery                                                                                   |
-| --------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| **Simple API**        | `render(<App />)`                                | `render(<App />)` — same. `run(<App />)` adds runtime. `pipe()` for advanced composition  |
-| **React DevTools**    | Supported                                        | `SILVERY_DEV=1` inspector (tree visualization, dirty flags, focus path)                   |
-| **Unicode utilities** | Third-party (`string-width`, `slice-ansi`, etc.) | Built-in: 28+ functions for grapheme splitting, display width, CJK, ANSI-aware truncation |
-| **Console capture**   | `patchConsole()` (intercept-only)                | Built-in `<Console />` component (composable, embeddable)                                 |
-| **Non-TTY detection** | Terminal size for piped processes (v6.7.0)       | `isTTY()`, `resolveNonTTYMode()`, `renderString()` fallback                               |
-| **Community**         | ~1.3M npm weekly downloads, mature ecosystem     | Newer, smaller community                                                                  |
-| **Documentation**     | Extensive README, many community examples        | Growing docs site (silvery.dev)                                                           |
+| Feature               | Ink 7.1.1                                        | Silvery 0.34.0                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Simple API**        | `render(<App />)`                                | `render(<App />).run()` or `run(<App />)` from `silvery/runtime` (`createApp` for shared state)                                                                                 |
+| **React DevTools**    | Supported                                        | `SILVERY_DEV=1` inspector (tree visualization, dirty flags, focus path)                                                                                                         |
+| **Unicode utilities** | Third-party (`string-width`, `slice-ansi`, etc.) | Built-in in `silvery`: `splitGraphemes`, `displayWidth`, `truncateText`, `wrapText`, `sliceByWidth`, `stripAnsi`, `truncateAnsi`, `isCJK`, `isLikelyEmoji`, and related helpers |
+| **Console capture**   | `patchConsole()` (intercept-only)                | Built-in `<Console />` component (composable, embeddable)                                                                                                                       |
+| **Non-TTY detection** | Terminal size for piped processes (v6.7.0)       | `isTTY()`, `resolveNonTTYMode()`, `renderString()` fallback                                                                                                                     |
+| **Community**         | Mature ecosystem, wide production adoption       | Newer, smaller community                                                                                                                                                        |
+| **Documentation**     | Extensive README, many community examples        | Growing docs site (silvery.dev)                                                                                                                                                 |
 
 ### Both have
 
@@ -167,16 +169,16 @@ Earlier versions of this page quoted a vitest harness that loaded Silvery's Type
 
 An incremental update that moves one row's highlight, counted on a mock stdout by `benchmarks/output-bytes.ts`. Byte counts are deterministic — three runs agree exactly. Ink runs the way an app runs it (`debug: false`, `interactive: true`); with `debug: true` Ink writes a full frame every time and its own diff never runs, so a `debug: true` run cannot tell us how Ink behaves.
 
-| Scenario                                          | Silvery | Ink 7.1 (default) | Ink 7.1 `incrementalRendering` |
-| ------------------------------------------------- | ------- | ----------------- | ------------------------------ |
-| 10 items, 80×24                                   | 188 B   | 582 B             | 162 B                          |
-| 20 items, 80×24                                   | 188 B   | 1,142 B           | 192 B                          |
-| 50 items, 200×60                                  | 428 B   | 2,822 B           | 282 B                          |
-| 100 items, 80×24                                  | 188 B   | 4,825 B           | 4,825 B                        |
-| 100 items, 200×60                                 | 428 B   | 4,825 B           | 4,825 B                        |
-| 1000 items, 80×24                                 | 188 B   | 48,925 B          | 48,925 B                       |
-| 1000 items, 200×60                                | 428 B   | 48,925 B          | 48,925 B                       |
-| 1000 items, 80×1000 (nothing clipped either side) | 188 B   | 56,913 B          | 3,130 B                        |
+| Scenario                                          | Silvery | Ink 7.1.1 (default) | Ink 7.1.1 `incrementalRendering` |
+| ------------------------------------------------- | ------- | ------------------- | -------------------------------- |
+| 10 items, 80×24                                   | 188 B   | 582 B               | 162 B                            |
+| 20 items, 80×24                                   | 188 B   | 1,142 B             | 192 B                            |
+| 50 items, 200×60                                  | 428 B   | 2,822 B             | 282 B                            |
+| 100 items, 80×24                                  | 188 B   | 4,825 B             | 4,825 B                          |
+| 100 items, 200×60                                 | 428 B   | 4,825 B             | 4,825 B                          |
+| 1000 items, 80×24                                 | 188 B   | 48,925 B            | 48,925 B                         |
+| 1000 items, 200×60                                | 428 B   | 48,925 B            | 48,925 B                         |
+| 1000 items, 80×1000 (nothing clipped either side) | 188 B   | 56,913 B            | 3,130 B                          |
 
 What the rows say, and what they do not:
 
@@ -188,61 +190,46 @@ Reproduce: `NODE_ENV=production FORCE_COLOR=3 bun benchmarks/output-bytes.ts`. C
 
 ### Bundle size
 
-| Package                            | Minified + Gzipped | vs Ink+Yoga      |
-| ---------------------------------- | ------------------ | ---------------- |
-| Ink 7.0 + Yoga WASM (baseline)     | 116.6 KB           | 1.00×            |
-| `silvery/runtime` (core + flexily) | **114.9 KB**       | **0.99× (tied)** |
-| `silvery/ink` (Ink compat layer)   | 119.2 KB           | 1.02×            |
+Measured 2026-12-30 with `bun build <entry> --minify --target=node` (with `react`, `react/jsx-runtime`, and optional peer dependencies externalized) piped to `gzip -9c`:
+
+| Package                                         | Minified   | Gzipped  | vs Ink 7.1.1 (gzip) |
+| ----------------------------------------------- | ---------- | -------- | ------------------- |
+| `ink@7.1.1` (includes `yoga-layout@3.2.1` WASM) | 474.2 KB   | 157.7 KB | 1.00×               |
+| `silvery/ink@0.34.0` (Ink compat layer)         | 999.2 KB   | 327.3 KB | 2.08×               |
+| `silvery/runtime@0.34.0` (full runtime + core)  | 1,180.7 KB | 381.1 KB | 2.42×               |
+
+Ink's renderer bundle is smaller because Ink is a minimal rendering layer without a built-in component library, theme catalog, Unicode table suite, or terminal protocol layer. Comparing the standalone layout engines on their own (`bun build --minify --target=browser` + `gzip -9c`), `flexily@0.8.6` is **90.0 KB minified / 29.2 KB gzip** vs `yoga-layout@3.2.1` at **127.5 KB minified / 52.1 KB gzip** (~1.8× smaller gzipped).
 
 ### Methodology
 
 - **Two throughput harnesses, one that may be quoted.** `benchmarks/plain-bun.ts` loads both frameworks the way a user does — built packages, `NODE_ENV=production`, no test runner in the path. `benchmarks/silvery-vs-ink.bench.ts` is the older vitest harness: it loads Silvery's TypeScript through the test runner's module proxy, which warns "accessed module export getters too many times" on Silvery's cases only, so it slows one side and its ratios are not published.
 - **Cold render**: Ink's `renderToString` (one-shot) against Silvery's `renderStringSync` (one-shot — a container built and released per call). Ink's takes `columns` only and has no height; Silvery's defaults to `height: 24` and clips, so it is given a height it cannot clip at.
 - **Output bytes**: `benchmarks/output-bytes.ts`, Ink with `debug: false` and `interactive: true`, both sides with colour on (`FORCE_COLOR=3`) — at chalk level 0 neither renders the highlight that the update changes, and the measurement silently disappears.
-- **Bundle size**: minified + gzipped, Ink 7.0 + Yoga WASM as the baseline.
+- **Bundle size**: `bun build <entry> --minify --target=node` + `gzip -9c` on published `ink@7.1.1` (`node_modules/ink/build/index.js`) and published `silvery@0.34.0` (`dist/ink.mjs`, `dist/runtime.mjs`), with `react`, `react/jsx-runtime`, and optional peers externalized; standalone layout engines (`flexily@0.8.6` and `yoga-layout@3.2.1`) measured with `bun build --minify --target=browser` + `gzip -9c`.
 - **I/O**: mocked stdout on both sides; no terminal I/O is measured.
 - **Host**: each timing run records the load average it ran under. A number taken on a busy shared host is a direction, not a magnitude.
 
 ## Compatibility
 
-Silvery passes **918 of Ink 7.0's 931 tests** (~98.6%). Chalk: **32/32 (100%)**. Run `bun run compat` to verify.
+In `tests/compat/ink/RESULTS.md` (run against Ink 7.0.0's test suite), Silvery passes **871 of 931 tests (93.6% strict)**, with **51 marked known failures** (`test.failing`) and **9 known cursor-test divergences** (134 interactive PTY tests remain skipped in the non-PTY compat runner). Chalk compat passes **32/32 (100%)**. Run `bun run compat` from the repository root to verify.
 
 ### What we chose to do differently {#what-we-chose-differently}
 
-The 13 remaining test failures are **intentional design choices**, not bugs:
+The known divergences in the Ink 7.0 compatibility suite fall into three groups:
 
-- **W3C flexbox spec over Yoga quirks** (4 tests) — Flexily follows the W3C flexbox specification for flex-wrap and aspect-ratio behavior. Yoga has non-standard behaviors here that Ink tests expect. We chose spec compliance. If you need exact Yoga parity, silvery supports Yoga as a pluggable engine.
-- **TypeScript source over compiled build artifacts** (2 tests) — Ink expects a `./build/` directory. Silvery ships raw TypeScript source (for Bun) + pre-built `dist/` (for Node). The tests check for file paths that don't exist in silvery's layout.
-- **Minor rendering edge cases** (~7 tests) — SGR attribute ordering (dim+bold emission order differs), `measureElement` timing in synchronous render, and `renderToString` effect ordering. These produce identical visual output in practice.
+- **W3C flexbox spec over Yoga quirks** — Flexily follows the W3C flexbox specification for `flex-wrap`, `aspect-ratio`, and default `flexDirection`, where Yoga diverges. If you need exact Yoga parity, Silvery supports Yoga as a pluggable engine (`npm install yoga-wasm-web`).
+- **Package layout** — Ink tests inspect a `./build/` directory. Published `silvery` ships pre-built ESM bundles in `dist/*.mjs` plus `.d.mts` declarations.
+- **Minor rendering differences & newer Ink 7.0 edge cases** — SGR attribute ordering (dim+bold emission order differs), `measureElement` timing in synchronous render, `renderToString` effect ordering, cursor test harness specifics, and newer Ink 7.0 features not yet shimmed.
 
-::: details Remaining failures breakdown
-| Category                    | Failures | Why                                                                  |
-| --------------------------- | -------- | -------------------------------------------------------------------- |
-| Flexily W3C spec divergence | 4        | flex-wrap (2), aspect ratio (2) — Flexily follows W3C, Yoga doesn't  |
-| Build artifact checks       | 2        | Ink expects `./build/`; silvery ships TypeScript + `dist/`           |
-| Minor rendering edge cases  | ~7       | SGR order (2), measure timing (1), render-to-string timing (1), misc |
-:::
-
-::: details Recently shipped compat (2026-04-09)
-
-- `BackgroundContext` shim (+27 tests)
-- `maxFps` render throttling (+3)
-- Kitty protocol negotiation bytes (+3)
-- Debug-mode cursor API (+3)
-- `wrap="hard"` (+1), CJK overlay (+2), overflow clipping (+3), per-side `borderBackgroundColor` (+5)
-:::
-
-All Ink 7.0 hooks have full shims. [Full API mapping →](/reference/compatibility)
-
-If you need exact Yoga layout parity, Silvery supports Yoga as a pluggable engine.
+[Full API mapping →](/reference/compatibility)
 
 ## Key Differences Explained
 
 ### Responsive Layout
 
-The core architectural difference — think [CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries) for terminals. On the web, container queries were the #1 requested feature for a decade because the alternatives (media queries + ResizeObserver) meant rendering first, measuring after, then re-rendering with correct values. Terminal UIs hit the same wall.
+Think [CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries) for terminals: components often need to adapt to the space their container gives them.
 
-Ink renders components, then runs Yoga layout. `useBoxMetrics()` provides dimensions _after_ layout via `useEffect`, meaning the first render always sees `{width: 0, height: 0}`. With nested responsive components (board → column → card), each level needs its own measure→rerender cycle — N nesting levels, N visible flickers. Silvery runs layout first, then renders all components with actual dimensions via `useBoxRectDangerously()` in one batch.
+In Ink, `useBoxMetrics(ref)` measures a node after layout via `useEffect`, returning `{ width: 0, height: 0 }` on the first render before measurement arrives. In Silvery, `useResponsiveBoxProps()` resolves viewport breakpoints on the very first paint without a zero-width pass, while `useBoxRectDangerously()` reads a component's committed container rect without passing refs or widths down through props (like `useBoxMetrics`, `useBoxRectDangerously()` sees `{ x: 0, y: 0, width: 0, height: 0 }` on the initial render before layout commits, then updates in one pipeline batch):
 
 ```tsx
 // Ink: useBoxMetrics returns 0x0 on first render, updates via effect
@@ -262,64 +249,65 @@ function Card() {
   )
 }
 
-// Silvery: useBoxRectDangerously returns actual dimensions immediately
+// Silvery: useBoxRectDangerously reads committed container width without a ref
 function Card() {
   const { width } = useBoxRectDangerously()
+  if (width === 0) return null
   return <Text>{truncate(title, width)}</Text>
 }
 ```
 
-This difference cascades into scrolling, auto-truncation, responsive layouts, and any feature that needs to know "how much space do I have?" during the render pass rather than after it.
-
 ### Scrolling
 
-Ink's `overflow` property supports `visible` and `hidden` -- not `scroll`. Scrolling remains the #1 feature request ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019):
+Ink's `overflow` property supports `visible` and `hidden` — not `scroll`. Scroll containers remain an open feature request ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019):
 
 ```tsx
-// Ink: no scrolling primitive — you slice the array yourself and re-render
+// Ink: no scrolling primitive — slice the array yourself and re-render
 // on every wheel and key event, estimating heights by hand
 <Box>{items.slice(first, first + availableHeight).map((item) => <Card key={item.id} item={item} />)}</Box>
 
-// Silvery: render everything, let the framework handle it
+// Silvery: render the list inside a scroll container
 <Box overflow="scroll" scrollTo={selectedIdx}>
-  {items.map(item => <Card key={item.id} item={item} />)}
+  {items.map((item) => (
+    <Card key={item.id} item={item} />
+  ))}
 </Box>
 ```
 
 ### Input Layering
 
-Ink's `useInput` is flat -- all registered handlers receive all input. Opening a modal dialog means manually checking flags in every handler:
+Ink's `useInput(handler, { isActive })` lets you disable individual handlers, which works well when each component knows whether a modal or dialog is open. In larger apps with nested overlays, every underlying handler still needs to wire `isActive` to shared modal state. Silvery's `<InputLayerProvider>` isolates a top layer automatically without threading modal flags through underlying components:
 
 ```tsx
-// Ink: every handler must check modal state
-useInput((input, key) => {
-  if (isDialogOpen) return  // must guard in EVERY handler
-  if (input === 'j') moveDown()
-})
+// Ink: wire isActive to modal state in each handler that should pause
+useInput(
+  (input) => {
+    if (input === "j") moveDown()
+  },
+  { isActive: !isDialogOpen },
+)
 
 // Silvery: input layers isolate automatically
 <InputLayerProvider>
-  <Board />        {/* receives input when dialog is closed */}
-  {isOpen && <Dialog />}  {/* consumes input, board never sees it */}
+  <Board /> {/* receives input when dialog is closed */}
+  {isOpen && <Dialog />} {/* consumes input, board never sees it */}
 </InputLayerProvider>
 ```
 
 ### Focus System
 
-Ink provides tab-order focus with `useFocus()` — components register in a flat list and cycle via Tab/Shift+Tab. Silvery provides tree-based focus with scopes, spatial navigation (arrow keys move focus directionally based on layout position), click-to-focus, `useFocusWithin`, and DOM-style focus/blur events:
+Ink provides tab-order focus with `useFocus()` — components register in a flat list and cycle via Tab/Shift+Tab. Silvery provides tree-based focus with `focusScope` boundaries on `<Box>`, spatial navigation (arrow keys move focus directionally based on layout position), click-to-focus, `useFocusWithin`, and DOM-style focus/blur events:
 
 ```tsx
-// Silvery: spatial focus navigation
-<FocusScope>
-  <Row>
-    <FocusableCard /> {/* Left arrow → previous, Right arrow → next */}
-    <FocusableCard />
-    <FocusableCard />
-  </Row>
-</FocusScope>
+// Silvery: spatial focus navigation inside a focusScope
+<Box focusScope testID="cards" flexDirection="row">
+  <FocusableCard /> {/* Left arrow → previous, Right arrow → next */}
+  <FocusableCard />
+  <FocusableCard />
+</Box>
 ```
 
-**Compat bridge:** `withInkFocus()` provides Ink's flat-list focus system as a thin plugin. Apps using Ink's `useFocus()` / `useFocusManager()` work unchanged. For new code, silvery's `useFocusable()` is more capable — spatial awareness, focus scopes, event dispatch. See [Compat Layer Architecture](/reference/compatibility#compat-layer-architecture).
+Apps using Ink's `useFocus()` / `useFocusManager()` through `silvery/ink` work unchanged. For new code, Silvery's `useFocusable()` adds spatial awareness, focus scopes, and event dispatch. See [Compat Layer Architecture](/reference/compatibility#compat-layer-architecture).
 
 ### Mouse Support
 
@@ -336,23 +324,22 @@ Silvery implements SGR mouse protocol (modes 1003/1006, with automatic 1016 SGR-
 </Box>
 ```
 
-Ink has no mouse support.
+Ink core has no built-in mouse event system.
 
 ## Layout Engines
 
-Silvery supports pluggable layout engines with the same flexbox API:
+Silvery supports pluggable layout engines with the same flexbox API. Standalone sizes below were measured 2026-12-30 with `bun build --minify --target=browser` + `gzip -9c`:
 
-|                    | Flexily (default) | Yoga (WASM) |
-| ------------------ | ----------------- | ----------- |
-| Size (gzip)        | 19 KB             | 53 KB       |
-| Language           | Pure JS           | C++ -> WASM |
-| Initialization     | Synchronous       | Async       |
-| 100-node layout    | 85 us             | 88 us       |
-| 50-node kanban     | 57 us             | 54 us       |
-| RTL direction      | Supported         | Supported   |
-| Baseline alignment | Not supported     | Supported   |
+|                    | `flexily@0.8.6` (default) | `yoga-layout@3.2.1` (Ink's WASM engine) |
+| ------------------ | ------------------------- | --------------------------------------- |
+| Size (minified)    | 90.0 KB                   | 127.5 KB                                |
+| Size (gzip)        | 29.2 KB                   | 52.1 KB                                 |
+| Language           | Pure JS / TypeScript      | C++ → WASM                              |
+| Initialization     | Synchronous               | Async                                   |
+| RTL direction      | Supported                 | Supported                               |
+| Baseline alignment | Not supported             | Supported                               |
 
-Both are fast enough for 60fps terminal UIs. Flexily is ~3x smaller with comparable performance. See the [Flexily docs](https://beorn.codes/flexily) for details.
+In standalone minified+gzip builds, `flexily@0.8.6` (29.2 KB) is about 1.8× smaller than `yoga-layout@3.2.1` (52.1 KB), with synchronous startup and no WASM binary. See the [Flexily docs](https://beorn.codes/flexily) for details.
 
 ### Flexily vs Yoga Philosophy
 
@@ -366,14 +353,22 @@ Flexily intentionally follows the **W3C CSS Flexbox specification** where Yoga d
 
 **If you prefer browser-standard flexbox**, use Flexily (the default). **If you need exact Ink layout parity**, install Yoga and switch:
 
-```bash
+::: code-group
+
+```bash [npm]
+npm install yoga-wasm-web
+```
+
+```bash [bun]
 bun add yoga-wasm-web
 ```
+
+:::
 
 ```tsx
 import { render } from "silvery"
 
-await render(<App />, { layoutEngine: "yoga" })
+await render(<App />, { layoutEngine: "yoga" }).run()
 ```
 
 Or set `SILVERY_ENGINE=yoga` to switch globally without code changes.
@@ -386,16 +381,16 @@ Silvery implements a comprehensive set of terminal protocols. This matters for c
 
 ### Escape Sequences
 
-| Category                | Protocol                                                                        | Silvery | Ink     |
-| ----------------------- | ------------------------------------------------------------------------------- | ------- | ------- |
-| **SGR Styling**         | 16/256/Truecolor, bold, italic, dim, underline, strikethrough, inverse          | Full    | Full    |
-| **Extended Underlines** | ISO 8613-6: single, double, curly, dotted, dashed + underline color (SGR 58/59) | Full    | None    |
-| **Cursor Control**      | CUP, CUU/D/F/B, EL, ED, DECSCUSR (block/underline/bar cursors)                  | Full    | Partial |
-| **Scroll Regions**      | DECSTBM (set/reset), SU/SD (scroll up/down)                                     | Full    | None    |
+| Category                | Protocol                                                                        | Silvery | Ink 7.1.1 |
+| ----------------------- | ------------------------------------------------------------------------------- | ------- | --------- |
+| **SGR Styling**         | 16/256/Truecolor, bold, italic, dim, underline, strikethrough, inverse          | Full    | Full      |
+| **Extended Underlines** | ISO 8613-6: single, double, curly, dotted, dashed + underline color (SGR 58/59) | Full    | None      |
+| **Cursor Control**      | CUP, CUU/D/F/B, EL, ED, DECSCUSR (block/underline/bar cursors)                  | Full    | Partial   |
+| **Scroll Regions**      | DECSTBM (set/reset), SU/SD (scroll up/down)                                     | Full    | None      |
 
 ### DEC Private Modes
 
-| Mode         | What                                        | Silvery | Ink          |
+| Mode         | What                                        | Silvery | Ink 7.1.1    |
 | ------------ | ------------------------------------------- | ------- | ------------ |
 | 25 (DECTCEM) | Cursor visibility                           | Yes     | Yes          |
 | 1000 (X10)   | Basic mouse tracking                        | Yes     | No           |
@@ -409,22 +404,22 @@ Silvery implements a comprehensive set of terminal protocols. This matters for c
 
 ### OSC Sequences
 
-| OSC | What                                                | Silvery | Ink |
-| --- | --------------------------------------------------- | ------- | --- |
-| 0/2 | Window title                                        | Yes     | No  |
-| 4   | Palette color query/set                             | Yes     | No  |
-| 7   | Directory reporting (shell integration)             | Yes     | No  |
-| 8   | Hyperlinks (clickable URLs)                         | Yes     | No  |
-| 9   | iTerm2 notifications                                | Yes     | No  |
-| 22  | Mouse cursor shape (pointer, text, crosshair, etc.) | Yes     | No  |
-| 52  | Clipboard access (copy/paste over SSH)              | Yes     | No  |
-| 66  | Text sizing protocol (Kitty v0.40+, Ghostty)        | Yes     | No  |
-| 99  | Kitty notifications                                 | Yes     | No  |
-| 133 | Semantic prompt markers (shell integration)         | Yes     | No  |
+| OSC | What                                                | Silvery        | Ink 7.1.1                                                   |
+| --- | --------------------------------------------------- | -------------- | ----------------------------------------------------------- |
+| 0/2 | Window title                                        | Yes            | No                                                          |
+| 4   | Palette color query/set                             | Yes            | No                                                          |
+| 7   | Directory reporting (shell integration)             | Yes            | No                                                          |
+| 8   | Hyperlinks (clickable URLs)                         | Yes (`<Link>`) | Passthrough (preserves OSC 8 in text; no built-in `<Link>`) |
+| 9   | iTerm2 notifications                                | Yes            | No                                                          |
+| 22  | Mouse cursor shape (pointer, text, crosshair, etc.) | Yes            | No                                                          |
+| 52  | Clipboard access (copy/paste over SSH)              | Yes            | No                                                          |
+| 66  | Text sizing protocol (Kitty v0.40+, Ghostty)        | Yes            | No                                                          |
+| 99  | Kitty notifications                                 | Yes            | No                                                          |
+| 133 | Semantic prompt markers (shell integration)         | Yes            | No                                                          |
 
 ### Keyboard & Input
 
-| Protocol           | What                                                          | Silvery | Ink                      |
+| Protocol           | What                                                          | Silvery | Ink 7.1.1                |
 | ------------------ | ------------------------------------------------------------- | ------- | ------------------------ |
 | Kitty keyboard     | All 5 flags (disambiguate, events, alternate, all keys, text) | Full    | Full (v7.0.0)            |
 | Modifier detection | Shift, Alt, Ctrl, Super/Cmd, Hyper, CapsLock, NumLock         | Full    | Basic                    |
@@ -434,21 +429,21 @@ Silvery implements a comprehensive set of terminal protocols. This matters for c
 
 ### Graphics
 
-| Protocol       | What                                                         | Silvery | Ink  |
-| -------------- | ------------------------------------------------------------ | ------- | ---- |
-| Kitty graphics | PNG transmission with chunking, ID-based management          | Full    | None |
-| Sixel          | RGBA-to-Sixel encoder with color quantization                | Full    | None |
-| Auto-detect    | Try Kitty, fall back to Sixel, fall back to text placeholder | Yes     | N/A  |
+| Protocol       | What                                                         | Silvery | Ink 7.1.1 |
+| -------------- | ------------------------------------------------------------ | ------- | --------- |
+| Kitty graphics | PNG transmission with chunking, ID-based management          | Full    | None      |
+| Sixel          | RGBA-to-Sixel encoder with color quantization                | Full    | None      |
+| Auto-detect    | Try Kitty, fall back to Sixel, fall back to text placeholder | Yes     | N/A       |
 
 ### Terminal Queries
 
-| Query       | What                       | Silvery | Ink |
-| ----------- | -------------------------- | ------- | --- |
-| CPR (DSR 6) | Cursor position            | Yes     | No  |
-| CSI 14t     | Pixel dimensions           | Yes     | No  |
-| CSI 18t     | Text area size (rows/cols) | Yes     | No  |
-| DA1/DA2/DA3 | Device attributes          | Yes     | No  |
-| XTVERSION   | Terminal identification    | Yes     | No  |
+| Query       | What                       | Silvery | Ink 7.1.1 |
+| ----------- | -------------------------- | ------- | --------- |
+| CPR (DSR 6) | Cursor position            | Yes     | No        |
+| CSI 14t     | Pixel dimensions           | Yes     | No        |
+| CSI 18t     | Text area size (rows/cols) | Yes     | No        |
+| DA1/DA2/DA3 | Device attributes          | Yes     | No        |
+| XTVERSION   | Terminal identification    | Yes     | No        |
 
 Silvery uses these queries at startup for capability detection — automatically enabling Kitty keyboard, SGR mouse, synchronized output, and other features based on what the terminal supports.
 
@@ -458,21 +453,21 @@ Both are good tools. The right choice depends on what you're building.
 
 ### Choose Ink when:
 
-- **Simpler CLIs and prompts**: One-shot interactions, confirmation dialogs, progress indicators, setup wizards -- Ink handles these well with minimal setup
-- **Ecosystem matters**: Ink has ~1.3M weekly downloads, 50+ community components, and widespread adoption. If you need `ink-select-input`, `ink-table`, or other community packages, Ink's ecosystem is larger
-- **Battle-tested stability**: Ink has been in production across thousands of CLIs since 2017. It's a known quantity with well-understood behavior
+- **Simpler CLIs and prompts**: One-shot interactions, confirmation dialogs, progress indicators, setup wizards — Ink handles these well with minimal setup and a smaller bundle
+- **Ecosystem matters**: Ink has been widely adopted since 2017 with an established community ecosystem (`@inkjs/ui` and third-party packages)
+- **Battle-tested stability**: Ink is a known quantity with well-understood behavior across production CLIs
 - **Team familiarity**: If your team already knows Ink, the context switch cost may not be worth it for a simple app
-- **You don't need layout-aware rendering**: If your components don't need to adapt to their available space, Ink's simpler pipeline is a fine fit
+- **One-shot string rendering**: Ink's `renderToString` is faster on most one-shot cold-render shapes measured
 
 ### Choose Silvery when:
 
-- **Complex interactive TUIs**: Kanban boards, text editors, multi-pane dashboards -- apps where components need to know their dimensions during render
+- **Complex interactive TUIs**: Kanban boards, text editors, multi-pane dashboards — apps where components adapt to container or viewport dimensions
 - **Scrollable containers**: `overflow="scroll"` with native measurement, rather than manual virtualization
 - **Mouse support and spatial focus**: Click-to-focus, arrow-key navigation between components, drag support
 - **Command system**: Named commands with keybindings, help text, and runtime introspection
-- **Interactive update performance**: Per-node dirty tracking for sub-millisecond updates in large trees
-- **Built-in component library**: without assembling third-party packages
-- **Multi-target rendering**: Terminal today, Canvas 2D and DOM in the future
+- **Interactive update performance**: Per-node dirty tracking for large mounted component trees
+- **Built-in component library**: Without assembling third-party packages
+- **Multi-target rendering**: Terminal today, Canvas 2D and DOM experimentally
 
 ## Real-World Scenarios
 
@@ -480,36 +475,36 @@ Both are good tools. The right choice depends on what you're building.
 
 Components need to know their dimensions to render content appropriately (charts, tables, wrapped text).
 
-- **Ink**: Use `useBoxMetrics` (post-layout, starts at 0x0). Re-render entire tree on resize.
-- **Silvery**: Each pane reads `useBoxRectDangerously()` and adapts immediately. Resize triggers layout-only pass (21 us for 1000 nodes).
+- **Ink**: Use `useBoxMetrics(ref)` (post-layout, starts at `0×0`). Re-render the tree on resize.
+- **Silvery**: Use `useResponsiveBoxProps()` for viewport breakpoints on first paint or `useBoxRectDangerously()` for container-measured panes without ref/prop threading.
 
 ### Scrollable Task List
 
-A list of 500+ items where the user navigates with j/k.
+A list of 500+ items where the user navigates with `j`/`k`.
 
 - **Ink**: Requires manual virtualization with height estimation. `overflow` only supports `visible`/`hidden`.
-- **Silvery**: `overflow="scroll"` handles everything. The ListView component optimizes large lists.
+- **Silvery**: `overflow="scroll"` handles clipping and scrolling. The `ListView` component virtualizes large lists.
 
 ### Kanban Board
 
 3+ columns of cards, each column independently scrollable, cards showing truncated content.
 
 - **Ink**: Manual scroll per column, manual truncation, width-threading through props.
-- **Silvery**: Columns and cards auto-size. Each column scrolls independently. Text auto-truncates.
+- **Silvery**: Columns and cards auto-size. Each column scrolls independently. Text truncates to available width.
 
 ### Search with Live Filtering
 
 Type-ahead search with debounced results rendering.
 
-- **Ink**: `useInput` for text capture, manual list rendering. No input isolation between search box and results.
+- **Ink**: `useInput` with `isActive` flags for text capture, manual list rendering.
 - **Silvery**: `InputLayerProvider` for text input isolation, `useBoxRectDangerously` for result count fitting, `useDeferredValue` for responsive filtering.
 
 ### Simple CLI Prompt
 
 One-shot question, answer, exit.
 
-- **Ink**: Excellent -- large ecosystem of prompt components (ink-select-input, ink-text-input, ink-spinner).
-- **Silvery**: Built-in TextInput, SelectList, Spinner components. Works, but the community ecosystem is smaller.
+- **Ink**: Excellent — established ecosystem of prompt components (`@inkjs/ui`, `ink-select-input`, `ink-text-input`, `ink-spinner`).
+- **Silvery**: Built-in `TextInput`, `SelectList`, `Spinner` components. Works well, though the community ecosystem is smaller.
 
 ## Compatibility Coverage
 

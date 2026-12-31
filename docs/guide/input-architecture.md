@@ -229,7 +229,7 @@ const app = pipe(
 )
 ```
 
-Commands are serializable `(key) -> commandId -> action` -- enabling replay, undo, and AI automation. See [Event Handling -- withCommands()](event-handling.md#withcommands-named-serializable-actions) for the API.
+Commands are serializable `(key) -> commandId -> action` -- enabling replay, undo, and AI automation. See [Event Handling -- withCommands()](event-handling.md#withcommands-—-named-serializable-actions) for the API.
 
 ## Testing Input
 

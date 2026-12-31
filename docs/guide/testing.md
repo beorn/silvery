@@ -50,7 +50,7 @@ SILVERY_STRICT=2,!canary        # tier 2 minus the canary (per-check skip with `
 
 All render-correctness checks live under this one `SILVERY_STRICT` gate (backend and diagnostic selectors such as `SILVERY_STRICT_TERMINAL`, `SILVERY_TRACE`, and `SILVERY_ENGINE` are separate orthogonal variables).
 
-See the full debugging reference at [debugging.md](./debugging.md#silvery_strict--the-canonical-truth-of-render-gate).
+See the full debugging reference at [debugging.md](./debugging.md#silvery-strict-—-the-canonical-truth-of-render-gate).
 
 ## Using createRenderer
 
@@ -334,7 +334,54 @@ test("useApp exit function", async () => {
 
 ## ANSI-Level Testing with Termless
 
-For tests that need to verify actual ANSI output, colors, cursor positioning, or scrollback behavior, use `createTermless()` which runs a real terminal emulator in-process. For more on headless terminal testing, see [termless.dev](https://termless.dev). For STRICT mode verification across terminal backends, see [Terminal Support Strategy](/design/terminal-support-strategy).
+For tests that need to verify actual ANSI output, colors, cursor positioning, or scrollback behavior, use `createTermless()` from `silvery/test`, which runs a real terminal emulator in-process.
+
+`createTermless()` defaults to the xterm.js backend, which is an optional peer dependency — install it before calling `createTermless()`:
+
+::: code-group
+
+```bash [npm]
+# Minimal: createTermless() + reading term.screen.getText()
+npm install -D @termless/xtermjs
+
+# With Vitest matchers (@termless/test/matchers)
+npm install -D vitest @termless/xtermjs @termless/test
+```
+
+```bash [bun]
+# Minimal: createTermless() + reading term.screen.getText()
+bun add -d @termless/xtermjs
+
+# With Vitest matchers (@termless/test/matchers)
+bun add -d vitest @termless/xtermjs @termless/test
+```
+
+:::
+
+A complete test that creates a headless terminal, runs a component, waits for render, reads the text, and unmounts:
+
+```tsx
+import { expect, test } from "vitest"
+import "@termless/test/matchers"
+import { Text } from "silvery"
+import { run } from "silvery/runtime"
+import { createTermless } from "silvery/test"
+
+test("renders text into a terminal emulator", async () => {
+  const term = createTermless({ cols: 40, rows: 10 })
+  const handle = await run(<Text bold>Hello there</Text>, term)
+  await new Promise((r) => setTimeout(r, 50))
+
+  // Plain string check (only needs @termless/xtermjs):
+  expect(term.screen.getText()).toContain("Hello there")
+  // Custom matcher (needs @termless/test):
+  expect(term.screen).toContainText("Hello there")
+
+  await handle.unmount()
+})
+```
+
+For more on headless terminal testing, see [termless.dev](https://termless.dev). For STRICT mode verification across terminal backends, see [Terminal Support Strategy](/design/terminal-support-strategy).
 
 ### Palette provenance in cell assertions
 
@@ -360,9 +407,13 @@ These are deliberately distinct, not a duplicate pair: a silvery `TerminalBuffer
 
 ## Running Tests
 
+Install Vitest once in your project before running `npx vitest run`:
+
 ::: code-group
 
 ```bash [npm]
+npm install -D vitest
+
 # Run all tests
 npx vitest run
 
@@ -377,6 +428,8 @@ npx vitest run --reporter=verbose
 ```
 
 ```bash [bun]
+bun add -d vitest
+
 # Run all tests
 bunx --bun vitest run
 

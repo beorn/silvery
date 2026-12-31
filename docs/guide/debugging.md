@@ -277,7 +277,7 @@ per tier; `truecolor` is an identity no-op.
 
 ## Diagnostic Workflow
 
-1. **Start with STRICT**: `SILVERY_STRICT=1 npx vitest run ...` (or `SILVERY_STRICT=1 bun vitest run ...`) catches any incremental vs fresh render divergence immediately.
+1. **Start with STRICT**: install Vitest once (`npm install -D vitest`), then run `SILVERY_STRICT=1 npx vitest run ...` (or `SILVERY_STRICT=1 bun vitest run ...`) to catch any incremental vs fresh render divergence immediately.
 
 2. **Write a failing test**: If fuzz found it, extract the seed. If user-reported, construct a `withDiagnostics(createBoardDriver(...))` test with minimal reproduction steps.
 
@@ -290,6 +290,10 @@ per tier; `truecolor` is an identity no-op.
 6. **Text bg inheritance**: Text nodes inherit bg via `nodeState.inheritedBg` (threaded top-down, O(1) per node), not buffer reads. Viewport clears and region clears still affect buffer state, which matters for the `getCellBg` legacy fallback (used by scroll indicators). If your fix clears a region, verify it clears to the correct bg (usually `null` to match fresh render state).
 
 ## Render-path debug primitive — "where does X live?"
+
+::: info Internal monorepo helper
+The `@silvery/ag-react/debug/render-path` helpers below are internal to the Silvery monorepo and are not exported from the published `silvery@0.34.0` npm package.
+:::
 
 Visual / first-paint / layout bugs often have one root cause: the bug report claims component X renders inside lane A, but the actual mounted tree has it inside lane B. Static-trace this before deeper debugging to catch misframed reports early.
 

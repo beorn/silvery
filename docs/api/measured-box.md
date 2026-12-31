@@ -49,5 +49,5 @@ If you pass plain children instead of a render function, they are deferred until
 
 ## See also
 
-- [`useBoxRectDangerously`](../guide/hooks.md#useboxrect) — the underlying hook
+- [`useBoxRectDangerously`](../guide/hooks.md#useboxrectdangerously) — the underlying hook
 - [`<Box>`](./box.md) — the layout primitive `MeasuredBox` wraps

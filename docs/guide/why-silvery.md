@@ -33,13 +33,17 @@ Measured update timings, cold-render timings (including cases where Ink is ahead
 
 ### Bundle size
 
-| Package                            | Minified + Gzipped |
-| ---------------------------------- | ------------------ |
-| Ink 7.0 + Yoga WASM (baseline)     | 116.6 KB           |
-| `silvery/runtime` (core + flexily) | 114.9 KB           |
-| `silvery/ink` (Ink compat layer)   | 119.2 KB           |
+Measured with `bun build --minify --target=node` + `gzip -9c` (React and optional peers externalized; see [Silvery vs Ink → Bundle size](/guide/silvery-vs-ink#bundle-size) for the reproduce command):
 
-Pure TypeScript, zero WASM, no native code required, instant startup (no async WASM init).
+| Package                                 | Minified   | Gzipped  |
+| --------------------------------------- | ---------- | -------- |
+| `flexily@0.8.6` (layout engine alone)   | 90.0 KB    | 29.2 KB  |
+| `yoga-layout@3.2.1` (Ink's WASM engine) | 127.5 KB   | 52.1 KB  |
+| `ink@7.1.1` (renderer + Yoga WASM)      | 474.2 KB   | 157.7 KB |
+| `silvery/ink@0.34.0` (Ink compat layer) | 999.2 KB   | 327.3 KB |
+| `silvery/runtime@0.34.0` (full runtime) | 1,180.7 KB | 381.1 KB |
+
+Pure TypeScript, zero WASM, no native code required, synchronous initialization (no async WASM load). The full Silvery entrypoints are larger than Ink because they bundle the terminal protocol layer, themes, Unicode tables, and built-in component machinery.
 
 ### Why the speedup
 

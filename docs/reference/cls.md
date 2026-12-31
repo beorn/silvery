@@ -111,7 +111,7 @@ Only `unexpected` shifts are aggregated into `report.unexpectedShifts` and gate 
 
 ## SILVERY_STRICT=cls
 
-Per the [SILVERY_STRICT contract](/guide/debugging#silvery_strict), `cls` is a slug under the umbrella — not a new env var. It enables the unexpected-shifts assertion globally for every active capture.
+Per the [SILVERY_STRICT contract](/guide/debugging#silvery-strict-—-the-canonical-truth-of-render-gate), `cls` is a slug under the umbrella — not a new env var. It enables the unexpected-shifts assertion globally for every active capture.
 
 ```bash
 SILVERY_STRICT=cls bun vitest run     # only the cls check
@@ -184,5 +184,5 @@ The whole stack is ~450 LOC; the test suite is ~600 LOC (19 unit on pure math, 1
 ## Related
 
 - `@silvery/test` — capture API (`beginCLSCapture`, `endCLSCapture`, types); see the "Quick start" + "Capture API" sections above for usage
-- [SILVERY_STRICT contract](/guide/debugging#silvery_strict) — umbrella env var, slug taxonomy
+- [SILVERY_STRICT contract](/guide/debugging#silvery-strict-—-the-canonical-truth-of-render-gate) — umbrella env var, slug taxonomy
 - Web Vitals CLS — the design inspiration: [web.dev/articles/cls](https://web.dev/articles/cls)

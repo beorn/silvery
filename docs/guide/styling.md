@@ -190,7 +190,7 @@ Apps extend the variant table via <span v-pre>`<ThemeProvider tokens={{ variants
 For fixed-width labels, titles, status bars, and table cells, pass `wrap="truncate"` (or `truncate-start` / `truncate-middle`) and let the text renderer ellipsize against the actual laid-out container. It is ANSI-aware, wide-character-aware, and only adds `…` when content overflows; exact-fit text remains unchanged. Leading-edge / bidi-aware ellipsis direction is future work.
 :::
 
-→ [Typography reference](/components/typography) · [Text reference](/api/text) · [Theme tokens](/guide/styling#token-reference)
+→ [Typography reference](/components/typography) · [Text reference](/api/text) · [Theme tokens](/guide/styling#quick-reference)
 
 ## 3. Use Tokens for Meaning, Not Decoration
 
@@ -232,7 +232,7 @@ and collapse behavior. See the [typography reference](/components/typography).
 When status colors are used for decoration, actual status signals get lost in the noise. "Settings" isn't a warning, "Username" isn't info, and "Saved" is a success — not a brand moment.
 :::
 
-→ [Theme tokens](/guide/styling#token-reference) · [Badge component](/guide/components#badge)
+→ [Theme tokens](/guide/styling#quick-reference) · [Badge component](/components/Badge)
 
 ## 4. Always Pair Surfaces
 
@@ -299,7 +299,7 @@ Each background is paired with its text token. Contrast is guaranteed across all
 Always use the `fg-on-X` companion when drawing on a status / inverse / accent fill. A token designed for one surface is not interchangeable with another.
 :::
 
-→ [Theming reference](/guide/styling#surface-tokens)
+→ [Theming reference](/reference/token-taxonomy#surface-stack)
 
 ## 5. Add Redundant Signals for Status
 
@@ -343,13 +343,13 @@ Works in monochrome. Works for color-blind users. The icon carries the meaning e
 In a 16-color terminal, these might all look yellow. Without icons, there's no way to tell them apart. A color-only badge is invisible to color-blind users. Bold text alone doesn't convey status.
 :::
 
-→ [Badge component](/guide/components#badge)
+→ [Badge component](/components/Badge)
 
 ## 6. Use `$fg-accent` for Brand Emphasis
 
 Sterling collapses the legacy `$primary` / `$accent` distinction onto a single role: **`accent` is the canonical interactive-text role**. Use `$fg-accent` for headings, links, focus indicators, primary action buttons — anything where "this is the brand color, look here" is the intent.
 
-For **app-specific identity** (your logo, signature chrome) use `$brand` — defined separately so apps can pin a fixed color without overriding scheme-derived `$fg-accent`. See [Token Taxonomy](/reference/token-taxonomy#app-identity-brand).
+For **app-specific identity** (your logo, signature chrome) use `$brand` — defined separately so apps can pin a fixed color without overriding scheme-derived `$fg-accent`. See [Token Taxonomy](/reference/token-taxonomy#_1-app-identity-—-brand).
 
 | Good use                                  | Why `$fg-accent`        |
 | ----------------------------------------- | ----------------------- |
@@ -523,7 +523,7 @@ Palette colors for UI chrome strips them of their data-categorization role. Usin
 
 In truecolor mode, each theme curates the 16 palette colors for visual harmony — equal-weight hues that look cohesive together. Sterling's categorical hue ring (`$red`–`$pink`) goes a step further with OKLCH contrast-adjustment per scheme. Your component code stays the same; the theme does the heavy lifting.
 
-→ [Token Taxonomy](/reference/token-taxonomy#categorical-color-ring) · [Palette reference](/guide/styling#content-palette)
+→ [Token Taxonomy](/reference/token-taxonomy#_2-categorical-color-ring-—-red-orange-yellow-green-teal-blue-purple-pink) · [Palette reference](/guide/styling#color-index-reference)
 
 ## 9. Color Inheritance and Mixing
 

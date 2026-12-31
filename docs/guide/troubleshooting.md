@@ -62,7 +62,7 @@ Some layout behaviors differ between Flexily and Yoga (the engine Ink uses), so 
 - **`flexBasis="auto"`**: Yoga uses the intrinsic content size. Flexily does the same but measures text differently for multi-line content. If text wraps unexpectedly, set an explicit `width`.
 - **Gap**: Flexily supports `gap`, `rowGap`, `columnGap` the same as Yoga. If gaps don't appear, verify `flexDirection` is set (gap only applies between flex children along the main axis).
 
-Switch engines to isolate: `SILVERY_ENGINE=yoga npx tsx app.tsx` (or `SILVERY_ENGINE=yoga bun run app.ts` on Bun)
+Switch engines to isolate (requires `npm install yoga-wasm-web`): `SILVERY_ENGINE=yoga npx tsx app.tsx` (or `SILVERY_ENGINE=yoga bun run app.ts` on Bun)
 
 ### Focus routing debugging
 

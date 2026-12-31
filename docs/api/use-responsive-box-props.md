@@ -109,7 +109,7 @@ Same mobile-first cascade. The mental model translates directly: each breakpoint
 
 ## Why prefer `useResponsiveBoxProps` over reading `useBoxRectDangerously`
 
-Reading `useBoxRectDangerously` and branching on width is safe under [deferred-rect semantics](/api/use-box-rect#first-render-behavior--one-frame-late-by-design) — the committed rect is batch-invariant — but it has two downsides for layout decisions:
+Reading `useBoxRectDangerously` and branching on width is safe under [deferred-rect semantics](/api/use-box-rect#first-render-behavior-—-one-frame-late-by-design) — the committed rect is batch-invariant — but it has two downsides for layout decisions:
 
 1. **One-frame-late on mount.** The first render returns a zero rect; the measured rect arrives one batch later. For app chrome decisions (sidebar visible, columns vs rows) this produces a visible flash on mount.
 2. **Multi-layer chains accumulate frame delay.** `<MeasuredBox>` wrapping a child that itself reads `useBoxRectDangerously` needs one batch per layer to settle. Each layer = one extra paint at startup.

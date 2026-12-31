@@ -42,7 +42,7 @@ The same `Term` works across all layers — you create it once and pass it where
 
 Each layer builds on the one below. `run()` uses `createRuntime()` internally; `createApp()` uses `run()` internally.
 
-All layers work in both Node.js and the browser — `createTerm()` abstracts the backend. See [Browser Rendering](runtime-getting-started.md#browser-rendering-xterm-js) for xterm.js usage.
+All layers work in both Node.js and the browser — `createTerm()` abstracts the backend. See [Runtime Getting Started](runtime-getting-started.md) and [xterm unification](/design/xterm-unification).
 
 ## Layer 3: createApp()
 

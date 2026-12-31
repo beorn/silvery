@@ -50,7 +50,7 @@ Both use React for terminal UIs. Silvery differs in several key ways:
 
 - **Responsive layout** — `useResponsiveBoxProps()` resolves viewport breakpoints on first paint, and `useBoxRectDangerously()` reads committed container dimensions without prop drilling (first render sees `{ x: 0, y: 0, width: 0, height: 0 }`, then updates in one batch). See [Silvery vs Ink](/guide/silvery-vs-ink#responsive-layout).
 - **Incremental rendering** — cell-level dirty tracking and diffed output. See the [detailed benchmarks](/guide/silvery-vs-ink#performance) for measured mounted-rerender, cold-render, and output-byte numbers with methodology.
-- **Pure TypeScript bundle** — `silvery/runtime` is 114.9 KB gzipped and `silvery/ink` is 119.2 KB gzipped vs Ink 7.0 + Yoga WASM at 116.6 KB. Zero WASM, no native code required.
+- **Pure TypeScript, zero WASM** — the standalone `flexily@0.8.6` layout engine is 29.2 KB gzipped vs `yoga-layout@3.2.1` at 52.1 KB gzipped, while the full `silvery/runtime` (381.1 KB gzipped) and `silvery/ink` (327.3 KB gzipped) entrypoints are larger than `ink@7.1.1` (157.7 KB gzipped) because they include the built-in component library, themes, and terminal protocol layer. See [Silvery vs Ink → Bundle size](/guide/silvery-vs-ink#bundle-size).
 - **Built-in component library** — includes `ListView`, `CommandPalette`, `TreeView`, `SplitView`, `Table`, and `Form`.
 - **Terminal protocol support** — Kitty keyboard, SGR mouse, synchronized output (DEC 2026), Sixel/Kitty graphics, clipboard, and more.
 - **Inline mode** — render into the terminal's normal buffer, so output that leaves the live region stays in history and Cmd+F works natively.
@@ -113,18 +113,29 @@ const app = render(<Text>Hello</Text>)
 expect(app.text).toContain("Hello")
 ```
 
-**Full terminal tests** with `createTermless()`, which runs a real terminal emulator in-process to verify ANSI output, colors, scrollback, and cursor positioning:
+**Full terminal tests** with `createTermless()`, which runs a real terminal emulator in-process to verify ANSI output, colors, scrollback, and cursor positioning. Install the default xterm.js backend first (`npm install -D @termless/xtermjs`), and add `@termless/test` if you want the `@termless/test/matchers` assertions:
+
+```bash
+npm install -D vitest @termless/xtermjs @termless/test
+```
 
 ```tsx
+import { expect, test } from "vitest"
+import "@termless/test/matchers"
+import { Text } from "silvery"
 import { createTermless } from "silvery/test"
 import { run } from "silvery/runtime"
 
-using term = createTermless({ cols: 80, rows: 24 })
-const handle = await run(<App />, term)
-expect(term.screen).toContainText("Hello")
+test("renders text", async () => {
+  const term = createTermless({ cols: 80, rows: 24 })
+  const handle = await run(<Text>Hello</Text>, term)
+  await new Promise((r) => setTimeout(r, 50))
+  expect(term.screen).toContainText("Hello")
+  await handle.unmount()
+})
 ```
 
-Run tests with `npx vitest run` (npm / Node) or `bunx --bun vitest run` (Bun). See the [testing guide](/guide/testing) for more patterns.
+Install Vitest (`npm install -D vitest`) and run tests with `npx vitest run` (npm / Node) or `bunx --bun vitest run` (Bun). See the [testing guide](/guide/testing) for more patterns.
 
 ## Does Silvery support mouse input?
 
