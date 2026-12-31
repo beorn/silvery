@@ -1383,8 +1383,20 @@ export function matchHotkey(hotkey: ParsedHotkey, key: Key, input?: string): boo
   const name = keyToName(key)
   if (name && name === hotkey.key) return true
 
-  // Check against input string (base key for keybinding resolution)
-  if (input !== undefined && input === hotkey.key) return true
+  // Check against input string (base key for keybinding resolution), unless
+  // Shift alone produced a different character (e.g. Shift+/ -> "?", German
+  // Shift+7 -> "/"): Option/Alt, Caps Lock, and Ctrl/Super shortcuts keep
+  // matching the base key.
+  const shiftedTextDiffers =
+    isCharacterHotkey &&
+    !!key.shift &&
+    !key.ctrl &&
+    !key.meta &&
+    !key.super &&
+    !key.hyper &&
+    key.text !== undefined &&
+    key.text !== input
+  if (!shiftedTextDiffers && input !== undefined && input === hotkey.key) return true
 
   // Check against key.text (actual typed character for text insertion).
   // Kitty protocol: input is the base key ("1") but key.text is the shifted char ("!").

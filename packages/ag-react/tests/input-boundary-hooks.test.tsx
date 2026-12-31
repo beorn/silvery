@@ -9,7 +9,7 @@
 import React from "react"
 import { describe, expect, test, vi } from "vitest"
 import { createRenderer } from "@silvery/test"
-import type { Key } from "@silvery/ag/keys"
+import { parseKey, type Key } from "@silvery/ag/keys"
 import {
   ChainAppContext,
   Text,
@@ -140,6 +140,28 @@ describe("input boundary hooks", () => {
     })
     expect(onLiteralQuestion).toHaveBeenCalledTimes(2)
     expect(onLiteralQuestion.mock.calls[1]?.[0]).toMatchObject({ input: "ß", binding: "?" })
+  })
+
+  test("useHotkey does not fire '/' when typing '?' through parseKey (#49350 row 7)", () => {
+    const onSlash = vi.fn()
+    const onQuestion = vi.fn()
+
+    function Probe(): React.ReactElement {
+      useHotkey("/", onSlash)
+      useHotkey("?", onQuestion)
+      return <Text>probe</Text>
+    }
+
+    const chain = renderWithChain(<Probe />)
+    const [qInp, qKey] = parseKey("?")
+    chain.press(qInp, qKey)
+    const [kInp, kKey] = parseKey("\x1b[47:63;2u")
+    chain.press(kInp, kKey)
+    const [sInp, sKey] = parseKey("/")
+    chain.press(sInp, sKey)
+
+    expect(onQuestion).toHaveBeenCalledTimes(2)
+    expect(onSlash).toHaveBeenCalledTimes(1)
   })
 
   test("useHotkey exposes web-literate meta and alt names at the public boundary", () => {

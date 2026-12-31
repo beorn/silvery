@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { keyToAnsi, keyToKittyAnsi, parseKey } from "../src/keys.ts"
+import { keyToAnsi, keyToKittyAnsi, matchHotkey, parseHotkey, parseKey } from "../src/keys.ts"
 
 describe("parseKey — Alt/Option punctuation", () => {
   test("legacy ESC-prefixed punctuation preserves the meta modifier", () => {
@@ -92,5 +92,38 @@ describe("keyToAnsi / keyToKittyAnsi — Super/Hyper combos terminate (#49350 ro
     expect(keyToAnsi("Super+a")).toBe("\x1b[97;9u")
     expect(keyToAnsi("Control+c")).toBe("\x03")
     expect(keyToAnsi("a")).toBe("a")
+  })
+})
+
+describe("matchHotkey — shifted character punctuation (#49350 row 7)", () => {
+  test("typing '?' (plain and Kitty CSI u) fires '?' and does not fire '/'", () => {
+    for (const seq of ["?", "\x1b[47:63;2u"]) {
+      const [input, key] = parseKey(seq)
+      expect(matchHotkey(parseHotkey("/"), key, input)).toBe(false)
+      expect(matchHotkey(parseHotkey("?"), key, input)).toBe(true)
+    }
+  })
+
+  test("German Shift+7 (ESC [55:47;2u) fires '/' and does not fire '7'", () => {
+    const [input, key] = parseKey("\x1b[55:47;2u")
+    expect(matchHotkey(parseHotkey("/"), key, input)).toBe(true)
+    expect(matchHotkey(parseHotkey("7"), key, input)).toBe(false)
+  })
+
+  test("Option+F, Caps Lock 'a', ctrl+a, ctrl+/, and super+k stay working", () => {
+    const [optInp, optKey] = parseKey("\x1b[102;3;402u")
+    expect(matchHotkey(parseHotkey("meta+f"), optKey, optInp)).toBe(true)
+
+    const [capsInp, capsKey] = parseKey("\x1b[97;65;65u")
+    expect(matchHotkey(parseHotkey("a"), capsKey, capsInp)).toBe(true)
+
+    const [ctrlAInp, ctrlAKey] = parseKey(keyToAnsi("Control+a"))
+    expect(matchHotkey(parseHotkey("ctrl+a"), ctrlAKey, ctrlAInp)).toBe(true)
+
+    const [ctrlSlashInp, ctrlSlashKey] = parseKey(keyToAnsi("Control+/"))
+    expect(matchHotkey(parseHotkey("ctrl+/"), ctrlSlashKey, ctrlSlashInp)).toBe(true)
+
+    const [superKInp, superKKey] = parseKey(keyToAnsi("Super+k"))
+    expect(matchHotkey(parseHotkey("super+k"), superKKey, superKInp)).toBe(true)
   })
 })
