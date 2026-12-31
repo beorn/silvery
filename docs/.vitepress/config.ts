@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { defineConfig } from "vitepress"
 import { withMermaid } from "vitepress-plugin-mermaid"
 import llmstxt from "vitepress-plugin-llms"
@@ -58,6 +60,37 @@ function enrichManualLinks(html: string): string {
     }
     return `<a ${newAttrs}>`
   })
+}
+
+const LEGACY_GUIDE_REDIRECTS = ["components", "terminal-apps", "state-management"] as const
+
+/** Emit static HTML redirect stubs into dist/ for the retired /guides/* paths (GitHub Pages). */
+function writeLegacyRedirects(outDir: string): void {
+  for (const slug of LEGACY_GUIDE_REDIRECTS) {
+    const target = `/guide/${slug}`
+    const canonical = `https://silvery.dev${target}`
+    const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Redirecting…</title>
+    <link rel="canonical" href="${canonical}" />
+    <meta http-equiv="refresh" content="0; url=${target}" />
+    <script>
+      location.replace(${JSON.stringify(target)} + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>Moved to <a href="${target}">${target}</a>.</p>
+  </body>
+</html>
+`
+    const guidesDir = join(outDir, "guides")
+    const slugDir = join(guidesDir, slug)
+    mkdirSync(slugDir, { recursive: true })
+    writeFileSync(join(guidesDir, `${slug}.html`), html)
+    writeFileSync(join(slugDir, "index.html"), html)
+  }
 }
 
 const SITE_NAME = "Silvery"
@@ -170,6 +203,7 @@ export default withMermaid(
     buildEnd(siteConfig) {
       validateGlossary(glossary, siteConfig)
       checkEveryPageHasItsOwnTitle()
+      writeLegacyRedirects(siteConfig.outDir)
     },
 
     themeConfig: {
@@ -191,9 +225,9 @@ export default withMermaid(
             { text: "Why Silvery?", link: "/guide/why-silvery" },
             { text: "Silvery vs Ink", link: "/guide/silvery-vs-ink" },
             { text: "FAQ", link: "/guide/faq" },
-            { text: "Components", link: "/guides/components" },
-            { text: "Building an App", link: "/guides/terminal-apps" },
-            // "State Management" gated: documents Silvertea (@silvery/create), not yet shipped — see /guides/state-management
+            { text: "Components", link: "/guide/components" },
+            { text: "Building an App", link: "/guide/terminal-apps" },
+            // "State Management" gated: planned, not yet released — see /guide/state-management
             { text: "Layouts", link: "/guide/layouts" },
             { text: "Responsive Layout", link: "/guide/responsive-layout" },
             { text: "Minimum Width", link: "/guide/min-width" },
@@ -260,9 +294,9 @@ export default withMermaid(
           text: "Guides",
           collapsed: false,
           items: [
-            { text: "Components", link: "/guides/components" },
-            { text: "Building an App", link: "/guides/terminal-apps" },
-            // "State Management" gated: documents Silvertea (@silvery/create), not yet shipped — see /guides/state-management
+            { text: "Components", link: "/guide/components" },
+            { text: "Building an App", link: "/guide/terminal-apps" },
+            // "State Management" gated: planned, not yet released — see /guide/state-management
             { text: "Layouts", link: "/guide/layouts" },
             { text: "Responsive Layout", link: "/guide/responsive-layout" },
             { text: "Minimum Width", link: "/guide/min-width" },

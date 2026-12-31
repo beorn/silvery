@@ -82,7 +82,7 @@ Zero color props. The modal gets `$bg-surface-raised`, `$border-default`, `$fg-a
 Rebuilding what the component already does. If you're writing `color="$fg"` or `borderColor="$border-default"`, you're spelling out the default — just remove it. Same goes for SelectList, Badge, Divider, and ProgressBar — they already know how to color themselves.
 :::
 
-→ [Components guide](/guides/components) · [Theme System](#theme-system)
+→ [Components guide](/guide/components) · [Theme System](#theme-system)
 
 ## 2. Build Hierarchy with Color + Typography
 
@@ -232,7 +232,7 @@ and collapse behavior. See the [typography reference](/components/typography).
 When status colors are used for decoration, actual status signals get lost in the noise. "Settings" isn't a warning, "Username" isn't info, and "Saved" is a success — not a brand moment.
 :::
 
-→ [Theme tokens](/guide/styling#token-reference) · [Badge component](/guides/components#badge)
+→ [Theme tokens](/guide/styling#token-reference) · [Badge component](/guide/components#badge)
 
 ## 4. Always Pair Surfaces
 
@@ -343,7 +343,7 @@ Works in monochrome. Works for color-blind users. The icon carries the meaning e
 In a 16-color terminal, these might all look yellow. Without icons, there's no way to tell them apart. A color-only badge is invisible to color-blind users. Bold text alone doesn't convey status.
 :::
 
-→ [Badge component](/guides/components#badge)
+→ [Badge component](/guide/components#badge)
 
 ## 6. Use `$fg-accent` for Brand Emphasis
 

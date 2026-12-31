@@ -53,10 +53,10 @@ useInput((input, key) => {
 })
 ```
 
-You'll spend a week reimplementing what [`SelectList`](/guides/components#selectlist) and [`TextInput`](/guides/components#textinput) give you in one line.
+You'll spend a week reimplementing what [`SelectList`](/guide/components#selectlist) and [`TextInput`](/guide/components#textinput) give you in one line.
 :::
 
-→ [Components guide](/guides/components) · [Components & hooks reference](/reference/components-hooks)
+→ [Components guide](/guide/components) · [Components & hooks reference](/reference/components-hooks)
 
 ## 2. Think in Flexbox
 
@@ -210,7 +210,7 @@ If you're writing `if (isDialogOpen) return` in your input handlers, you don't h
 
 ## 5. Command System <Badge type="info" text="@silvery/create" />
 
-Named, serializable, introspectable actions. Commands make your app automatable (AI agents invoke commands by name), testable (fire commands in tests), and discoverable ([`CommandPalette`](/guides/components#shadcn-style-components) lists them all).
+Named, serializable, introspectable actions. Commands make your app automatable (AI agents invoke commands by name), testable (fire commands in tests), and discoverable ([`CommandPalette`](/guide/components#pre-styled-components) lists them all).
 
 > Part of [`@silvery/create`](https://www.npmjs.com/package/@silvery/create) — the optional app architecture layer. `@silvery/create` is under active development; the command system API is evolving.
 

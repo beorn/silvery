@@ -90,6 +90,6 @@ return {
 
 ## See Also
 
-- [Building an App](../guides/terminal-apps.md) — the guide that introduces shared stores at Level 2
-- [State Management](../guides/state-management.md) — createApp, createSlice API reference
+- [Building an App](../guide/terminal-apps.md) — the guide that introduces shared stores at Level 2
+- [State Management](../guide/state-management.md) — createApp, createSlice API reference
 - [Hooks Reference](hooks.md) — useApp, useBoxRectDangerously

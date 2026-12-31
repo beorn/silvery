@@ -17,7 +17,7 @@ Start with `useState` — standard React. When state gets shared across componen
 Most apps only need `useState` or `useReducer`. The higher-level patterns (stores, TEA, signals) are part of Silvertea — coming soon.
 :::
 
-For the full conceptual progression with both state management _and_ event handling evolving together, see [Terminal Apps](/guides/terminal-apps).
+For the full conceptual progression with both state management _and_ event handling evolving together, see [Building an App](/guide/terminal-apps).
 
 ## `useState` — Local State
 

@@ -89,7 +89,7 @@ Components across several categories:
 - **Navigation:** TreeView, ListView, Breadcrumb
 - **Containers:** Screen, ModalDialog, PickerDialog, ErrorBoundary, Console
 
-See the [component catalog](/guides/components) for usage examples and API documentation.
+See the [component catalog](/guide/components) for usage examples and API documentation.
 
 ## Does Silvery work with Node.js and Bun?
 

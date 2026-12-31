@@ -118,7 +118,7 @@ Ink has none of these in core. Silvery ships them all:
 
 Ink core has 6 components. The [`@inkjs/ui`](https://github.com/vadimdemedes/ink-ui) package adds 13 more. Silvery ships a component library in core — `SelectList`, `TextInput`, `TextArea`, `Table`, `TreeView`, `Tabs`, `CommandPalette`, `ModalDialog`, `PickerDialog`, `ToastContainer`, `Spinner`, `ProgressBar`, `Form`, `SplitView`, and more. Every component participates in focus, mouse, and keybindings automatically.
 
-[Components overview →](/guides/components)
+[Components overview →](/guide/components)
 
 ### Performance — 3–13× faster on updates
 

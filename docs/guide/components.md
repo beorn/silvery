@@ -60,45 +60,49 @@ See [Scrolling Guide](/guide/scrolling) for details.
 
 ## Text
 
-Renders text with styling. Supports Chalk strings.
+Renders text with styling. Supports styled strings from `silvery/chalk` (built into `silvery`, no separate install needed).
 
 ```tsx
 import { Text } from "silvery"
-import chalk from "chalk"
+import chalk from "silvery/chalk"
 
-// Basic styling
-<Text color="green" bold>Success!</Text>
-
-// Chalk strings work too
-<Text>{chalk.red.bold("Error!")}</Text>
+function Status() {
+  return (
+    <>
+      <Text color="green" bold>
+        Success!
+      </Text>
+      <Text>{chalk.red.bold("Error!")}</Text>
+    </>
+  )
+}
 ```
 
-### Auto-Truncation
+### Wrapping and Truncation
 
-Text automatically truncates to fit available width:
+Text wraps at word boundaries by default (`wrap="wrap"`). Pass `wrap="truncate"` (or `"truncate-end"`, `"truncate-start"`, `"truncate-middle"`) to fit text onto a single line with an ellipsis, or `wrap="clip"` to hard-cut without an ellipsis:
 
 ```tsx
 <Box width={20}>
-  <Text>This is a very long text that will be truncated</Text>
+  <Text wrap="truncate">This is a very long text that will be truncated</Text>
 </Box>
-// Output: "This is a very lon…"
+// Output: "This is a very long…"
 ```
-
-Opt out with `wrap={false}` if you need overflow behavior.
 
 ### Props
 
-| Prop              | Type                                                                              | Default      | Description                |
-| ----------------- | --------------------------------------------------------------------------------- | ------------ | -------------------------- |
-| `color`           | `string`                                                                          | -            | Text color                 |
-| `backgroundColor` | `string`                                                                          | -            | Background color           |
-| `bold`            | `boolean`                                                                         | `false`      | Bold text                  |
-| `italic`          | `boolean`                                                                         | `false`      | Italic text                |
-| `underline`       | `boolean`                                                                         | `false`      | Underlined text            |
-| `strikethrough`   | `boolean`                                                                         | `false`      | Strikethrough text         |
-| `dimColor`        | `boolean`                                                                         | `false`      | Dimmed color               |
-| `inverse`         | `boolean`                                                                         | `false`      | Swap foreground/background |
-| `wrap`            | `"wrap" \| "truncate" \| "truncate-start" \| "truncate-middle" \| "truncate-end"` | `"truncate"` | Text wrapping behavior     |
+| Prop              | Type                                                                                                                                          | Default  | Description                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------- |
+| `color`           | `string`                                                                                                                                      | -        | Text color or `$token`                                         |
+| `backgroundColor` | `string`                                                                                                                                      | -        | Background color or `$token`                                   |
+| `bold`            | `boolean`                                                                                                                                     | `false`  | Bold text                                                      |
+| `italic`          | `boolean`                                                                                                                                     | `false`  | Italic text                                                    |
+| `underline`       | `boolean`                                                                                                                                     | `false`  | Underlined text                                                |
+| `strikethrough`   | `boolean`                                                                                                                                     | `false`  | Strikethrough text                                             |
+| `inverse`         | `boolean`                                                                                                                                     | `false`  | Swap foreground/background                                     |
+| `wrap`            | `"wrap" \| "wrap-truncate" \| "hard" \| "even" \| "truncate" \| "truncate-start" \| "truncate-middle" \| "truncate-end" \| "clip" \| boolean` | `"wrap"` | Text wrapping behavior (`false` truncates at the end with `…`) |
+
+For subdued text, use semantic theme tokens such as `color="$fg-muted"` rather than terminal dim attributes — see [Styling](/guide/styling).
 
 ## Newline
 
@@ -107,9 +111,15 @@ Renders a newline character.
 ```tsx
 import { Newline, Text } from "silvery"
 
-<Text>Line 1</Text>
-<Newline />
-<Text>Line 2</Text>
+function TwoLines() {
+  return (
+    <Text>
+      Line 1
+      <Newline />
+      Line 2
+    </Text>
+  )
+}
 ```
 
 ## Spacer
@@ -135,10 +145,11 @@ function Layout() {
 Renders content that won't be updated. Useful for logs or output that scrolls up.
 
 ```tsx
+import { useState } from "react"
 import { Static, Box, Text } from "silvery"
 
 function App() {
-  const [logs, setLogs] = useState<string[]>([])
+  const [logs] = useState<string[]>(["Started", "Connected"])
 
   return (
     <Box flexDirection="column">
@@ -163,14 +174,16 @@ function App() {
 Single-line text input with full readline shortcuts (Ctrl+A/E, Ctrl+K/U, Alt+B/F, Ctrl+Y with kill ring).
 
 ```tsx
+import { useState } from "react"
 import { TextInput } from "silvery"
 
 function MyInput() {
+  const [text, setText] = useState("")
   return (
     <TextInput
       value={text}
       onChange={setText}
-      onSubmit={handleSubmit}
+      onSubmit={(val) => console.log(val)}
       placeholder="Type here..."
       prompt="> "
     />
@@ -183,38 +196,44 @@ function MyInput() {
 Multi-line text editing with cursor navigation, line wrapping, and text selection.
 
 ```tsx
+import { useState } from "react"
 import { TextArea } from "silvery"
 
 function MyEditor() {
+  const [text, setText] = useState("")
   return (
     <TextArea
       value={text}
       onChange={setText}
-      height={5}
+      fieldSizing="fixed"
+      rows={5}
       placeholder="Type here..."
       submitKey="ctrl+enter"
-      onSubmit={handleSubmit}
+      onSubmit={(val) => console.log(val)}
       scrollMargin={1}
     />
   )
 }
 ```
 
-| Prop           | Type                                      | Default        | Description                                     |
-| -------------- | ----------------------------------------- | -------------- | ----------------------------------------------- |
-| `value`        | `string`                                  | -              | Current value (controlled)                      |
-| `defaultValue` | `string`                                  | -              | Initial value (uncontrolled)                    |
-| `onChange`     | `(value: string) => void`                 | -              | Called when value changes                       |
-| `onSubmit`     | `(value: string) => void`                 | -              | Called on submit key press                      |
-| `submitKey`    | `"ctrl+enter" \| "enter" \| "meta+enter"` | `"ctrl+enter"` | Key combo to trigger submit                     |
-| `height`       | `number`                                  | **required**   | Visible height in rows                          |
-| `placeholder`  | `string`                                  | -              | Placeholder text when empty                     |
-| `isActive`     | `boolean`                                 | -              | Override focus system                           |
-| `cursorStyle`  | `"block" \| "underline"`                  | `"block"`      | Unfocused cursor style                          |
-| `scrollMargin` | `number`                                  | `1`            | Context lines above/below cursor when scrolling |
-| `disabled`     | `boolean`                                 | `false`        | Ignore input and dim text                       |
-| `maxLength`    | `number`                                  | -              | Maximum character count                         |
-| `testID`       | `string`                                  | -              | Test ID for focus system                        |
+| Prop           | Type                                      | Default        | Description                                               |
+| -------------- | ----------------------------------------- | -------------- | --------------------------------------------------------- |
+| `value`        | `string`                                  | -              | Current value (controlled)                                |
+| `defaultValue` | `string`                                  | -              | Initial value (uncontrolled)                              |
+| `onChange`     | `(value: string) => void`                 | -              | Called when value changes                                 |
+| `onSubmit`     | `(value: string) => void`                 | -              | Called on submit key press                                |
+| `submitKey`    | `"ctrl+enter" \| "enter" \| "meta+enter"` | `"ctrl+enter"` | Key combo to trigger submit                               |
+| `fieldSizing`  | `"content" \| "fixed"`                    | `"content"`    | Auto-grow between `minRows`/`maxRows`, or fixed at `rows` |
+| `rows`         | `number`                                  | `1`            | Visible rows when `fieldSizing="fixed"`                   |
+| `minRows`      | `number`                                  | `1`            | Minimum visible rows when `fieldSizing="content"`         |
+| `maxRows`      | `number`                                  | `8`            | Maximum visible rows when `fieldSizing="content"`         |
+| `placeholder`  | `string`                                  | -              | Placeholder text when empty                               |
+| `isActive`     | `boolean`                                 | -              | Override focus system                                     |
+| `cursorStyle`  | `"block" \| "underline"`                  | `"block"`      | Hardware and inactive cursor style                        |
+| `scrollMargin` | `number`                                  | `1`            | Context lines above/below cursor when scrolling           |
+| `disabled`     | `boolean`                                 | `false`        | Ignore input and mute text                                |
+| `maxLength`    | `number`                                  | -              | Maximum character count                                   |
+| `testID`       | `string`                                  | -              | Test ID for focus system                                  |
 
 Features: Shift+Arrow selection, Ctrl+A select all, Ctrl+Home/End document navigation, word-wise movement (Ctrl+Arrow), readline shortcuts (Ctrl+K/U/Y), column memory for vertical movement.
 
@@ -258,14 +277,14 @@ Simple interactive primitives for boolean toggles and clickable buttons.
 | `Image`       | Kitty graphics / Sixel with text fallback                                                    |
 | `Link`        | OSC 8 hyperlink                                                                              |
 
-## Shadcn-Style Components
+## Pre-Styled Components
 
 Higher-level pre-styled components using `$token` semantic colors. Import from `silvery`:
 
 | Component                               | Description                                                      |
 | --------------------------------------- | ---------------------------------------------------------------- |
 | `Form` / `FormField`                    | Form layout with label, description, error message               |
-| `Toast` / `useToast()`                  | Auto-dismiss notifications with severity levels                  |
+| `ToastContainer` / `useToast()`         | Auto-dismiss notifications with severity levels                  |
 | `CommandPalette`                        | Fuzzy-search command palette (Ctrl+K pattern)                    |
 | `TreeView`                              | Expandable/collapsible tree with keyboard navigation             |
 | `Breadcrumb`                            | Actionable path trail with mouse, keyboard, and focus navigation |
@@ -277,36 +296,32 @@ Higher-level pre-styled components using `$token` semantic colors. Import from `
 | `ModalDialog`                           | Modal overlay with focus trapping                                |
 | `PickerDialog` / `PickerList`           | Selection dialog                                                 |
 
-These components use the theming system — wrap your app in `ThemeProvider` with `defaultDarkTheme` or `defaultLightTheme` and the components will use semantic colors automatically. Any color prop starting with `$` is resolved against the active theme (e.g. `color="$primary"`, `backgroundColor="$surface-bg"`).
+These components use the theming system — import `ThemeProvider` and a theme from `silvery` (`defaultDarkTheme` or `defaultLightTheme`):
 
-## @silvery/ag-react/ui — Progress & Input Package
+```tsx
+import { ThemeProvider, defaultDarkTheme, Box, Text } from "silvery"
 
-`@silvery/ag-react/ui` is a separate package with progress indicators and ergonomic async wrappers. It works both as standalone CLI output (no React) and as React components inside Silvery apps.
-
-::: code-group
-
-```bash [npm]
-npm install @silvery/ag-react/ui
+function ThemedApp() {
+  return (
+    <ThemeProvider theme={defaultDarkTheme}>
+      <Box backgroundColor="$surface-bg" padding={1}>
+        <Text color="$primary">Themed content</Text>
+      </Box>
+    </ThemeProvider>
+  )
+}
 ```
 
-```bash [bun]
-bun add @silvery/ag-react/ui
-```
+Any color prop starting with `$` is resolved against the active theme. See [Styling](/guide/styling) for the full token vocabulary.
 
-```bash [pnpm]
-pnpm add @silvery/ag-react/ui
-```
+## CLI Progress & Async Wrappers (`silvery/ui/*`)
 
-```bash [yarn]
-yarn add @silvery/ag-react/ui
-```
-
-:::
+Silvery includes standalone CLI progress helpers and ergonomic async wrappers as built-in subpaths — no extra package install needed.
 
 **CLI mode** (direct stdout, no React):
 
 ```ts
-import { Spinner, ProgressBar, MultiProgress } from "@silvery/ag-react/ui/cli"
+import { Spinner, ProgressBar, MultiProgress } from "silvery/ui/cli"
 
 const stop = Spinner.start("Loading...")
 await doWork()
@@ -316,7 +331,7 @@ stop()
 **Wrappers** (ergonomic async adapters):
 
 ```ts
-import { withSpinner, withProgress } from "@silvery/ag-react/ui/wrappers"
+import { withSpinner, withIterableProgress } from "silvery/ui/wrappers"
 
 const data = await withSpinner(fetchData(), "Loading data...")
 ```
@@ -324,17 +339,15 @@ const data = await withSpinner(fetchData(), "Loading data...")
 **Declarative steps**:
 
 ```ts
-import { steps } from "@silvery/ag-react/ui/progress"
+import { steps } from "silvery/ui/progress"
 
 const loader = steps({ loadModules, parseConfig, validate })
 await loader.run({ clear: true })
 ```
 
-**React components** (for Silvery/Ink apps):
+**React progress components** (for Silvery/Ink apps):
 
 ```tsx
-import { Spinner, ProgressBar, Tasks, Task } from "@silvery/ag-react/ui/react"
+import { Spinner, ProgressBar, Tasks, Task } from "silvery/ui/react"
 import { TextInput, SelectList } from "silvery"
 ```
-
-See the [@silvery/ag-react/ui README](https://github.com/beorn/silvery/tree/main/packages/ag-react/src/ui) for full documentation.
