@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - `silvery` no longer lists `@termless/ghostty`, `@termless/ghostty-native`, `@termless/test` and `@termless/xtermjs` as optional peers, because `npm install silvery` failed whenever only part of a Termless release was on npm. For `silvery/test` install the ones you use yourself, 0.12.0 or newer; if one is missing, the error names it and gives the command.
+- The guides were checked against the published package and against Ink 8.0.0, Textual 8.2.8 and Bubble Tea 2.4.2.
 
 ### Fixed
 
