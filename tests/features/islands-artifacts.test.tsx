@@ -20,7 +20,7 @@ const sixel = (body: string) => `\x1bP${body}\x1b\\`
 
 /** A guest that hands over the given packets once it is ready. */
 const pictureGuest = (packets: IslandOutputArtifact[]): IslandGuest => ({
-  init: (ctx) => ({
+  init: async (ctx) => ({
     size: { cols: ctx.cols, rows: ctx.rows, subscribe: () => () => {}, requestResize() {} },
     output: {
       buffer: createCellBuffer(ctx.cols, ctx.rows),
