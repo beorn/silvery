@@ -8,6 +8,7 @@
  */
 import { describe, expect, test } from "vitest"
 import {
+  deriveLinkTarget,
   setForegroundColor,
   setBackgroundColor,
   setCursorColor,
@@ -19,9 +20,10 @@ import { setWindowAndIconTitle, setWindowTitle } from "@silvery/ag-term"
 import { sanitizeAnsi } from "../../packages/ag-term/src/ansi-sanitize"
 import { parseBracketedPasteEnvelope } from "../../packages/ag-term/src/bracketed-paste"
 import { createBuffer } from "../../packages/ag-term/src/buffer"
+import { captureRegion } from "../../packages/ag-term/src/buffer-capture"
 import { outputPhase } from "../../packages/ag-term/src/pipeline/output-phase"
 import { textSized } from "../../packages/ag-term/src/text-sizing"
-import { writeTextToBuffer } from "../../packages/ag-term/src/unicode"
+import { createMeasurer, wrapText, writeTextToBuffer } from "../../packages/ag-term/src/unicode"
 import { createCanvasInput } from "../../packages/ag-react/src/ui/canvas/input"
 
 /** One of each kind: C0 with ESC, BEL, a line break, DEL, C1. */
@@ -113,6 +115,30 @@ describe("links", () => {
       expect(sanitizeAnsi(link(params))).toBe("text\x1b]8;;\x07")
     },
   )
+  test("open again on the next line with a printable target", () => {
+    const text = "\x1b]8;;https://example.com/a\x9c\x85b\x07one two\x1b]8;;\x07"
+    expect(wrapText(text, 4)[1]).toBe("\x1b]8;;https://example.com/ab\x1b\\two\x1b]8;;\x07")
+    expect(createMeasurer().sliceByWidth(text, 3)).toBe(
+      "\x1b]8;;https://example.com/ab\x1b\\one\x1b]8;;\x1b\\",
+    )
+  })
+  test("are captured with a target the terminal output would have, and close only when open", () => {
+    const buffer = createBuffer(4, 1)
+    const targets = [
+      "https://example.com/a\x1b[3Cb",
+      "javascript:x",
+      undefined,
+      deriveLinkTarget("file:///tmp/a"),
+    ]
+    targets.forEach((hyperlink, x) => buffer.setCell(x, 0, { char: "wxyz"[x]!, hyperlink }))
+    const close = "\x1b]8;;\x1b\\"
+    expect(captureRegion(buffer, 0, 0, 4, 1)).toEqual({
+      rows: [
+        `\x1b]8;;https://example.com/a[3Cb\x1b\\w${close}xy\x1b]8;;file:///tmp/a\x1b\\z${close}`,
+      ],
+      plainTextRows: ["wxyz"],
+    })
+  })
   test("always close", () => {
     expect(sanitizeAnsi("\x1b]8;id=\x1b[3C;\x07")).toBe("\x1b]8;;\x07")
   })

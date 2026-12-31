@@ -200,6 +200,11 @@ function stripOsc8ForSlice(text: string): string {
   return text.replace(OSC8_RE, "")
 }
 
+/** Open a link again whose target was read from ANSI text. NUL stays: it marks render-text's internal clear. */
+function reopenHyperlink(href: string): string {
+  return `\x1b]8;;${href.split("\0").map(stripControls).join("\0")}\x1b\\`
+}
+
 type HyperlinkRange = Readonly<{ start: number; end: number; href: string }>
 
 /** Find hyperlink ranges in visible columns without asking slice-ansi to parse OSC. */
@@ -252,7 +257,7 @@ function sliceAnsiWithHyperlinks(
     const right = points[index + 1]!
     const content = sliceAnsi(cleaned, left, right)
     const range = ranges.find((candidate) => candidate.start <= left && candidate.end > left)
-    result += range === undefined ? content : `\x1b]8;;${range.href}\x1b\\${content}${OSC8_CLOSE}`
+    result += range === undefined ? content : reopenHyperlink(range.href) + content + OSC8_CLOSE
   }
   return result
 }
@@ -1588,7 +1593,7 @@ export function fixOsc8AcrossWrappedLines(lines: string[]): void {
 
     // Re-open hyperlink from previous line
     if (activeHref !== null) {
-      line = `\x1b]8;;${activeHref}\x1b\\` + line
+      line = reopenHyperlink(activeHref) + line
     }
 
     // Scan line for OSC 8 sequences to determine end-of-line state

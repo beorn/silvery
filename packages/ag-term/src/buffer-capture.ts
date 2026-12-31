@@ -6,6 +6,7 @@
  * (borders, padding, colors) instead of just plain text.
  */
 
+import { closeHyperlinkSequence } from "@silvery/ansi"
 import {
   type Style,
   type TerminalBuffer,
@@ -64,14 +65,9 @@ export function captureRegion(
       if (cell.continuation) continue
 
       // Handle OSC 8 hyperlink transitions
-      const cellHyperlink = cell.hyperlink
+      const cellHyperlink = buffer.hyperlinkSequence(col, row) || undefined
       if (cellHyperlink !== currentHyperlink) {
-        if (currentHyperlink) {
-          ansiLine += "\x1b]8;;\x1b\\" // Close previous hyperlink
-        }
-        if (cellHyperlink) {
-          ansiLine += `\x1b]8;;${cellHyperlink}\x1b\\` // Open new hyperlink
-        }
+        ansiLine += closeHyperlinkSequence(currentHyperlink) + (cellHyperlink ?? "")
         currentHyperlink = cellHyperlink
       }
 
@@ -93,9 +89,7 @@ export function captureRegion(
     }
 
     // Close open hyperlink at end of row
-    if (currentHyperlink) {
-      ansiLine += "\x1b]8;;\x1b\\"
-    }
+    ansiLine += closeHyperlinkSequence(currentHyperlink)
 
     // Reset style at end of row
     if (currentStyle && (currentStyle.bg !== null || hasActiveAttrs(currentStyle.attrs))) {
