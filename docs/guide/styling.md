@@ -7,7 +7,7 @@ Colors tarnish fast. Typography gets inconsistent. A hardcoded `"red"` here, a `
 ::: info Sterling is the system
 Silvery 0.20.0 ships [Sterling](/reference/sterling) as **THE Theme**. The tokens used below — `$fg-accent`, `$fg-muted`, `$bg-surface-subtle`, `$border-focus`, `$bg-selected`, `$fg-on-error` — are Sterling's flat hyphen-keys. Every silvery component already speaks them.
 
-Migrating from silvery 0.19.x? Legacy `$tokens` (`$primary`, `$muted`, `$selectionbg`, …) keep resolving through 0.20.x via a kebab-fallback path. Migrate during this window — they're removed in 0.21.0. The full map is in the [Sterling primer](/reference/sterling#token-migration-map).
+Migrating from earlier versions? Legacy `$tokens` (`$primary`, `$muted`, `$surface-bg`, …) still resolve via the kebab-fallback path for backward compatibility, though new code should use Sterling's flat hyphen-keys. The full map is in the [Sterling primer](/reference/sterling#token-migration-map).
 
 **`$muted` is not "dim"** — it is the legacy muted-_surface_ text slot (pairs with `$mutedbg`), and in dark themes it resolves to ≈`$fg`. Code that reaches for `$muted` expecting dimmed text gets full-brightness foreground and the "dimming" silently does nothing. The dim foreground slot is **`$fg-muted`**. (Found the hard way: a default elision-marker color set to `$muted` never dimmed; only a cell-color test against the resolved RGB caught it.)
 :::
@@ -23,7 +23,7 @@ Most Silvery components already use the correct semantic colors by default. **Th
 | `<TextArea>`           | `$border-default` → `$border-focus` on focus                               |
 | `<ModalDialog>`        | `$bg-surface-raised` bg, `$border-default` border, `$fg-accent` title      |
 | `<CommandPalette>`     | `$bg-surface-raised` bg, `$border-default` border                          |
-| `<Toast>`              | `$bg-surface-raised` bg, `$border-default` border                          |
+| `<ToastContainer>`     | `$bg-surface-raised` bg, `$border-default` border                          |
 | `<SelectList>`         | `$bg-selected` / `$fg-on-selected` for selection, `$fg-muted` for disabled |
 | `<Badge>`              | Variant colors: `$fg-success`, `$fg-error`, `$fg-warning`, `$fg-accent`    |
 | `<ErrorBoundary>`      | `$fg-error` border                                                         |
@@ -82,7 +82,7 @@ Zero color props. The modal gets `$bg-surface-raised`, `$border-default`, `$fg-a
 Rebuilding what the component already does. If you're writing `color="$fg"` or `borderColor="$border-default"`, you're spelling out the default — just remove it. Same goes for SelectList, Badge, Divider, and ProgressBar — they already know how to color themselves.
 :::
 
-→ [Components guide](/guides/components) · [Theme System](#theme-system)
+→ [Components guide](/guide/components) · [Theme System](#theme-system)
 
 ## 2. Build Hierarchy with Color + Typography
 
@@ -190,7 +190,7 @@ Apps extend the variant table via <span v-pre>`<ThemeProvider tokens={{ variants
 For fixed-width labels, titles, status bars, and table cells, pass `wrap="truncate"` (or `truncate-start` / `truncate-middle`) and let the text renderer ellipsize against the actual laid-out container. It is ANSI-aware, wide-character-aware, and only adds `…` when content overflows; exact-fit text remains unchanged. Leading-edge / bidi-aware ellipsis direction is future work.
 :::
 
-→ [Typography reference](/components/typography) · [Text reference](/api/text) · [Theme tokens](/guide/styling#token-reference)
+→ [Typography reference](/components/typography) · [Text reference](/api/text) · [Theme tokens](/guide/styling#quick-reference)
 
 ## 3. Use Tokens for Meaning, Not Decoration
 
@@ -232,7 +232,7 @@ and collapse behavior. See the [typography reference](/components/typography).
 When status colors are used for decoration, actual status signals get lost in the noise. "Settings" isn't a warning, "Username" isn't info, and "Saved" is a success — not a brand moment.
 :::
 
-→ [Theme tokens](/guide/styling#token-reference) · [Badge component](/guides/components#badge)
+→ [Theme tokens](/guide/styling#quick-reference) · [Badge component](/components/Badge)
 
 ## 4. Always Pair Surfaces
 
@@ -299,7 +299,7 @@ Each background is paired with its text token. Contrast is guaranteed across all
 Always use the `fg-on-X` companion when drawing on a status / inverse / accent fill. A token designed for one surface is not interchangeable with another.
 :::
 
-→ [Theming reference](/guide/styling#surface-tokens)
+→ [Theming reference](/reference/token-taxonomy#surface-stack)
 
 ## 5. Add Redundant Signals for Status
 
@@ -343,13 +343,13 @@ Works in monochrome. Works for color-blind users. The icon carries the meaning e
 In a 16-color terminal, these might all look yellow. Without icons, there's no way to tell them apart. A color-only badge is invisible to color-blind users. Bold text alone doesn't convey status.
 :::
 
-→ [Badge component](/guides/components#badge)
+→ [Badge component](/components/Badge)
 
 ## 6. Use `$fg-accent` for Brand Emphasis
 
 Sterling collapses the legacy `$primary` / `$accent` distinction onto a single role: **`accent` is the canonical interactive-text role**. Use `$fg-accent` for headings, links, focus indicators, primary action buttons — anything where "this is the brand color, look here" is the intent.
 
-For **app-specific identity** (your logo, signature chrome) use `$brand` — defined separately so apps can pin a fixed color without overriding scheme-derived `$fg-accent`. See [Token Taxonomy](/reference/token-taxonomy#app-identity-brand).
+For **app-specific identity** (your logo, signature chrome) use `$brand` — defined separately so apps can pin a fixed color without overriding scheme-derived `$fg-accent`. See [Token Taxonomy](/reference/token-taxonomy#_1-app-identity-—-brand).
 
 | Good use                                  | Why `$fg-accent`        |
 | ----------------------------------------- | ----------------------- |
@@ -523,7 +523,7 @@ Palette colors for UI chrome strips them of their data-categorization role. Usin
 
 In truecolor mode, each theme curates the 16 palette colors for visual harmony — equal-weight hues that look cohesive together. Sterling's categorical hue ring (`$red`–`$pink`) goes a step further with OKLCH contrast-adjustment per scheme. Your component code stays the same; the theme does the heavy lifting.
 
-→ [Token Taxonomy](/reference/token-taxonomy#categorical-color-ring) · [Palette reference](/guide/styling#content-palette)
+→ [Token Taxonomy](/reference/token-taxonomy#_2-categorical-color-ring-—-red-orange-yellow-green-teal-blue-purple-pink) · [Palette reference](/guide/styling#color-index-reference)
 
 ## 9. Color Inheritance and Mixing
 

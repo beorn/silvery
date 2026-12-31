@@ -8,7 +8,7 @@ You usually get this for free. This page is for the cases where you need to know
 
 - A `<Text wrap="wrap">` floors at its **longest unbreakable token**, not at its natural width.
 - That floor **propagates up through wrapper Boxes** automatically. You do not thread anything through a wrap chain.
-- A `<Text>` that cannot wrap (`truncate`, `clip`, `false`) floors at **1 cell** — it declares it can always collapse to an ellipsis. It needs no help to fit.
+- A `<Text>` that cannot wrap (`truncate`, `clip`, `false`) floors at **1 cell** — `truncate` and `false` collapse to an ellipsis (`…`), while `clip` hard-cuts at width without an ellipsis. All three shrink to fit without pinning their parent.
 - `minWidth={0}` opts a subtree out of the floor entirely. Reach for it in exactly one situation, below.
 
 ## The floor, and where it comes from
@@ -26,13 +26,14 @@ Min-content is "the narrowest this content can be without overflowing". For text
 
 The inner Box lays out **34 cells wide and overflows**, rather than squeezing to 12 and shredding the word. That is the auto-min floor doing its job: overflow is visible and fixable, a mangled word is neither.
 
-Wrap mode decides the floor, and the rules live in one place — [`intrinsicWidths`](https://github.com/beorn/silvery/blob/main/packages/ag-term/src/unicode.ts) in `@silvery/ag-term/unicode`:
+Wrap mode decides the floor, and the rules live in one place — [`intrinsicWidths`](https://github.com/beorn/silvery/blob/main/packages/ag-term/src/unicode.ts) (re-exported from `silvery`):
 
 | Wrap mode                            | min-content                                             | max-content   |
 | ------------------------------------ | ------------------------------------------------------- | ------------- |
 | `"wrap"` (and other wrappable modes) | longest unbreakable segment between break opportunities | natural width |
 | `"hard"`                             | 1 cell — any character may break                        | natural width |
-| `"truncate"` / `"clip"` / `false`    | 1 cell — collapses to an ellipsis                       | natural width |
+| `"truncate"` / `false`               | 1 cell — single line truncated with an ellipsis (`…`)   | natural width |
+| `"clip"`                             | 1 cell — hard-cut at width without an ellipsis          | natural width |
 
 Break opportunities include whitespace and hyphens, and also the soft separators `/ \ . _ :` — so `.claude/skills/{claim,do}/SKILL.md` reports the longest path _segment_ as its floor, not the whole path.
 

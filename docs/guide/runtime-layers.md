@@ -1,6 +1,6 @@
 # Runtime Layers Reference
 
-Silvery's runtime is organized in layers, each building on the one below — the infrastructure that makes the graduated path possible. For a quick tutorial, see [Getting Started](/getting-started/quick-start). For the graduated progression through state and events, see [Building an App](../guides/terminal-apps.md).
+Silvery's runtime is organized in layers, each building on the one below — the infrastructure that makes the graduated path possible. For a quick tutorial, see [Getting Started](/getting-started/quick-start). For the graduated progression through state and events, see [Building an App](./terminal-apps.md).
 
 ## The Central Abstraction: Term
 
@@ -42,7 +42,7 @@ The same `Term` works across all layers — you create it once and pass it where
 
 Each layer builds on the one below. `run()` uses `createRuntime()` internally; `createApp()` uses `run()` internally.
 
-All layers work in both Node.js and the browser — `createTerm()` abstracts the backend. See [Browser Rendering](runtime-getting-started.md#browser-rendering-xterm-js) for xterm.js usage.
+All layers work in both Node.js and the browser — `createTerm()` abstracts the backend. See [Runtime Getting Started](runtime-getting-started.md) and [xterm unification](/design/xterm-unification).
 
 ## Layer 3: createApp()
 

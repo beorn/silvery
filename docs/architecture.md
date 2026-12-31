@@ -130,4 +130,4 @@ Complex applications use level 3 (`createApp`) for multi-provider composition.
 
 ## Code Style
 
-Factory functions, `using` cleanup, no classes, no globals. ESM imports only. TypeScript strict mode. Raw `.ts` source published to npm (no build step — Node.js 23.6+ strips types natively).
+Factory functions, `using` cleanup, no classes, no globals. ESM imports only. TypeScript strict mode. Published to npm as compiled ESM (`dist/*.mjs`) with `.d.mts` declarations for Node.js 24.0+ and Bun 1.0+.

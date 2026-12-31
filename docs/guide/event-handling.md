@@ -1,6 +1,6 @@
 # Event Handling
 
-> This page documents Silvery's event handling APIs. For the guided progression from callbacks to composable plugins, see [Building an App](../guides/terminal-apps.md).
+> This page documents Silvery's event handling APIs. For starting with local state, shared `createApp()` stores, and `<Box onClick>` handlers, see [Building an App](./terminal-apps.md).
 
 ## Apply Chain and Feature Registration
 
@@ -470,9 +470,9 @@ const {
 
 ## See Also
 
-- [Building an App](../guides/terminal-apps.md) — guided progression from callbacks to composable plugins
+- [Building an App](./terminal-apps.md) — starting with `useState`, `createApp()`, and `<Box onClick>`
 - [Input Architecture](input-architecture.md) -- internal pipeline from stdin to hooks
-- [State Management](../guides/state-management.md) — createApp, createSlice, tea() middleware, createStore
+- [State Management (draft)](./state-management.md) — planned slices and effect-runner design (not released yet)
 - [Runtime Layers](runtime-layers.md) — createApp, createRuntime, createStore API reference
 - [Input Features](../reference/input-features.md) — keyboard, mouse, hotkeys, modifier symbols
 - [Plugins Reference](../reference/plugins.md) — withCommands, withKeybindings, withDiagnostics API

@@ -34,8 +34,8 @@ function App() {
   return (
     <Box flexDirection="column" height="100%">
       {/* Top bar - fixed height, won't shrink */}
-      <Box height={1} flexShrink={0} backgroundColor="blue">
-        <Text color="white" bold>
+      <Box height={1} flexShrink={0} backgroundColor="$bg-accent">
+        <Text color="$fg-on-accent" bold>
           {" "}
           My App{" "}
         </Text>
@@ -48,12 +48,14 @@ function App() {
 
       {/* Bottom bar - fixed height, won't shrink */}
       <Box height={1} flexShrink={0}>
-        <Text dimColor>Press q to quit</Text>
+        <Text color="$fg-muted">Press q to quit</Text>
       </Box>
     </Box>
   )
 }
 ```
+
+(Examples on this page use [semantic theme tokens](/guide/styling) such as `$bg-accent` and `$fg-muted` so colors adapt to light and dark themes automatically.)
 
 **Key points:**
 
@@ -124,8 +126,14 @@ function ScrollIndicator({ direction }: { direction: "left" | "right" }) {
   const arrow = direction === "left" ? "‹" : "›"
 
   return (
-    <Box width={1} flexGrow={1} backgroundColor="gray" justifyContent="center" alignItems="center">
-      <Text color="white">{arrow}</Text>
+    <Box
+      width={1}
+      flexGrow={1}
+      backgroundColor="$bg-muted"
+      justifyContent="center"
+      alignItems="center"
+    >
+      <Text>{arrow}</Text>
     </Box>
   )
 }
@@ -134,7 +142,7 @@ function ScrollIndicator({ direction }: { direction: "left" | "right" }) {
 **Key points:**
 
 - `flexGrow={1}` fills available vertical space
-- `backgroundColor="gray"` fills the entire computed area (Silvery feature)
+- `backgroundColor="$bg-muted"` fills the entire computed area (Silvery feature)
 - `justifyContent="center"` centers the arrow vertically
 - No height calculation or Array.from() loops needed
 
@@ -152,7 +160,7 @@ function ColumnSeparator() {
       </Box>
       {/* Line fills remaining space */}
       <Box flexGrow={1}>
-        <Text color="gray">│</Text>
+        <Text color="$fg-muted">│</Text>
       </Box>
     </Box>
   )
@@ -164,23 +172,39 @@ function ColumnSeparator() {
 Putting it all together:
 
 ```tsx
-import { render, Box, Text, useInput, useApp, createTerm } from "silvery"
 import { useState } from "react"
+import { render, Box, Text, useInput, useApp } from "silvery"
 
-function ScrollIndicator({ direction }) {
+function ScrollIndicator({ direction }: { direction: "left" | "right" }) {
   return (
-    <Box width={1} flexGrow={1} backgroundColor="gray" justifyContent="center" alignItems="center">
-      <Text color="white">{direction === "left" ? "‹" : "›"}</Text>
+    <Box
+      width={1}
+      flexGrow={1}
+      backgroundColor="$bg-muted"
+      justifyContent="center"
+      alignItems="center"
+    >
+      <Text>{direction === "left" ? "‹" : "›"}</Text>
     </Box>
   )
 }
 
-function Column({ title, items, selectedIndex, isActive }) {
+function Column({
+  title,
+  items,
+  selectedIndex,
+  isActive,
+}: {
+  title: string
+  items: string[]
+  selectedIndex: number
+  isActive: boolean
+}) {
   return (
     <Box flexDirection="column" flexGrow={1}>
       {/* Header */}
-      <Box height={1} flexShrink={0} backgroundColor={isActive ? "cyan" : undefined}>
-        <Text bold color={isActive ? "black" : undefined}>
+      <Box height={1} flexShrink={0} backgroundColor={isActive ? "$bg-selected" : undefined}>
+        <Text bold color={isActive ? "$fg-on-selected" : undefined}>
           {title} ({items.length})
         </Text>
       </Box>
@@ -229,8 +253,8 @@ function Board() {
   return (
     <Box flexDirection="column" height="100%">
       {/* Top bar */}
-      <Box height={1} flexShrink={0} backgroundColor="blue" paddingX={1}>
-        <Text color="white" bold>
+      <Box height={1} flexShrink={0} backgroundColor="$bg-accent" paddingX={1}>
+        <Text color="$fg-on-accent" bold>
           My Kanban Board
         </Text>
       </Box>
@@ -254,14 +278,13 @@ function Board() {
 
       {/* Bottom bar */}
       <Box height={1} flexShrink={0} paddingX={1}>
-        <Text dimColor>←→ switch column ↑↓ select q quit</Text>
+        <Text color="$fg-muted">←→ switch column ↑↓ select q quit</Text>
       </Box>
     </Box>
   )
 }
 
-using term = createTerm()
-await render(<Board />, term)
+await render(<Board />).run()
 ```
 
 ## Anti-Patterns to Avoid
@@ -298,8 +321,8 @@ const contentHeight = terminalRows - topBarHeight - bottomBarHeight
 
 ```tsx
 // Good: Box fills its area automatically
-<Box width={1} flexGrow={1} backgroundColor="gray">
-  <Text color="white">›</Text>
+<Box width={1} flexGrow={1} backgroundColor="$bg-muted">
+  <Text>›</Text>
 </Box>
 ```
 
@@ -329,7 +352,7 @@ function ResponsiveBoard({ items }) {
 }
 ```
 
-No prop drilling, no `measureElement` + `useEffect` dance. The layout engine computes dimensions first, then components render with correct values. This works at any nesting depth — a `Card` inside a `Column` inside a `Board` all get their own dimensions simultaneously, in one batch.
+No prop drilling, no manual `measureElement` + `useEffect` plumbing. After the initial layout pass commits, components at any nesting depth — a `Card` inside a `Column` inside a `Board` — receive their own measured dimensions in one batch.
 
 ```tsx
 function Card({ item }) {
@@ -344,7 +367,7 @@ function Card({ item }) {
 ```
 
 ::: tip First render returns zeros
-`useBoxRectDangerously()` returns `{ width: 0, height: 0 }` on the first render (before layout runs). Guard with `if (width === 0) return null` if your component can't render without dimensions. The framework handles the re-render automatically.
+`useBoxRectDangerously()` returns `{ x: 0, y: 0, width: 0, height: 0 }` on the first render (before layout commits). Guard with `if (width === 0) return null` if your component can't render without dimensions, or use [`useResponsiveBoxProps`](/guide/responsive-layout) for viewport-driven layout without a first-frame fallback.
 :::
 
 ## Summary
@@ -460,17 +483,13 @@ Pretext uses canvas-based font measurement for sub-pixel web layouts. Silvery ad
 Width and wrap are orthogonal — they compose naturally:
 
 ```tsx
-{
-  /* Tightest bubble, even lines — prettiest for chat */
-}
-;<Box width="snug-content" borderStyle="round" padding={1}>
+// Tightest bubble, even lines — prettiest for chat
+<Box width="snug-content" borderStyle="round" padding={1}>
   <Text wrap="even">Hello world, this is a message</Text>
 </Box>
 
-{
-  /* Fixed width, even paragraph breaking */
-}
-;<Box width={60}>
+// Fixed width, even paragraph breaking
+<Box width={60}>
   <Text wrap="even">{longParagraph}</Text>
 </Box>
 ```

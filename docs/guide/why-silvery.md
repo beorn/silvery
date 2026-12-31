@@ -12,33 +12,39 @@ This has been a [known limitation](https://github.com/vadimdemedes/ink/issues/5)
 
 ## Silvery's Approach
 
-Silvery inverts the order: layout runs first, then components render with actual dimensions available via `useBoxRectDangerously()`:
+Silvery separates viewport-driven layout from container-measured layout:
+
+- Use `useResponsiveBoxProps()` / `useResponsiveValue()` for layout chrome driven by terminal width — these resolve on the first paint with no zero-width fallback.
+- When a component genuinely depends on its parent container's measured size, `useBoxRectDangerously()` reads the committed layout rect without prop drilling (it returns `{ x: 0, y: 0, width: 0, height: 0 }` on the initial render before layout commits, then updates in one batch):
 
 ```tsx
 function Card({ item }: { item: Item }) {
   const { width } = useBoxRectDangerously()
+  if (width === 0) return null
   return <Text>{truncate(item.title, width - 4)}</Text>
 }
 ```
 
-No prop drilling, no post-render measurement, no `width: 0` on first paint. This architectural change also unlocks native scrollable containers (`overflow="scroll"`) and automatic text truncation -- features that depend on knowing "how much space do I have?"
+Together with cell-level dirty tracking and atomic frame output, this supports native scrollable containers (`overflow="scroll"`) and responsive truncation cleanly.
 
 ## Performance
 
-Silvery is 3–13× faster than Ink 7.1 on updates. The measured numbers, the method, the output-size counts and the reproduce line are all on the [benchmarks page](/guide/silvery-vs-ink#performance).
+Measured update timings, cold-render timings (including cases where Ink is ahead), output-byte counts, methodology, and reproduce commands are all on the [Silvery vs Ink benchmarks page](/guide/silvery-vs-ink#performance).
 
-### Speed
+### Bundle size
 
-See the [benchmarks page](/guide/silvery-vs-ink#performance) for the mounted-rerender and cold-render tables, the method and the reproduce line.
+Measured with `bun build --minify --target=node` + `gzip -9c` (React and separate optional packages externalized; see [Silvery vs Ink → Bundle size](/guide/silvery-vs-ink#bundle-size) for the reproduce command):
 
-### Bundle size — parity with Ink+Yoga
+| Package                                 | Minified   | Gzipped  |
+| --------------------------------------- | ---------- | -------- |
+| `flexily@0.8.6` (layout engine alone)   | 90.0 KB    | 29.2 KB  |
+| `yoga-layout@3.2.1` (Ink's WASM engine) | 127.5 KB   | 52.1 KB  |
+| `ink@8.0.0` (renderer + Yoga WASM)      | 503.5 KB   | 166.4 KB |
+| `ink@7.1.1` (renderer + Yoga WASM)      | 474.2 KB   | 157.7 KB |
+| `silvery/ink@0.34.0` (Ink compat layer) | 999.2 KB   | 327.3 KB |
+| `silvery/runtime@0.34.0` (full runtime) | 1,180.7 KB | 381.1 KB |
 
-| Package                            | Minified + Gzipped  |
-| ---------------------------------- | ------------------- |
-| Ink 7.0 + Yoga WASM (baseline)     | 116.6 KB            |
-| `silvery/runtime` (core + flexily) | **114.9 KB (tied)** |
-
-Pure TypeScript, zero WASM, no native code required, instant startup (no async WASM init).
+Pure TypeScript, zero WASM, no native code required, synchronous initialization (no async WASM load). The full Silvery entrypoints are larger than Ink because they bundle the terminal protocol layer, themes, Unicode tables, and built-in component machinery.
 
 ### Why the speedup
 
@@ -52,15 +58,15 @@ Silvery ships a component library organized across several categories:
 
 **Input:** TextInput, TextArea, SelectList, CommandPalette, Form, Toggle, SearchBar
 
-**Display:** Text, Badge, Spinner, ProgressBar, Table, Tabs, Toast, Tooltip, Skeleton, Typography
+**Display:** Text, Badge, Spinner, ProgressBar, Table, Tabs, ToastContainer, Tooltip, Skeleton, Typography
 
 **Navigation:** TreeView, ListView, Breadcrumb
 
 **Containers:** Screen, ModalDialog, PickerDialog, ErrorBoundary, Console
 
-**Interaction:** Mouse events, spatial focus navigation (`focusScope` on Box), command system with keybindings, input layer stack
+**Interaction:** Mouse events, spatial focus navigation (`focusScope` on Box), input layer stack
 
-**Theming:** 84 color schemes with semantic color tokens (`$primary`, `$success`, `$muted`, `$danger`), auto-detection of terminal background color, WCAG-aware contrast. See the [theme explorer](/themes) to preview all palettes.
+**Theming:** 84 color schemes with Sterling semantic color tokens (`$fg-accent`, `$fg-success`, `$fg-muted`, `$fg-error`; legacy `$primary`/`$muted` also resolve), auto-detection of terminal background color, WCAG-aware contrast. See the [theme explorer](/themes) to preview all palettes.
 
 ## Terminal Protocol Coverage
 
@@ -90,13 +96,13 @@ Beyond responsive layout, the renderer provides:
 - **ANSI-aware cell compositing** — proper style stacking, not just string concatenation
 - **Pure TypeScript** — no WASM, no C++, no native code required. Runs on Node, Bun, and Deno
 - **Stable memory** — normal JavaScript garbage collection, no WASM heap growth
-- **~99% Ink 7.0 test compatibility** — 918/931 tests pass. Existing Ink code works with minimal changes via the `silvery/ink` compatibility layer
+- **Ink 7.0 test compatibility** — 871/931 tests pass in the compatibility suite (`silvery/ink` and `silvery/chalk`). Existing Ink code works with minimal changes via the `silvery/ink` compatibility layer
 
-Optional packages extend the renderer into a full framework:
+Built-in capabilities extend the renderer into a full framework:
 
-- **Rich interaction** -- mouse events, spatial focus navigation, command system with keybindings, input layer stack
-- **Theming** -- 84 color schemes with semantic color tokens, auto-detects terminal colors
-- **TEA state machines** (`@silvery/create`, optional) -- pure `(action, state) -> [state, effects]` for testing, replay, and undo
+- **Interaction** — mouse events, spatial focus navigation, and input layer stack
+- **Theming** — 84 color schemes with semantic color tokens, auto-detects terminal colors
+- **Planned (not released yet):** composable state slices, commands, and effect runners (`@silvery/create`)
 
 If you know React, you know Silvery -- the core API (`Box`, `Text`, `useInput`, `render`) is familiar. See the [Getting Started guide](/getting-started/quick-start) to try it, or the [detailed comparison](/guide/silvery-vs-ink) for the full technical breakdown.
 

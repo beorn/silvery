@@ -1,24 +1,23 @@
 # Silvery vs Textual
 
-_External project claims last verified: 2026-04. Textual version: 8.2.3._
+_External project claims last verified: 2026-12 against Textual `8.2.8` (`github.com/Textualize/textual/tree/v8.2.8`, released June 30, 2026)._
 
-[Textual](https://github.com/Textualize/textual) (2021, [Textualize](https://www.textualize.io)) is the leading TUI framework for Python. Created by Will McGugan — author of [Rich](https://github.com/Textualize/rich), the library that made beautiful terminal output mainstream — Textual brings CSS-like styling (TCSS), a reactive widget tree, and asyncio event handling to Python. Large widget library (dozens of built-in widgets), active development, strong documentation, and a genuine web deployment story via [Textual Web](https://textual.textualize.io). Excellent engineering from a team that deeply understands terminal rendering.
+[Textual](https://github.com/Textualize/textual) (2021, [Textualize](https://www.textualize.io)) is the leading TUI framework for Python. Created by Will McGugan — author of [Rich](https://github.com/Textualize/rich), the library that made rich terminal output mainstream — Textual brings CSS-like styling (TCSS), a reactive widget tree, and asyncio event handling to Python. Large widget library (dozens of built-in widgets), active development, strong documentation, and a genuine web deployment story via [Textual Web](https://textual.textualize.io). Excellent engineering from a team that deeply understands terminal rendering.
 
 Silvery (2025) is a React-based terminal UI framework for TypeScript. Same broad goal — bring web-style development patterns to the terminal — but different language, different rendering architecture, and different trade-offs.
 
-Silvery grew out of building a complex terminal app where components needed to know their size during render, updates needed to be fast, and scroll containers, mouse events, focus scopes, and Playwright-style testing needed to just work. Three principles emerged: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance.
+Silvery grew out of building a complex terminal app where components needed layout-aware rendering, updates needed to stay fast on large trees, and scroll containers, mouse events, focus scopes, and terminal-emulator testing needed to work together. Three principles emerged: take the best from the web, stay true to the terminal, and raise the bar for developer ergonomics, architecture composability, and performance.
 
 ## Highlights
 
 The biggest differences at a glance:
 
 - **React ecosystem** — JavaScript/TypeScript, npm, hooks, context, Suspense, concurrent mode. Textual is Python with its own widget lifecycle and reactive attributes.
-- **Layout-first rendering** — components know their size _during_ render via `useBoxRectDangerously()`. Textual widgets query `self.size` after layout, similar to web components.
-- **Cell-level incremental rendering** — per-node dirty tracking (7 flags/node), cell-level buffer diff. Textual uses Rich's rendering pipeline with careful caching.
+- **Responsive layout** — `useResponsiveBoxProps()` resolves viewport breakpoints on first paint and `useBoxRectDangerously()` reads committed container rects without prop threading (returning `0×0` on the initial render before layout commits). Textual widgets query `self.size` after layout, similar to web components.
+- **Cell-level incremental rendering** — per-node dirty tracking (7 flags/node), cell-level buffer diff. Textual uses Rich's rendering pipeline with caching. We have not directly benchmarked against Textual; in practice, both are built for interactive terminal apps.
 - **Multi-target** — terminal, Canvas 2D, DOM (experimental). Textual has a mature web target via Textual Web (serve TUI in browser).
-- **Fast incremental rendering** — cell-level dirty tracking with per-node dirty flags. Against Ink 7.1: 3–13× faster on updates — see [benchmarks](/guide/silvery-vs-ink#performance-size) for the measured numbers. No direct Textual benchmarks; in practice, all three frameworks are fast enough for most TUI apps.
-- **Termless testing** — [Termless](https://termless.dev) runs tests across 10+ real terminal parsers (xterm.js, vt100, Ghostty, Kitty, Alacritty, ...). Verify resolved RGB colors per cell, not just widget state.
-- **Ink compatibility layer** — 99% of Ink's tests pass on silvery's compat layer. If you're in the JS ecosystem and have Ink code, it runs with minimal changes.
+- **Termless testing** — [Termless](https://termless.dev/guide/backends) runs tests across 12 terminal backends (`xterm.js`, `Ghostty`, `vt100`, `vt220`, `vterm.js`, `Alacritty`, `WezTerm`, `Peekaboo`, `vt100-rust`, `libvterm`, `Ghostty Native`, and `Kitty`) to verify resolved RGB colors and cell state, not just widget state.
+- **Ink compatibility layer** — 871 of Ink 7.0's 931 tests pass on Silvery's `silvery/ink` compat layer ([details](/guide/silvery-vs-ink#compatibility)). If you're in the JS ecosystem and have Ink code, most of it runs with an import change.
 - **Blurred inline/fullscreen boundary** — inline mode gets cell-level incremental rendering and dynamic scrollback graduation; fullscreen mode gets app-managed scrollback history.
 
 **Where Textual is stronger:**
@@ -26,34 +25,34 @@ The biggest differences at a glance:
 - **Python ecosystem** — huge community, data science libraries, automation tools. If your project is Python, Textual is the natural choice.
 - **CSS-like styling** — TCSS (a CSS subset) with selectors, pseudo-classes (`:focus`, `:hover`, `:disabled`), hot-reload during development, and separation of concerns. Silvery uses inline props.
 - **Web deployment** — `textual serve myapp.py` serves any Textual app in a browser with no client installation. Silvery's multi-target rendering is experimental.
-- **Grid layout** — TCSS supports CSS Grid-style layouts alongside flexbox and dock. Silvery is flexbox-only.
+- **Grid layout** — TCSS supports CSS Grid-style layouts alongside horizontal/vertical and dock. Silvery is flexbox-only.
 - **Documentation** — Textual's docs site is comprehensive and well-organized. Silvery's docs are growing.
 - **Hot reload** — CSS changes apply instantly during development without restarting.
 - **Mature widget library** — dozens of built-in widgets with consistent styling, including DataTable, Markdown viewer, DirectoryTree, Sparkline, and RichLog.
 
-**What's the same:** component trees, flexbox-capable layout, mouse support, scrollable containers, focus system, rich text styling, reactive state management, headless testing, clipboard, hyperlinks, pure interpreted language, no native code required. Both aim to make terminal UIs feel like web development.
+**What's the same:** component trees, flexible layout, mouse support, scrollable containers, focus system, rich text styling, reactive state management, headless testing, OSC 52 clipboard, synchronized output (DEC mode 2026), hyperlinks, pure interpreted language, no native code required. Both aim to make terminal UIs feel like web development.
 
 ## At a Glance
 
-| Aspect              | Textual                                                                                                                                 | Silvery                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Language**        | Python                                                                                                                                  | TypeScript                                                                                                                   |
-| **Architecture**    | Widget tree + TCSS + reactive attributes                                                                                                | React component tree + CSS flexbox                                                                                           |
-| **Styling**         | TCSS (CSS subset in `.tcss` files)                                                                                                      | Semantic theme tokens + inline props                                                                                         |
-| **Layout**          | Dock, grid, horizontal, vertical                                                                                                        | CSS flexbox (Flexily engine)                                                                                                 |
-| **Components**      | Dozens of built-in widgets (DataTable, Input, Button, Select, Tree, TextArea, Markdown, RichLog, Sparkline, Tabs, CommandPalette, etc.) | Built-in (ListView, TextArea, SelectList, Table, CommandPalette, ModalDialog, Tabs, TreeView, Toast, Image, SplitView, etc.) |
-| **Testing**         | Pilot mode (async, simulated events)                                                                                                    | `@silvery/test` (headless renderer, locators) + Termless (10+ terminal backends)                                             |
-| **Mouse support**   | Full (click, scroll, hover)                                                                                                             | SGR protocol with DOM-style events                                                                                           |
-| **Keyboard**        | Standard terminal input                                                                                                                 | Kitty keyboard protocol (all 5 flags)                                                                                        |
-| **Focus system**    | Tab-based with focusable widgets                                                                                                        | Tree-based with scopes, spatial navigation                                                                                   |
-| **Scrolling**       | Built-in per-widget, ScrollableContainer                                                                                                | `overflow="scroll"`, ListView                                                                                                |
-| **Clipboard**       | Built-in `App.copy_to_clipboard()` API                                                                                                  | OSC 52 (works over SSH)                                                                                                      |
-| **Image rendering** | None built-in                                                                                                                           | Kitty graphics + Sixel with auto-detect                                                                                      |
-| **Web target**      | Textual Web (serve TUI in browser)                                                                                                      | Experimental (Canvas 2D, DOM)                                                                                                |
-| **Theme system**    | TCSS variables + built-in themes                                                                                                        | 84 color schemes, semantic tokens (`$primary`, `$muted`), auto-detect                                                        |
-| **Runtime**         | CPython / PyPy                                                                                                                          | Node.js / Bun                                                                                                                |
-| **Native deps**     | None                                                                                                                                    | None                                                                                                                         |
-| **Community**       | Large (Python TUI standard)                                                                                                             | Newer, smaller community                                                                                                     |
+| Aspect              | Textual 8.2.8                                                                                                                           | Silvery 0.34.0                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Language**        | Python                                                                                                                                  | TypeScript                                                                                                                                                  |
+| **Architecture**    | Widget tree + TCSS + reactive attributes                                                                                                | React component tree + CSS flexbox                                                                                                                          |
+| **Styling**         | TCSS (CSS subset in `.tcss` files)                                                                                                      | Sterling semantic theme tokens + inline props                                                                                                               |
+| **Layout**          | Dock, grid, horizontal, vertical                                                                                                        | CSS flexbox (Flexily engine)                                                                                                                                |
+| **Components**      | Dozens of built-in widgets (DataTable, Input, Button, Select, Tree, TextArea, Markdown, RichLog, Sparkline, Tabs, CommandPalette, etc.) | Built-in (`ListView`, `TextArea`, `SelectList`, `Table`, `CommandPalette`, `ModalDialog`, `Tabs`, `TreeView`, `ToastContainer`, `Image`, `SplitView`, etc.) |
+| **Testing**         | Pilot mode (async, simulated events)                                                                                                    | `silvery/test` (headless renderer, locators) + Termless (12 terminal backends)                                                                              |
+| **Mouse support**   | Full (click, scroll, hover)                                                                                                             | SGR protocol with DOM-style events                                                                                                                          |
+| **Keyboard**        | Standard terminal input + Kitty keyboard (`\x1b[>25u`: disambiguate, all keys, associated text)                                         | Kitty keyboard protocol (all 5 flags)                                                                                                                       |
+| **Focus system**    | Tab-based with focusable widgets                                                                                                        | Tree-based with `focusScope`, spatial navigation                                                                                                            |
+| **Scrolling**       | Built-in per-widget, ScrollableContainer                                                                                                | `overflow="scroll"`, `ListView`                                                                                                                             |
+| **Clipboard**       | Built-in `App.copy_to_clipboard()` (OSC 52, works over SSH)                                                                             | OSC 52 (`createOsc52Backend`, works over SSH)                                                                                                               |
+| **Image rendering** | Not built-in (ecosystem libraries such as `textual-image`)                                                                              | Core `<Image>`: Kitty graphics + Sixel with auto-detect                                                                                                     |
+| **Web target**      | Textual Web (serve TUI in browser)                                                                                                      | Experimental (Canvas 2D, DOM)                                                                                                                               |
+| **Theme system**    | TCSS variables + built-in themes                                                                                                        | 84 color schemes, Sterling semantic tokens (`$fg-accent`, `$fg-muted`), auto-detect                                                                         |
+| **Runtime**         | CPython / PyPy                                                                                                                          | Node.js 24+ / Bun 1.0+                                                                                                                                      |
+| **Native deps**     | None                                                                                                                                    | None                                                                                                                                                        |
+| **Community**       | Large (Python TUI standard)                                                                                                             | Newer, smaller community                                                                                                                                    |
 
 ## CSS: TCSS vs Flexbox Props
 
@@ -96,13 +95,13 @@ The separation of styling from code is a strength — you can restyle widgets wi
 
 ### Silvery's Flexbox Props
 
-Silvery uses React props for styling, with semantic theme tokens:
+Silvery uses React props for styling, with Sterling semantic theme tokens:
 
 ```tsx
 function App() {
   return (
     <Box flexDirection="row">
-      <Box width={30} borderStyle="round" borderColor="$border">
+      <Box width={30} borderStyle="round" borderColor="$border-default">
         <Sidebar />
       </Box>
       <Box flexGrow={1} flexDirection="column">
@@ -116,7 +115,7 @@ function App() {
 
 Layout is CSS flexbox via the Flexily engine — `flexDirection`, `flexGrow`, `flexShrink`, `flexWrap`, `gap`, `alignItems`, `justifyContent`, `padding`, `margin`, and `border` all work as they do in browser CSS.
 
-Silvery does not have external stylesheet files. Styling is inline (props) or via theme tokens (`$primary`, `$muted`, `$border`). This is closer to React Native or Tailwind than traditional CSS.
+Silvery does not have external stylesheet files. Styling is inline (props) or via theme tokens (`$fg-accent`, `$fg-muted`, `$border-default`). This is closer to React Native or Tailwind than traditional CSS.
 
 **Trade-off:** TCSS gives you selector-based styling with hot-reload and separation of concerns. Silvery's inline props are more explicit and co-located with components but lack the cascading and selector power of TCSS.
 
@@ -169,7 +168,7 @@ Silvery uses CSS flexbox exclusively:
 
 No grid layout, no dock. Everything is flexbox. This is limiting compared to Textual's layout variety, but flexbox handles most TUI layouts well — and if you know CSS flexbox from web development, there is nothing new to learn.
 
-Silvery's key layout advantage is `useBoxRectDangerously()` — components know their dimensions during render, not after. Textual widgets can query their size via `self.size` but this is set during the layout phase, similar to how web components work.
+Silvery provides `useResponsiveBoxProps()` for first-paint viewport breakpoints and `useBoxRectDangerously()` to read committed container dimensions without prop threading (like `self.size` in Textual, container dimensions settle once layout runs).
 
 ## Widget Libraries
 
@@ -214,7 +213,7 @@ Silvery ships a built-in component library:
 | `Tabs`                    | Tabbed navigation                                 |
 | `CommandPalette`          | Fuzzy command search (VS Code-style)              |
 | `ModalDialog`             | Modal with focus trapping                         |
-| `Toast`                   | Notification popups                               |
+| `ToastContainer`          | Notification popups (with `useToast()`)           |
 | `Spinner` / `ProgressBar` | Progress feedback                                 |
 | `Image`                   | Kitty graphics / Sixel with auto-detect           |
 | `SplitPane`               | Controlled resizable two-child pane               |
@@ -222,7 +221,7 @@ Silvery ships a built-in component library:
 | `Console`                 | Composable console output                         |
 | `Link`                    | OSC 8 clickable hyperlinks                        |
 
-Textual's widget library is more mature, with some unique components (DataTable with sorting, Markdown viewer, DirectoryTree, Sparkline, RichLog). Both frameworks have a built-in command palette and toast/notification system. Silvery has some unique components of its own (Image, SplitPane, SplitView) and all components integrate with the framework's focus system and input layering.
+Textual's widget library is more mature, with some unique components (DataTable with sorting, Markdown viewer, DirectoryTree, Sparkline, RichLog). Both frameworks have a built-in command palette and toast/notification system. Silvery has built-in `Image`, `SplitPane`, and `SplitView` components, and all components integrate with the framework's focus system and input layering.
 
 ## Reactive State
 
@@ -248,20 +247,23 @@ The `reactive` descriptor + `watch_*` pattern is similar to Vue's watchers. Stat
 Silvery uses React's standard state model:
 
 ```tsx
+import { useState } from "react"
+import { Box, Button, Text } from "silvery"
+
 function Counter() {
   const [count, setCount] = useState(0)
   return (
-    <Box>
+    <Box gap={1}>
       <Text>{count}</Text>
-      <Button onPress={() => setCount((c) => c + 1)}>+1</Button>
+      <Button label="+1" onPress={() => setCount((c) => c + 1)} />
     </Box>
   )
 }
 ```
 
-React hooks (`useState`, `useReducer`, `useContext`, `useMemo`, `useCallback`) work as expected. For complex state, `@silvery/create` provides TEA-style pure reducers with serializable actions.
+React hooks (`useState`, `useReducer`, `useContext`, `useMemo`, `useCallback`) work as expected, and `createApp`/`useApp` from `silvery/runtime` provide shared app state without extra boilerplate (optional TEA slices in `@silvery/create` are planned, not yet released).
 
-Both approaches work well. Textual's reactive attributes are more implicit (mutation triggers updates). React's hooks are more explicit (state updates must go through setter functions).
+Both approaches work well. Textual's reactive attributes are more implicit (mutation triggers updates). React's hooks are more explicit (state updates go through setter functions).
 
 ## Testing
 
@@ -283,69 +285,69 @@ You can press keys, click widgets by CSS selector, and assert widget state. The 
 
 ### Silvery Testing
 
-Silvery has two testing layers:
+Silvery has two testing layers (install `vitest` to run `npx vitest run`, plus `@termless/xtermjs` and `@termless/test` for the Termless layer):
 
 ```tsx
 // Fast: headless renderer with Playwright-style locators
-using app = await createRenderer(<App />, { cols: 80, rows: 24 })
-expect(app).toContainText("Count: 0")
-await app.press("up")
-expect(app).toContainText("Count: 1")
+import { createRenderer } from "silvery/test"
+
+const render = createRenderer({ cols: 80, rows: 24 })
+const app = render(<App />)
+expect(app.text).toContain("Count: 0")
+await app.press("ArrowUp")
+expect(app.text).toContain("Count: 1")
 ```
 
 ```tsx
-// Full: Termless — in-process terminal emulator with 10+ backends
-import { createTermless } from "@silvery/test"
+// Full: Termless — in-process terminal emulator across 12 backends
+// Requires: npm install -D vitest @termless/xtermjs @termless/test
 import "@termless/test/matchers"
+import { run } from "silvery/runtime"
+import { createTermless } from "silvery/test"
 
-using term = createTermless({ cols: 80, rows: 24 })
+const term = createTermless({ cols: 80, rows: 24 })
 const handle = await run(<App />, term)
+await new Promise((r) => setTimeout(r, 50))
 
 expect(term.screen).toContainText("Dashboard")
 expect(term.cell(0, 10)).toBeBold()
-expect(term.row(0)).toHaveFg({ r: 255, g: 255, b: 255 })
-await handle.press("j") // Navigate down
-expect(term.scrollback).toContainText("Previous item")
+await handle.unmount()
 ```
 
-[Termless](https://termless.dev) runs a real terminal emulator in-process — xterm.js, vt100, libvterm, Ghostty, Kitty, Alacritty, WezTerm, and more. Matrix-test across real parsers to verify resolved RGB colors per cell, bold/italic/underline attributes, cursor position, and scrollback content — not just widget state. `SILVERY_STRICT=1` verifies incremental rendering matches fresh rendering on every frame.
+[Termless](https://termless.dev/guide/backends) runs a real terminal emulator in-process — `xterm.js`, `Ghostty`, `vt100`, `vt220`, `vterm.js`, `Alacritty`, `WezTerm`, `Peekaboo`, `vt100-rust`, `libvterm`, `Ghostty Native`, and `Kitty`. Matrix-test across real parsers to verify resolved RGB colors per cell, bold/italic/underline attributes, cursor position, and scrollback content — not just widget state. `SILVERY_STRICT=1` verifies incremental rendering matches fresh rendering on every frame.
 
 ## Terminal Protocol Support
 
-This is where the frameworks diverge significantly.
+Both frameworks support modern terminal protocols; the main differences are in image protocols, full 5-flag Kitty keyboard negotiation, and terminal query depth:
 
-| Feature                 | Textual                            | Silvery                                                         |
-| ----------------------- | ---------------------------------- | --------------------------------------------------------------- |
-| **True color**          | Yes                                | Yes                                                             |
-| **256 color**           | Yes                                | Yes                                                             |
-| **Color downsampling**  | Yes (automatic)                    | Yes (via `@silvery/ansi`)                                       |
-| **Mouse support**       | Yes (click, scroll, hover)         | Yes (SGR protocol, DOM-style events, drag)                      |
-| **Kitty keyboard**      | No                                 | All 5 flags (disambiguate, events, alternate, all keys, text)   |
-| **Key event types**     | Press                              | Press, repeat, release                                          |
-| **Synchronized output** | No                                 | DEC mode 2026 (flicker-free in tmux/Zellij)                     |
-| **Extended underlines** | Curly, dotted, dashed              | Full ISO 8613-6 (single, double, curly, dotted, dashed + color) |
-| **Clipboard**           | Built-in `App.copy_to_clipboard()` | OSC 52 (works over SSH)                                         |
-| **Hyperlinks**          | Dedicated `Link` widget            | OSC 8 with `<Link>` component                                   |
-| **Images**              | No                                 | Kitty graphics + Sixel with auto-detect                         |
-| **Window title**        | Yes                                | OSC 0/2                                                         |
-| **Terminal queries**    | Limited                            | DA1/DA2/DA3, XTVERSION, CPR, pixel dimensions                   |
-| **Bracketed paste**     | Yes                                | Yes (`usePaste` hook)                                           |
-| **Scroll regions**      | No                                 | DECSTBM                                                         |
-| **Cursor styles**       | Limited                            | Full DECSCUSR (block, underline, bar, blinking)                 |
+| Feature                 | Textual 8.2.8                                                                        | Silvery 0.34.0                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **True color**          | Yes                                                                                  | Yes                                                             |
+| **256 color**           | Yes                                                                                  | Yes                                                             |
+| **Color downsampling**  | Yes (automatic)                                                                      | Yes (via `@silvery/ansi`)                                       |
+| **Mouse support**       | Yes (click, scroll, hover)                                                           | Yes (SGR protocol, DOM-style events, drag)                      |
+| **Kitty keyboard**      | 3 flags (`\x1b[>25u`: disambiguate, all keys, associated text) on Linux/macOS driver | All 5 flags (disambiguate, events, alternate, all keys, text)   |
+| **Key event types**     | Press                                                                                | Press, repeat, release                                          |
+| **Synchronized output** | Yes (DEC mode 2026)                                                                  | Yes (DEC mode 2026)                                             |
+| **Extended underlines** | Curly, dotted, dashed                                                                | Full ISO 8613-6 (single, double, curly, dotted, dashed + color) |
+| **Clipboard**           | Built-in `App.copy_to_clipboard()` (OSC 52, works over SSH)                          | OSC 52 (`createOsc52Backend`, works over SSH)                   |
+| **Hyperlinks**          | Dedicated `Link` widget                                                              | OSC 8 with `<Link>` component                                   |
+| **Images**              | Not built-in (ecosystem libraries such as `textual-image`)                           | Core `<Image>`: Kitty graphics + Sixel with auto-detect         |
+| **Window title**        | Yes                                                                                  | OSC 0/2                                                         |
+| **Terminal queries**    | Limited                                                                              | DA1/DA2/DA3, XTVERSION, CPR, pixel dimensions                   |
+| **Bracketed paste**     | Yes                                                                                  | Yes (`usePaste` hook)                                           |
+| **Scroll regions**      | No                                                                                   | DECSTBM                                                         |
+| **Cursor styles**       | Limited                                                                              | Full DECSCUSR (block, underline, bar, blinking)                 |
 
-Silvery's terminal protocol coverage is broader, particularly for Kitty keyboard (important for distinguishing Ctrl+I from Tab, Ctrl+M from Enter), synchronized output (eliminates flicker in terminal multiplexers), and image rendering.
-
-Textual compensates with its web target — Textual Web can serve any Textual app in a browser, which is a different kind of cross-platform story.
+Silvery's core terminal protocol coverage goes further on full 5-flag Kitty keyboard (including repeat/release events), built-in Kitty/Sixel image rendering, scroll regions, and startup capability queries. Textual compensates with a mature web target — Textual Web can serve any Textual app in a browser, which is a different kind of cross-platform story.
 
 ## Performance
 
-Python and TypeScript are both interpreted languages, so neither has Go or Rust-level raw speed. In practice, terminal rendering is rarely the bottleneck — network I/O, file access, and computation dominate.
+Python and TypeScript are both dynamically executed runtimes, so neither has Go or Rust-level native startup. In practice, terminal rendering is rarely the bottleneck — network I/O, file access, and computation dominate.
 
-**Textual** uses asyncio and careful caching. Widget rendering is optimized with Rich's rendering pipeline. Large DataTables use virtual scrolling for 1000+ rows.
+**Textual** uses asyncio and careful caching. Widget rendering is optimized with Rich's rendering pipeline, and `DataTable` supports virtual scrolling for large tables.
 
-**Silvery** uses incremental rendering with per-node dirty tracking. Cell-level buffer diff means only changed characters generate output. Against Ink 7.1 it is 3–13× faster on updates — see [benchmarks](/guide/silvery-vs-ink#performance-size) for the measured numbers. We have not directly benchmarked against Textual (different language runtimes make apples-to-apples comparison difficult).
-
-For most applications, both are fast enough. If you're building an app with thousands of rapidly updating nodes, Silvery's incremental approach has an advantage. If you're building a data dashboard that updates every few seconds, both handle it comfortably.
+**Silvery** uses incremental rendering with per-node dirty tracking and cell-level buffer diffing. See [Silvery vs Ink → Performance](/guide/silvery-vs-ink#performance) for Silvery's measured benchmarks against Ink. We have not directly benchmarked against Textual (different language runtimes make apples-to-apples comparison difficult); in practice, both are built to handle interactive terminal apps smoothly.
 
 ## Web Target
 
@@ -355,7 +357,7 @@ For most applications, both are fast enough. If you're building an app with thou
 textual serve myapp.py
 ```
 
-**Silvery** has experimental Canvas 2D and DOM render targets. These are not production-ready but are on the roadmap. The architecture supports multi-target rendering because the layout and rendering pipeline is decoupled from terminal output.
+**Silvery** has experimental Canvas 2D and DOM render targets. These are not production-ready yet. The architecture supports multi-target rendering because the layout and rendering pipeline is decoupled from terminal output.
 
 ## When to Choose What
 
@@ -368,15 +370,14 @@ Both are good tools. The right choice depends primarily on your language ecosyst
 - **Web deployment matters** — Textual Web serves TUI apps in the browser with no client installation
 - **Rich widget library** — dozens of built-in widgets with consistent styling and behavior
 - **Data-oriented apps** — DataTable, Sparkline, RichLog, and Rich formatting are well-suited for dashboards and data tools
-- **Grid layout** — TCSS supports CSS Grid-style layouts alongside flexbox and dock
+- **Grid layout** — TCSS supports CSS Grid-style layouts alongside horizontal/vertical and dock
 
 ### Choose Silvery when:
 
 - **Your project is in TypeScript/JavaScript** — React components, npm packages, TypeScript type safety
-- **Complex interactive UIs** — kanban boards, text editors, multi-pane dashboards where layout-aware rendering matters
+- **Complex interactive UIs** — kanban boards, text editors, multi-pane dashboards where React + flexbox fit naturally
 - **React ecosystem** — hooks, context, component composition, Suspense, and the full React mental model
-- **Terminal protocol depth** — Kitty keyboard, synchronized output, image rendering, clipboard over SSH, terminal capability detection
-- **Testing terminal output** — Termless verifies actual ANSI sequences and resolved colors across 10+ real terminal parsers, not just widget state
-- **TEA state machines** — `@silvery/create` provides pure `(action, state) -> [state, effects]` reducers alongside React
-- **Input isolation** — InputLayerProvider with DOM-style bubbling and `stopPropagation` for modal dialogs and layered UIs
+- **Terminal protocol depth** — full 5-flag Kitty keyboard, built-in Kitty/Sixel image rendering, terminal capability detection
+- **Testing terminal output** — [Termless](https://termless.dev/guide/backends) verifies actual ANSI sequences and resolved colors across 12 real terminal backends, not just widget state
+- **Input isolation** — `InputLayerProvider` with DOM-style bubbling and `stopPropagation` for modal dialogs and layered UIs
 - **Dynamic scrollback** — inline mode with cell-level incremental rendering and scrollback graduation; fullscreen mode with app-managed history

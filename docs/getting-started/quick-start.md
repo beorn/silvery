@@ -2,31 +2,48 @@
 
 Polished terminal apps in React.
 
-Silvery is a React renderer for terminal applications — use it as just a renderer, or add optional packages for a complete framework. The core API (`Box`, `Text`, `useInput`) works like other React terminal renderers. What's different: responsive layout, native scrolling, and per-node incremental rendering.
+Silvery is a React renderer for terminal applications. The core API (`Box`, `Text`, `useInput`) works like other React terminal renderers, adding responsive layout, native scrolling, and cell-level incremental rendering.
+
+**Prerequisites:** Node.js >= 24.0 (or Bun >= 1.0) and React >= 19.3.
 
 ## Installation
 
+Create a new project folder and install `silvery` and `react` (npm also installs `react` automatically via peer dependency if omitted; listing it explicitly keeps `package.json` clear):
+
 ::: code-group
 
-```bash [bun]
-bun add silvery
-```
-
 ```bash [npm]
-npm install silvery
+mkdir my-tui && cd my-tui
+npm init -y
+npm pkg set type=module
+npm install silvery react
+npm install -D tsx typescript @types/react
 ```
 
-```bash [yarn]
-yarn add silvery
-```
-
-```bash [pnpm]
-pnpm add silvery
+```bash [bun]
+mkdir my-tui && cd my-tui
+bun init -y
+bun add silvery react
 ```
 
 :::
 
-> **One package is all you need.** `silvery` includes everything to build terminal apps — components, hooks, and rendering. The `@silvery/*` scoped packages exist for advanced users who want finer-grained imports.
+Under Node.js with `tsx`, add a `tsconfig.json` so TSX uses the automatic React JSX runtime:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}
+```
+
+> **One package is all you need.** `silvery` includes components, hooks, themes, Ink/Chalk compatibility (`silvery/ink`, `silvery/chalk`), runtime (`silvery/runtime`), and testing (`silvery/test`).
 
 ## Your First App
 
@@ -48,18 +65,25 @@ await render(<App />).run()
 
 Run it:
 
-```bash
-bun app.tsx
-# or: npx tsx app.tsx
+::: code-group
+
+```bash [npm]
+npx tsx app.tsx
 ```
 
-You should see a rounded box with "Hello from Silvery!" inside.
+```bash [bun]
+bun app.tsx
+```
 
-> **Power users:** `render()` and `run()` are sugar over composable plugins. For full control over terminal I/O, focus, events, and commands, use `pipe()` — see [Building an App](/guides/terminal-apps).
+:::
+
+You should see a rounded box with "Hello from Silvery!" inside. Press `Ctrl+C` to exit.
+
+> **Entry points:** `await render(<App />).run()` (from `silvery`) starts the app and waits until it exits — the simplest way to run a component. When you need shared app state or fine-grained runtime options, use `run()` or `createApp()` from `silvery/runtime` — see [Building an App](/guide/terminal-apps).
 
 ## Responsive Layout
 
-Components can query their own dimensions during render — no prop drilling needed:
+Components can query their container's committed layout dimensions with `useBoxRectDangerously()` — no prop drilling needed (returns `{ x: 0, y: 0, width: 0, height: 0 }` on first render, then updates once layout commits):
 
 ```tsx
 import { render, Box, Text, useBoxRectDangerously } from "silvery"
@@ -88,7 +112,7 @@ function App() {
 await render(<App />).run()
 ```
 
-Each `SizedBox` will display its actual computed dimensions. No prop threading needed!
+Each `SizedBox` displays its computed dimensions.
 
 ## Interactive Lists
 
@@ -142,6 +166,6 @@ await render(<App />).run()
 
 ## Next Steps
 
-- [Components](/guides/components) -- Learn about Box, Text, and other components
-- [Terminal Apps](/guides/terminal-apps) -- Build a full terminal application step by step
+- [Components](/guide/components) -- Learn about Box, Text, and other components
+- [Building an App](/guide/terminal-apps) -- From a single counter to shared state and mouse events
 - [API Reference](/api/box) -- Complete API documentation

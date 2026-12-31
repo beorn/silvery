@@ -1,71 +1,117 @@
 # Getting Started with `silvery/runtime`
 
-This is the "start simple" part — five lines to a working app. `silvery/runtime` is a layered TUI framework built on React. Write terminal apps the same way you write web apps — with components, hooks, and state. When you outgrow `useState`, [Building an App](../guides/terminal-apps.md) shows how to graduate without rewriting. The core idea: each level you adopt turns something that was hidden — state transitions, side effects, user intent — into visible, inspectable data. You only pay for what you need.
+`silvery/runtime` is Silvery's interactive app runtime — `run()`, `createApp()`, `useInput()`, `useExit()`, and `useApp()`. Write terminal apps with React components, hooks, and state, then graduate to shared state in [Building an App](./terminal-apps.md).
+
+**Prerequisites:** Node.js >= 24.0 (or Bun >= 1.0) and React >= 19.3. See [Quick Start](/getting-started/quick-start) for project setup (`package.json`, `npm install silvery react`, `tsx`, and `tsconfig.json`).
+
+## Entry Points at a Glance
+
+| Entry point                           | Import from       | What it does                                                                                             |
+| ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `await render(<App />).run()`         | `silvery`         | Simplest interactive entry point — starts and waits until exit                                           |
+| `const h = await run(<App />, opts?)` | `silvery/runtime` | Starts interactive runtime and returns a `RunHandle` immediately; call `await h.waitUntilExit()` to wait |
+| `createApp(factory, handlers)`        | `silvery/runtime` | Shared store (`useApp`) + centralized event handlers (`"term:key"`, etc.)                                |
+| `await renderString(<App />)`         | `silvery`         | One-shot render to a string for piped or non-TTY output                                                  |
 
 ## Your First App
 
-Create a terminal with `createTerm()`, then pass it to `run()`:
+Create `app.tsx`:
 
-```typescript
-import { createTerm } from 'silvery'
-import { run, useInput } from '@silvery/ag-term/runtime'
-import { Text } from '@silvery/ag-term'
-import { useState } from 'react'
+```tsx
+import { useState } from "react"
+import { Text } from "silvery"
+import { run, useExit, useInput } from "silvery/runtime"
 
 function Counter() {
   const [count, setCount] = useState(0)
+  const exit = useExit()
 
   useInput((input, key) => {
-    if (input === 'j' || key.downArrow) setCount(c => c + 1)
-    if (input === 'k' || key.upArrow) setCount(c => c - 1)
-    if (input === 'q') return 'exit'
+    if (input === "j" || key.downArrow) setCount((c) => c + 1)
+    if (input === "k" || key.upArrow) setCount((c) => c - 1)
+    if (input === "q") exit()
   })
 
   return <Text>Count: {count} (j/k to change, q to quit)</Text>
 }
 
-using term = createTerm()
-await run(<Counter />, term)
+const handle = await run(<Counter />)
+await handle.waitUntilExit()
 ```
 
-Run it and you'll see:
+Run it:
 
+::: code-group
+
+```bash [npm]
+npx tsx app.tsx
 ```
+
+```bash [bun]
+bun app.tsx
+```
+
+:::
+
+You'll see:
+
+```text
 Count: 0 (j/k to change, q to quit)
 ```
 
 Press `j` a few times:
 
-```
+```text
 Count: 3 (j/k to change, q to quit)
 ```
 
-That's a complete, working TUI app. `run()` handles terminal setup, keyboard input, rendering, and cleanup. You write React components.
+`await run(<Counter />)` mounts the app and returns a `RunHandle` immediately; `await handle.waitUntilExit()` keeps the process open until the app exits and cleans up the terminal.
 
-`run()` auto-detects your terminal and enables the best available features:
+### `run()` Overloads
+
+`run()` accepts either an options object or an explicit `Term` created with `createTerm()`:
+
+```tsx
+// 1. Options form (most common — manages terminal automatically)
+const handle = await run(<Counter />, { mouse: false })
+await handle.waitUntilExit()
+
+// 2. Explicit Term form (when you configure Term sub-owners directly)
+// `using` (TC39 Explicit Resource Management, supported in Node 24+ and Bun)
+// disposes the terminal automatically on exit or throw.
+import { createTerm } from "silvery"
+using term = createTerm()
+const handle2 = await run(<Counter />, term, { mouse: false })
+await handle2.waitUntilExit()
+```
+
+For piped or non-TTY output (CI logs, shell pipes), use `await renderString(<App />)` from `silvery` instead of `run()`.
+
+`run()` auto-detects your terminal and enables features in fullscreen mode (the default):
 
 - **Kitty keyboard protocol** — enabled on Ghostty, Kitty, WezTerm, foot (Cmd ⌘ and Hyper ✦ modifiers, unambiguous key IDs)
-- **Mouse tracking** — click, scroll, and drag events (set `mouse: false` to restore native copy/paste)
+- **Mouse tracking** — enabled by default in fullscreen mode (and `virtualInline`), off by default in inline mode (`mode: "inline"`); set `mouse: false` to restore native terminal copy/paste
 - **Focus reporting** — terminal focus/blur events
 - **Text sizing** — correct width for nerdfont/powerline icons (Kitty 0.40+, Ghostty)
 - **Alternate screen** — clean slate, restored on exit
 
 See [Terminal Capabilities](../reference/terminal-capabilities.md) for the full protocol reference.
 
-## Building with run()
+## Building with `run()`
 
 ### Keyboard Input
 
-Use `useInput` to handle keyboard events. Return `'exit'` from the handler to quit the app.
+Use `useInput` to handle keyboard events and `useExit` to exit cleanly.
 
-```typescript
-import { run, useInput, type Key } from "@silvery/ag-term/runtime"
+```tsx
+import { useInput, useExit } from "silvery/runtime"
+import type { Key } from "silvery"
 
 useInput((input: string, key: Key) => {
   // Regular characters
   if (input === "a") doSomething()
 
-  // Special keys
+  // Special keys (`key.return` for Enter — note tests use press("Enter"))
   if (key.return) submit()
   if (key.escape) cancel()
   if (key.tab) nextField()
@@ -75,14 +121,14 @@ useInput((input: string, key: Key) => {
   if (key.downArrow) moveCursor(1)
 
   // Modifiers
-  if (key.ctrl && input === "c") return "exit"
+  if (key.ctrl && input === "c") exit()
 
   // Text input
   if (input.length === 1) addChar(input)
 })
 ```
 
-The `Key` object provides booleans for special keys and modifiers:
+The `Key` object provides booleans for special keys and modifiers (note: `useInput` uses `key.return` for the Enter key, while test helpers such as `app.press("Enter")` use DOM-style key names):
 
 ```typescript
 interface Key {
@@ -97,7 +143,7 @@ interface Key {
   end: boolean
 
   // Action keys
-  return: boolean // Enter key
+  return: boolean // Enter key (test press() uses "Enter")
   escape: boolean
   tab: boolean
   backspace: boolean
@@ -117,14 +163,14 @@ interface Key {
 
 Wrap handlers in `useCallback` when they depend on state to prevent unnecessary re-subscriptions:
 
-```typescript
+```tsx
 const handleInput = useCallback(
   (input: string, key: Key) => {
     if (input === "j" || key.downArrow) setCursor((c) => Math.min(c + 1, items.length - 1))
     if (input === "k" || key.upArrow) setCursor((c) => Math.max(c - 1, 0))
-    if (input === "q") return "exit"
+    if (input === "q") exit()
   },
-  [items.length],
+  [items.length, exit],
 )
 
 useInput(handleInput)
@@ -132,17 +178,19 @@ useInput(handleInput)
 
 ### Responsive Layout
 
-Components can know their size during render:
+Components can read their committed container dimensions with `useBoxRectDangerously()` (returns `{ x: 0, y: 0, width: 0, height: 0 }` on first render, then updates once layout commits):
 
-```typescript
-import { useBoxRectDangerously } from '@silvery/ag-term'
+```tsx
+import { Box, Text, useBoxRectDangerously } from "silvery"
 
 function ResponsivePanel() {
   const { width, height } = useBoxRectDangerously()
 
   return (
     <Box flexDirection="column">
-      <Text>Panel is {width}x{height}</Text>
+      <Text>
+        Panel is {width}x{height}
+      </Text>
       {height > 10 && <Text>Extra content when tall enough</Text>}
     </Box>
   )
@@ -153,15 +201,15 @@ function ResponsivePanel() {
 
 Access terminal info and styling with `useTerm`:
 
-```typescript
-import { useTerm } from '@silvery/ag-term'
+```tsx
+import { Text, useTerm } from "silvery"
 
 function StatusLine() {
   const term = useTerm()
 
   return (
     <Text>
-      {term.caps.colorLevel ? term.green('OK') : 'OK'}
+      {term.caps.colorLevel ? term.green("OK") : "OK"}
       {` ${term.cols}x${term.rows}`}
     </Text>
   )
@@ -170,32 +218,37 @@ function StatusLine() {
 
 ### A Complete Example: Interactive List
 
-Putting hooks together into a real app:
+Putting hooks together into a complete app:
 
-```typescript
-import { run, useInput, useExit, type Key } from '@silvery/ag-term/runtime'
-import { Box, Text, useBoxRectDangerously } from '@silvery/ag-term'
-import { useState, useCallback } from 'react'
+```tsx
+import { useState, useCallback } from "react"
+import { Box, Text, useBoxRectDangerously, type Key } from "silvery"
+import { run, useInput, useExit } from "silvery/runtime"
 
 function App() {
-  const [items, setItems] = useState(['Apple', 'Banana', 'Cherry'])
+  const [items] = useState(["Apple", "Banana", "Cherry"])
   const [cursor, setCursor] = useState(0)
   const { width } = useBoxRectDangerously()
+  const exit = useExit()
 
-  const handleInput = useCallback((input: string, key: Key) => {
-    if (input === 'j' || key.downArrow) setCursor(c => Math.min(c + 1, items.length - 1))
-    if (input === 'k' || key.upArrow) setCursor(c => Math.max(c - 1, 0))
-    if (input === 'q') return 'exit'
-  }, [items.length])
+  const handleInput = useCallback(
+    (input: string, key: Key) => {
+      if (input === "j" || key.downArrow) setCursor((c) => Math.min(c + 1, items.length - 1))
+      if (input === "k" || key.upArrow) setCursor((c) => Math.max(c - 1, 0))
+      if (input === "q") exit()
+    },
+    [items.length, exit],
+  )
 
   useInput(handleInput)
 
   return (
     <Box flexDirection="column">
-      <Text bold>{'─'.repeat(width)}</Text>
+      <Text bold>{"─".repeat(Math.max(width, 20))}</Text>
       {items.map((item, i) => (
-        <Text key={item} color={i === cursor ? 'cyan' : undefined}>
-          {i === cursor ? '› ' : '  '}{item}
+        <Text key={item} color={i === cursor ? "$fg-accent" : undefined}>
+          {i === cursor ? "› " : "  "}
+          {item}
         </Text>
       ))}
     </Box>
@@ -221,104 +274,76 @@ interface RunHandle {
 
 ### Advanced Input: Kitty Protocol and Mouse
 
-Kitty keyboard protocol and mouse tracking are **enabled by default** — `run()` auto-detects your terminal. Cmd ⌘ and Hyper ✦ modifiers work out of the box on supported terminals (Ghostty, Kitty, WezTerm, foot):
+In fullscreen mode, Kitty keyboard protocol and mouse tracking are **enabled by default** — `run()` auto-detects your terminal. Cmd ⌘ and Hyper ✦ modifiers work out of the box on supported terminals (Ghostty, Kitty, WezTerm, foot):
 
-```typescript
-import { run, useInput } from "@silvery/ag-term/runtime"
+```tsx
+import { Text } from "silvery"
+import { run, useExit, useInput } from "silvery/runtime"
 
 function App() {
+  const exit = useExit()
   useInput((input, key) => {
-    if (key.super && input === "s") save()          // ⌘S
-    if (key.super && key.shift && input === "p") {   // ⌘⇧P
+    if (key.super && input === "s") save() // ⌘S
+    if (key.super && key.shift && input === "p") {
+      // ⌘⇧P
       openCommandPalette()
     }
-    if (input === "q") return "exit"
+    if (input === "q") exit()
   })
   return <Text>Press ⌘S to save</Text>
 }
 
-await run(<App />)
+const handle = await run(<App />)
+await handle.waitUntilExit()
 ```
 
 Mouse drag text selection follows web-style caret-from-point behavior: a drag can start in padding or whitespace inside a text-containing box, and Silvery snaps the selection anchor to the nearest rendered text cell.
 
 To opt out of specific features:
 
-```typescript
-await run(<App />, {
-  mouse: false,   // Restore native terminal copy/paste
-  kitty: false,   // Disable Kitty protocol (legacy ANSI only)
+```tsx
+const handle = await run(<App />, {
+  mouse: false, // Restore native terminal copy/paste
+  kitty: false, // Disable Kitty protocol (legacy ANSI only)
 })
+await handle.waitUntilExit()
 ```
 
 For advanced Kitty flags (key release events, associated text):
 
-```typescript
-import { KittyFlags } from "@silvery/ag-term"
+```tsx
+import { run, KittyFlags } from "silvery/runtime"
 
-await run(<App />, {
+const handle = await run(<App />, {
   kitty: KittyFlags.DISAMBIGUATE | KittyFlags.REPORT_EVENTS,
 })
+await handle.waitUntilExit()
 ```
 
 See [Input Features](../reference/input-features.md) for the full reference.
 
-### Browser Rendering (xterm.js)
-
-For browser rendering via [xterm.js](https://xtermjs.org/), use `renderToXterm()` from `@silvery/ag-term/xterm`:
-
-```tsx
-import { renderToXterm, Box, Text, useBoxRectDangerously } from "@silvery/ag-term/xterm"
-import { Terminal } from "@xterm/xterm"
-
-function App() {
-  const { width, height } = useBoxRectDangerously()
-  return (
-    <Box flexDirection="column" padding={1}>
-      <Text bold>Browser App</Text>
-      <Text>
-        Terminal size: {width} x {height}
-      </Text>
-    </Box>
-  )
-}
-
-const term = new Terminal({ cols: 80, rows: 24 })
-term.open(document.getElementById("terminal")!)
-
-const instance = renderToXterm(<App />, term)
-```
-
-Key differences from Node.js `run()`:
-
-- **No runtime hooks** -- `renderToXterm()` is a lightweight renderer without `useInput`, focus management, or event loop
-- **Resize handling** -- Resize the terminal externally (e.g., via `FitAddon`) and the app re-renders automatically
-- **Input handling** -- Use the `onKey` and `onMouse` options for keyboard/mouse input
-
 ## Testing
 
-All layers support testing without a real terminal:
+Both `run()` and `createApp()` support headless testing without a real terminal:
 
-```typescript
+```tsx
 // run()
 const handle = await run(<Counter />, { cols: 80, rows: 24 })
-expect(handle.text).toContain('Count: 0')
-await handle.press('j')
-expect(handle.text).toContain('Count: 1')
+expect(handle.text).toContain("Count: 0")
+await handle.press("j")
+expect(handle.text).toContain("Count: 1")
 handle.unmount()
 
 // createApp()
-const handle = await app.run(<App />, { cols: 80, rows: 24 })
-expect(handle.store.getState().count).toBe(0)
-await handle.press('j')
-expect(handle.store.getState().count).toBe(1)
-handle.unmount()
+const appHandle = await app.run(<App />, { cols: 80, rows: 24 })
+expect(appHandle.store.getState().count).toBe(0)
+await appHandle.press("j")
+expect(appHandle.store.getState().count).toBe(1)
+appHandle.unmount()
 ```
 
 ## What's Next
 
-When your app outgrows `useState` and `useInput`, the progression guide shows how to grow without rewriting:
-
-- [Building an App](../guides/terminal-apps.md) — from Counter to full TEA, one level at a time
-
-For API details, see [State Management](../guides/state-management.md) and [Event Handling](event-handling.md). You can also explore the [Components](../reference/components.md) and [Hooks](../reference/hooks.md) references.
+- [Building an App](./terminal-apps.md) — from a Counter to shared state and mouse events
+- [Event Handling](./event-handling.md) — focus scopes, keyboard, and mouse bubbling
+- [Components](./components.md) and [Hooks](../reference/hooks.md) — full API references

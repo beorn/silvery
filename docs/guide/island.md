@@ -57,11 +57,9 @@ The island is a leaf — no React children. Its cell grid is the guest's `output
 
 ### `cols`/`rows` versus flex props
 
-`cols` and `rows` describe the **guest's cell grid** — the dimensions the guest renders at. They're required at the React surface because every shipped guest needs them to initialize (PTY children pass them to `spawn`, snapshot guests use them as the frame size, replay first-frame matches them).
+`cols` and `rows` are **always required** on `<Island>` — even when you also pass `width` or `height` — because every guest needs initial dimensions at `init()` (for example, PTY children pass them to `spawn`, and snapshot guests size their initial frame to them).
 
-`width`, `height`, `flexGrow`, `flexShrink`, `flexBasis`, `alignSelf`, `min*`, `max*` describe the **layout slot** — how the island participates in flexily layout. They're optional; when present, they override `cols`/`rows` for layout purposes.
-
-When the two diverge, the host calls `handle.size.requestResize(layoutCols, layoutRows)` and the guest acknowledges via the two-phase protocol (see [Resize](#resize)).
+`width`, `height`, `flexGrow`, `flexShrink`, `flexBasis`, `alignSelf`, `min*`, `max*` are optional and describe the **layout slot** in flexily. When present, the guest still initializes at `cols`×`rows`, while the layout slot uses the flex/size props; as soon as layout resolves to a different size, the host calls `handle.size.requestResize(layoutCols, layoutRows)` and the guest acknowledges via the two-phase protocol (see [Resize](#resize)).
 
 ```tsx
 // Fixed 80×24 slot, guest renders at 80×24
@@ -240,11 +238,7 @@ Present only when `capabilities.palette = true` AND `palettePolicy !== "freeze"`
 
 ## Built-in guests
 
-The app-facing `silvery` surface re-exports the core guests from
-`@silvery/ag`. Heavier guests live next to the engine they wrap; for example,
-termless exports `xtermGuest` from `@termless/xtermjs`. `replayGuest` is still
-future work, so replay consumers should use `snapshotGuest` for static frames
-until a real replay guest ships.
+`Island`, `snapshotGuest`, and `sandbox` are all exported directly from `silvery` (no extra install needed). Engine-specific guests live in separate packages — for example, `xtermGuest` comes from `@termless/xtermjs` (`npm install @termless/xtermjs`). `replayGuest` is still future work, so replay consumers should use `snapshotGuest` for static frames until a replay guest ships.
 
 ### snapshotGuest
 
@@ -299,16 +293,18 @@ The motivation: a PTY child running inside silvery can probe the host terminal v
 
 Per-island hydration controls when `guest.init()` fires. Default: `"load"` (init at mount time).
 
+::: info Current support: `"load"` only
+Today, only `"load"` is implemented — every island initializes at mount. The type also accepts `"idle"`, `"visible"`, and `"only-on-focus"` as reserved values for a future deferred-hydration scheduler, and they currently behave identically to `"load"`.
+:::
+
 ```ts
 type IslandHydrate = "load" | "idle" | "visible" | "only-on-focus"
 ```
 
-- **`"load"`** — synchronous init at mount. The guest is alive the moment the island appears.
-- **`"idle"`** — defer until the next `requestIdleCallback` (or microtask fallback). Good for guests whose init is expensive but the user is unlikely to need them immediately.
-- **`"visible"`** — defer until the island's rect intersects the viewport. The guest only runs when the user can see it.
-- **`"only-on-focus"`** — defer until first focus; tear down on blur. The cheapest mode for multi-pane hosts where most panes sit idle most of the time.
-
-Phase 1 ships `"load"` only. The other three modes are accepted but currently behave as `"load"` (the deferred-hydrate scheduler arrives in Phase 2).
+- **`"load"`** (shipped) — initializes immediately at mount.
+- **`"idle"`** _(reserved — currently behaves as `"load"`)_ — planned to defer until `requestIdleCallback` (or microtask fallback).
+- **`"visible"`** _(reserved — currently behaves as `"load"`)_ — planned to defer until the island intersects the viewport.
+- **`"only-on-focus"`** _(reserved — currently behaves as `"load"`)_ — planned to defer until first focus and tear down on blur.
 
 ## Palette policy
 

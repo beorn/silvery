@@ -79,12 +79,12 @@ function TaskList({ tasks, selectedIndex }) {
 function TaskRow({ task, isSelected }) {
   // Variable height - some tasks have subtasks
   return (
-    <Box flexDirection="column" backgroundColor={isSelected ? "blue" : undefined}>
-      <Text>
+    <Box flexDirection="column" backgroundColor={isSelected ? "$bg-selected" : undefined}>
+      <Text color={isSelected ? "$fg-on-selected" : undefined}>
         {task.done ? "✓" : "○"} {task.title}
       </Text>
       {task.subtasks?.map((st) => (
-        <Text key={st.id} dimColor>
+        <Text key={st.id} color="$fg-muted">
           {" "}
           • {st.title}
         </Text>
@@ -182,7 +182,7 @@ For output that completes over time — task runners, test output, chat messages
 | --------------- | ------------------------------------------- | --------------------------------------- |
 | **List size**   | Up to ~1000                                 | Any size                                |
 | **Rendering**   | All children created, visible ones rendered | Only visible items created              |
-| **Screen mode** | Fullscreen or inline                        | Fullscreen                              |
+| **Screen mode** | Fullscreen or inline                        | Fullscreen or inline                    |
 | **Height**      | Set on Box                                  | `height` prop                           |
 | **Keyboard**    | Manual (`useInput`)                         | Built-in (`nav`) or manual (`scrollTo`) |
 | **Use case**    | General scrolling                           | Large data sets, file lists, logs       |
