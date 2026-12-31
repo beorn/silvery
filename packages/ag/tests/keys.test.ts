@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { keyToAnsi, parseKey } from "../src/keys.ts"
+import { keyToAnsi, keyToKittyAnsi, parseKey } from "../src/keys.ts"
 
 describe("parseKey — Alt/Option punctuation", () => {
   test("legacy ESC-prefixed punctuation preserves the meta modifier", () => {
@@ -68,5 +68,29 @@ describe("keyToAnsi — modifier encoding on tilde-terminated nav keys", () => {
     expect(keyToAnsi("+")).toBe("+")
     expect(keyToAnsi("Shift++")).toBe("+")
     expect(keyToAnsi("Shift+=")).toBe("+")
+  })
+})
+
+describe("keyToAnsi / keyToKittyAnsi — Super/Hyper combos terminate (#49350 row 6)", () => {
+  test("Super++ encodes '+' as Kitty CSI u without recursing", () => {
+    expect(keyToAnsi("Super++")).toBe("\x1b[43;9u")
+    expect(keyToKittyAnsi("Super++")).toBe("\x1b[43;9u")
+    expect(keyToAnsi("cmd++")).toBe("\x1b[43;9u")
+  })
+
+  test("Super+Unknown returns mainKey without mutual recursion", () => {
+    expect(keyToAnsi("Super+Unknown")).toBe("Unknown")
+    expect(keyToKittyAnsi("Super+Unknown")).toBe("Unknown")
+  })
+
+  test("Super + supplementary-plane character encodes its Unicode codepoint", () => {
+    expect(keyToAnsi("Super+😀")).toBe("\x1b[128512;9u")
+    expect(keyToKittyAnsi("Super+😀")).toBe("\x1b[128512;9u")
+  })
+
+  test("ordinary keys stay unchanged", () => {
+    expect(keyToAnsi("Super+a")).toBe("\x1b[97;9u")
+    expect(keyToAnsi("Control+c")).toBe("\x03")
+    expect(keyToAnsi("a")).toBe("a")
   })
 })

@@ -228,19 +228,15 @@ function normalizeModifier(mod: string): string {
  * keyToAnsi('j')           // 'j'
  * ```
  */
+function splitKeyCombo(key: string): { mainKey: string; parts: string[] } {
+  if (key === "+") return { mainKey: "+", parts: [] }
+  if (key.endsWith("++")) return { mainKey: "+", parts: key.slice(0, -2).split("+") }
+  const parts = key.split("+")
+  return { mainKey: parts.pop()!, parts }
+}
+
 export function keyToAnsi(key: string): string {
-  let mainKey: string
-  let parts: string[]
-  if (key === "+") {
-    mainKey = "+"
-    parts = []
-  } else if (key.endsWith("++")) {
-    mainKey = "+"
-    parts = key.slice(0, -2).split("+")
-  } else {
-    parts = key.split("+")
-    mainKey = parts.pop()!
-  }
+  const { mainKey, parts } = splitKeyCombo(key)
   // Normalize modifier aliases: ctrl->Control, shift->Shift, alt->Alt, meta->Meta
   const modifiers = parts.map(normalizeModifier)
 
@@ -1512,8 +1508,7 @@ const PLAYWRIGHT_TO_KITTY_SPECIAL_TILDE: Record<string, number> = {
  * ```
  */
 export function keyToKittyAnsi(key: string): string {
-  const parts = key.split("+")
-  const mainKey = parts.pop()!
+  const { mainKey, parts } = splitKeyCombo(key)
   const modifiers = parts.map(normalizeModifier)
 
   // Calculate modifier bitfield
@@ -1545,9 +1540,9 @@ export function keyToKittyAnsi(key: string): string {
     return `\x1b[${csiUCodepoint}u`
   }
 
-  // Single character — use Unicode codepoint in CSI u format
-  if (mainKey.length === 1) {
-    const codepoint = mainKey.charCodeAt(0)
+  // Single Unicode scalar value — use codepoint in CSI u format (handles surrogate pairs)
+  if (Array.from(mainKey).length === 1) {
+    const codepoint = mainKey.codePointAt(0)!
     if (mod > 0) {
       // Include shifted_codepoint for Shift+key so parseKey can recover the actual character.
       // Format: CSI codepoint:shifted_codepoint;modifiers u
@@ -1584,6 +1579,6 @@ export function keyToKittyAnsi(key: string): string {
     return `\x1b[${cp}u`
   }
 
-  // Fallback: return as-is (not a kitty key)
-  return keyToAnsi(key)
+  // Fallback: return mainKey without calling back into keyToAnsi (breaks mutual tail recursion)
+  return mainKey
 }
