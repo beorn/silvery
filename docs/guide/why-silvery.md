@@ -33,12 +33,13 @@ Measured update timings, cold-render timings (including cases where Ink is ahead
 
 ### Bundle size
 
-Measured with `bun build --minify --target=node` + `gzip -9c` (React and optional peers externalized; see [Silvery vs Ink → Bundle size](/guide/silvery-vs-ink#bundle-size) for the reproduce command):
+Measured with `bun build --minify --target=node` + `gzip -9c` (React and separate optional packages externalized; see [Silvery vs Ink → Bundle size](/guide/silvery-vs-ink#bundle-size) for the reproduce command):
 
 | Package                                 | Minified   | Gzipped  |
 | --------------------------------------- | ---------- | -------- |
 | `flexily@0.8.6` (layout engine alone)   | 90.0 KB    | 29.2 KB  |
 | `yoga-layout@3.2.1` (Ink's WASM engine) | 127.5 KB   | 52.1 KB  |
+| `ink@8.0.0` (renderer + Yoga WASM)      | 503.5 KB   | 166.4 KB |
 | `ink@7.1.1` (renderer + Yoga WASM)      | 474.2 KB   | 157.7 KB |
 | `silvery/ink@0.34.0` (Ink compat layer) | 999.2 KB   | 327.3 KB |
 | `silvery/runtime@0.34.0` (full runtime) | 1,180.7 KB | 381.1 KB |

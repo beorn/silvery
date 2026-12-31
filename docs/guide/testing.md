@@ -336,7 +336,7 @@ test("useApp exit function", async () => {
 
 For tests that need to verify actual ANSI output, colors, cursor positioning, or scrollback behavior, use `createTermless()` from `silvery/test`, which runs a real terminal emulator in-process.
 
-`createTermless()` defaults to the xterm.js backend, which is an optional peer dependency — install it before calling `createTermless()`:
+`createTermless()` defaults to the xterm.js backend, which is a separate package — install it before calling `createTermless()`:
 
 ::: code-group
 

@@ -1,6 +1,6 @@
 # Silvery vs Bubble Tea
 
-_External project claims last verified: 2026-12 against Bubble Tea v2 (`github.com/charmbracelet/bubbletea`) and Lip Gloss v2._
+_External project claims last verified: 2026-12 against Bubble Tea `v2.4.2` (`charm.land/bubbletea/v2`, released Dec 29, 2026) and Lip Gloss `v2.1.2` (`charm.land/lipgloss/v2`, released Dec 29, 2026)._
 
 [Bubble Tea](https://github.com/charmbracelet/bubbletea) (2020, [Charm](https://charm.sh)) is a Go framework for building terminal UIs using The Elm Architecture. Programs are defined by three methods: `Init`, `Update`, and `View`. The [Charm ecosystem](https://charm.sh) includes [Bubbles](https://github.com/charmbracelet/bubbles) (reusable components), [Lip Gloss](https://github.com/charmbracelet/lipgloss) (styling and joining), [Huh](https://github.com/charmbracelet/huh) (form building), and [Wish](https://github.com/charmbracelet/wish) (SSH server for TUI apps). Widely adopted, well-documented, and actively maintained — Bubble Tea v2 ships cell-based rendering, `tea.View`, SGR mouse, Kitty keyboard, and OSC 52 clipboard. Bubble Tea is the standard TUI framework for Go.
 
@@ -30,7 +30,7 @@ The biggest differences at a glance:
 - **No React overhead** — Bubble Tea has no reconciler, no virtual tree, no hooks lifecycle. The update loop is a simple Go function. For simple TUIs, this directness is an advantage.
 - **Go ecosystem** — any Go library works alongside Bubble Tea. Strong concurrency primitives (goroutines, channels) are built into the language.
 
-**What's the same:** both support Kitty keyboard protocol (Bubble Tea requests basic key disambiguation and event types by default), SGR mouse protocol, OSC 52 clipboard, bracketed paste, alternate screen, synchronized output (DEC 2026), and cell-based rendering. Both are pure implementations with no C/native code required in their respective languages.
+**What's the same:** both support Kitty keyboard protocol (Bubble Tea requests basic key disambiguation and event types by default), SGR mouse protocol, OSC 52 clipboard, bracketed paste, alternate screen, synchronized output (DEC 2026), built-in terminal image protocols (Kitty graphics / Sixel), and cell-based rendering. Both are pure implementations with no C/native code required in their respective languages.
 
 ## Feature Matrix
 
@@ -52,15 +52,15 @@ Bubble Tea first, Silvery second. Features marked "core" are built into the fram
 
 ### Interaction
 
-| Feature                   | Bubble Tea v2                                                                                            | Silvery 0.34.0                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Mouse support**         | SGR mouse — typed `MouseClickMsg`, `MouseReleaseMsg`, `MouseMotionMsg`, `MouseWheelMsg` through `Update` | SGR mouse with DOM-style events: `onClick`, `onWheel`, `onMouseDown`, hit testing, drag |
-| **Input handling**        | All messages go through single `Update` function                                                         | DOM-style bubbling, modal isolation, `stopPropagation`, input layers                    |
-| **Focus system**          | Manual — manage focused component in model state                                                         | Tree-based: `focusScope`, spatial nav (arrow keys), click-to-focus, `useFocusWithin`    |
-| **Text selection + find** | Not in core                                                                                              | Mouse drag, `Ctrl+F` search, `Esc,v` keyboard selection                                 |
-| **Command system**        | Not in core                                                                                              | Named commands, context-aware keys, `parseHotkey("⌘K")`                                 |
-| **Clipboard**             | OSC 52 (v2)                                                                                              | OSC 52 via `createOsc52Backend` (pluggable `ClipboardBackend`)                          |
-| **Image rendering**       | Not in core (ecosystem libraries available)                                                              | Core: `<Image>` — Kitty graphics + Sixel + text fallback                                |
+| Feature                   | Bubble Tea v2                                                                                               | Silvery 0.34.0                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Mouse support**         | SGR mouse — typed `MouseClickMsg`, `MouseReleaseMsg`, `MouseMotionMsg`, `MouseWheelMsg` through `Update`    | SGR mouse with DOM-style events: `onClick`, `onWheel`, `onMouseDown`, hit testing, drag |
+| **Input handling**        | All messages go through single `Update` function                                                            | DOM-style bubbling, modal isolation, `stopPropagation`, input layers                    |
+| **Focus system**          | Manual — manage focused component in model state                                                            | Tree-based: `focusScope`, spatial nav (arrow keys), click-to-focus, `useFocusWithin`    |
+| **Text selection + find** | Not in core                                                                                                 | Mouse drag, `Ctrl+F` search, `Esc,v` keyboard selection                                 |
+| **Command system**        | Not in core                                                                                                 | Named commands, context-aware keys, `parseHotkey("⌘K")`                                 |
+| **Clipboard**             | OSC 52 (v2)                                                                                                 | OSC 52 via `createOsc52Backend` (pluggable `ClipboardBackend`)                          |
+| **Image rendering**       | Core: built-in image protocol support with terminal detection (`WithImageProtocol`, Kitty graphics + Sixel) | Core: `<Image>` — Kitty graphics + Sixel + text fallback                                |
 
 ### Components & Framework
 
@@ -351,6 +351,6 @@ Both are strong tools. The right choice depends on what you're building and in w
 - **React ecosystem** — hooks, context, component composition, third-party React libraries all work directly
 - **Rich built-in components** — `ListView`, `TextArea`, `Table`, `CommandPalette`, `ModalDialog` without assembling individual packages
 - **Mouse interaction** — DOM-style event handling (`onClick`, `onWheel`, drag) with hit testing
-- **Terminal protocol depth** — image rendering, extended underlines, OSC sequences, terminal capability detection via [terminfo.dev](https://terminfo.dev)
+- **Terminal protocol depth** — extended underlines, OSC sequences, terminal capability detection via [terminfo.dev](https://terminfo.dev)
 - **Testing terminal output** — [Termless](https://termless.dev/guide/backends) gives you a real terminal emulator in-process across 12 backends for verifying ANSI output, not just string snapshots
 - **Inline/fullscreen hybrid** — inline mode with cell-level incremental rendering, or fullscreen with scrollback graduation

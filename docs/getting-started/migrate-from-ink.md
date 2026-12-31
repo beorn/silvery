@@ -9,8 +9,8 @@ Silvery includes a drop-in compatibility subpath for Ink (`silvery/ink`). Change
 
 ## Prerequisites
 
-- **Runtime:** Node.js >= 24.0 or Bun >= 1.0
-- **React:** React >= 19.3
+- **Runtime:** Node.js >= 24.0 or Bun >= 1.0 (Ink 8.0.0 requires Node.js >= 22)
+- **React:** React >= 19.3 (same requirement as Ink 8.0.0)
 - **TypeScript / TSX on Node:** if you don't already have a TSX runner configured, install `tsx`, `typescript`, and `@types/react` and set `"jsx": "react-jsx"` in `tsconfig.json` (see [Quick Start](/getting-started/quick-start)).
 
 ## The 60-second migration
@@ -57,7 +57,7 @@ The Chalk compat layer passes **32 of 32 tests (100%)**.
 
 **Most component code carries over unchanged.** `<Box>`, `<Text>`, `useInput`, `useFocus`, `useFocusManager`, `useApp`, `useStdout`, `useStdin`, `useAnimation`, `useWindowSize`, `useCursor`, `usePaste`, `Static`, `Transform`, and `render()` keep the same names and props.
 
-**What's different** — 60 known/expected divergences in the 931-test Ink 7.0 compatibility suite (51 marked `test.failing` plus 9 cursor-test cases; 134 interactive PTY tests are skipped in the non-PTY compat runner):
+**What's different** — 60 known/expected divergences in the 931-test Ink 7.0.0 compatibility suite (51 marked `test.failing` plus 9 cursor-test cases; 134 interactive PTY tests are skipped in the non-PTY compat runner; the compat suite has not yet been re-run against Ink 8.0.0):
 
 - **W3C flexbox spec over Yoga quirks** — Silvery's [Flexily](https://beorn.codes/flexily) layout engine follows the W3C CSS flexbox spec strictly where Yoga has non-standard behaviors (such as `flex-wrap`, `aspect-ratio`, and default `flexDirection`). If you need exact Yoga parity, [Silvery supports Yoga as a pluggable layout engine](/guide/layout-engine) (`npm install yoga-wasm-web`).
 - **Package layout** — Ink's own tests inspect a `./build/` directory. Published `silvery` ships pre-built ESM bundles in `dist/*.mjs` alongside `.d.mts` declarations.
@@ -100,9 +100,9 @@ function Card({ title }: { title: string }) {
 
 [Responsive Layout guide →](/guide/responsive-layout)
 
-### Scroll containers — `overflow="scroll"` with virtualization
+### Managed scroll containers — `overflow="scroll"` with virtualization
 
-Ink core supports `visible` / `hidden` only ([#222](https://github.com/vadimdemedes/ink/issues/222), open since 2019). Silvery has scroll containers with virtualization, sticky positioning, and arrow-key/wheel scrolling:
+Ink 8.0.0 lets you build scrollable views with `overflow="hidden"` and `contentOffsetX`/`contentOffsetY` while managing scroll state and bounds yourself. Silvery ships managed scroll containers (`overflow="scroll"`), sticky positioning (`position="sticky"`), virtualized lists (`ListView`), and arrow-key/wheel scrolling out of the box:
 
 ```tsx
 <Box height={20} overflow="scroll">

@@ -1,6 +1,6 @@
 # Silvery vs Textual
 
-_External project claims last verified: 2026-12 against Textual v8.2.3 (`github.com/Textualize/textual/tree/v8.2.3`)._
+_External project claims last verified: 2026-12 against Textual `8.2.8` (`github.com/Textualize/textual/tree/v8.2.8`, released June 30, 2026)._
 
 [Textual](https://github.com/Textualize/textual) (2021, [Textualize](https://www.textualize.io)) is the leading TUI framework for Python. Created by Will McGugan — author of [Rich](https://github.com/Textualize/rich), the library that made rich terminal output mainstream — Textual brings CSS-like styling (TCSS), a reactive widget tree, and asyncio event handling to Python. Large widget library (dozens of built-in widgets), active development, strong documentation, and a genuine web deployment story via [Textual Web](https://textual.textualize.io). Excellent engineering from a team that deeply understands terminal rendering.
 
@@ -34,7 +34,7 @@ The biggest differences at a glance:
 
 ## At a Glance
 
-| Aspect              | Textual v8.2.3                                                                                                                          | Silvery 0.34.0                                                                                                                                              |
+| Aspect              | Textual 8.2.8                                                                                                                           | Silvery 0.34.0                                                                                                                                              |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Language**        | Python                                                                                                                                  | TypeScript                                                                                                                                                  |
 | **Architecture**    | Widget tree + TCSS + reactive attributes                                                                                                | React component tree + CSS flexbox                                                                                                                          |
@@ -43,7 +43,7 @@ The biggest differences at a glance:
 | **Components**      | Dozens of built-in widgets (DataTable, Input, Button, Select, Tree, TextArea, Markdown, RichLog, Sparkline, Tabs, CommandPalette, etc.) | Built-in (`ListView`, `TextArea`, `SelectList`, `Table`, `CommandPalette`, `ModalDialog`, `Tabs`, `TreeView`, `ToastContainer`, `Image`, `SplitView`, etc.) |
 | **Testing**         | Pilot mode (async, simulated events)                                                                                                    | `silvery/test` (headless renderer, locators) + Termless (12 terminal backends)                                                                              |
 | **Mouse support**   | Full (click, scroll, hover)                                                                                                             | SGR protocol with DOM-style events                                                                                                                          |
-| **Keyboard**        | Standard terminal input + Kitty keyboard disambiguate flag (`\x1b[>1u`)                                                                 | Kitty keyboard protocol (all 5 flags)                                                                                                                       |
+| **Keyboard**        | Standard terminal input + Kitty keyboard (`\x1b[>25u`: disambiguate, all keys, associated text)                                         | Kitty keyboard protocol (all 5 flags)                                                                                                                       |
 | **Focus system**    | Tab-based with focusable widgets                                                                                                        | Tree-based with `focusScope`, spatial navigation                                                                                                            |
 | **Scrolling**       | Built-in per-widget, ScrollableContainer                                                                                                | `overflow="scroll"`, `ListView`                                                                                                                             |
 | **Clipboard**       | Built-in `App.copy_to_clipboard()` (OSC 52, works over SSH)                                                                             | OSC 52 (`createOsc52Backend`, works over SSH)                                                                                                               |
@@ -320,24 +320,24 @@ await handle.unmount()
 
 Both frameworks support modern terminal protocols; the main differences are in image protocols, full 5-flag Kitty keyboard negotiation, and terminal query depth:
 
-| Feature                 | Textual v8.2.3                                              | Silvery 0.34.0                                                  |
-| ----------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| **True color**          | Yes                                                         | Yes                                                             |
-| **256 color**           | Yes                                                         | Yes                                                             |
-| **Color downsampling**  | Yes (automatic)                                             | Yes (via `@silvery/ansi`)                                       |
-| **Mouse support**       | Yes (click, scroll, hover)                                  | Yes (SGR protocol, DOM-style events, drag)                      |
-| **Kitty keyboard**      | Disambiguate flag (`\x1b[>1u`) on Linux/inline drivers      | All 5 flags (disambiguate, events, alternate, all keys, text)   |
-| **Key event types**     | Press                                                       | Press, repeat, release                                          |
-| **Synchronized output** | Yes (DEC mode 2026)                                         | Yes (DEC mode 2026)                                             |
-| **Extended underlines** | Curly, dotted, dashed                                       | Full ISO 8613-6 (single, double, curly, dotted, dashed + color) |
-| **Clipboard**           | Built-in `App.copy_to_clipboard()` (OSC 52, works over SSH) | OSC 52 (`createOsc52Backend`, works over SSH)                   |
-| **Hyperlinks**          | Dedicated `Link` widget                                     | OSC 8 with `<Link>` component                                   |
-| **Images**              | Not built-in (ecosystem libraries such as `textual-image`)  | Core `<Image>`: Kitty graphics + Sixel with auto-detect         |
-| **Window title**        | Yes                                                         | OSC 0/2                                                         |
-| **Terminal queries**    | Limited                                                     | DA1/DA2/DA3, XTVERSION, CPR, pixel dimensions                   |
-| **Bracketed paste**     | Yes                                                         | Yes (`usePaste` hook)                                           |
-| **Scroll regions**      | No                                                          | DECSTBM                                                         |
-| **Cursor styles**       | Limited                                                     | Full DECSCUSR (block, underline, bar, blinking)                 |
+| Feature                 | Textual 8.2.8                                                                        | Silvery 0.34.0                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **True color**          | Yes                                                                                  | Yes                                                             |
+| **256 color**           | Yes                                                                                  | Yes                                                             |
+| **Color downsampling**  | Yes (automatic)                                                                      | Yes (via `@silvery/ansi`)                                       |
+| **Mouse support**       | Yes (click, scroll, hover)                                                           | Yes (SGR protocol, DOM-style events, drag)                      |
+| **Kitty keyboard**      | 3 flags (`\x1b[>25u`: disambiguate, all keys, associated text) on Linux/macOS driver | All 5 flags (disambiguate, events, alternate, all keys, text)   |
+| **Key event types**     | Press                                                                                | Press, repeat, release                                          |
+| **Synchronized output** | Yes (DEC mode 2026)                                                                  | Yes (DEC mode 2026)                                             |
+| **Extended underlines** | Curly, dotted, dashed                                                                | Full ISO 8613-6 (single, double, curly, dotted, dashed + color) |
+| **Clipboard**           | Built-in `App.copy_to_clipboard()` (OSC 52, works over SSH)                          | OSC 52 (`createOsc52Backend`, works over SSH)                   |
+| **Hyperlinks**          | Dedicated `Link` widget                                                              | OSC 8 with `<Link>` component                                   |
+| **Images**              | Not built-in (ecosystem libraries such as `textual-image`)                           | Core `<Image>`: Kitty graphics + Sixel with auto-detect         |
+| **Window title**        | Yes                                                                                  | OSC 0/2                                                         |
+| **Terminal queries**    | Limited                                                                              | DA1/DA2/DA3, XTVERSION, CPR, pixel dimensions                   |
+| **Bracketed paste**     | Yes                                                                                  | Yes (`usePaste` hook)                                           |
+| **Scroll regions**      | No                                                                                   | DECSTBM                                                         |
+| **Cursor styles**       | Limited                                                                              | Full DECSCUSR (block, underline, bar, blinking)                 |
 
 Silvery's core terminal protocol coverage goes further on full 5-flag Kitty keyboard (including repeat/release events), built-in Kitty/Sixel image rendering, scroll regions, and startup capability queries. Textual compensates with a mature web target — Textual Web can serve any Textual app in a browser, which is a different kind of cross-platform story.
 

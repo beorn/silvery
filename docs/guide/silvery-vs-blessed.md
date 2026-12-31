@@ -1,6 +1,6 @@
 # Silvery vs Blessed
 
-_External project claims last verified: 2026-12 against `blessed@0.1.81` (last npm release 2015), `neo-blessed@0.2.0` (2022), `reblessed@0.2.1` (2023), and `@terminal-junkies/neo-blessed@1.0.5` (2022)._
+_External project claims last verified: 2026-12 against `blessed@0.1.81` (September 2015), `neo-blessed@0.2.0` (June 2018), `@terminal-junkies/neo-blessed@1.0.5` (October 2020), and `reblessed@0.2.1` (February 2023)._
 
 [Blessed](https://github.com/chjj/blessed) (2013) pioneered rich terminal UIs in Node.js by reimplementing ncurses entirely in JavaScript (~16,000 lines). Its curses-like API — screens, boxes, lists, forms, tables, and a terminal-within-terminal widget — was state-of-the-art for its era. The last tagged release (`v0.1.81`) was in 2015; the last commit to the main repository was January 2016. Community forks ([neo-blessed](https://github.com/embarklabs/neo-blessed), `reblessed`, `@terminal-junkies/neo-blessed`) have kept the API working on newer Node.js releases while keeping its curses-style architecture. Many existing production CLIs still depend on Blessed or its forks.
 
@@ -314,9 +314,9 @@ await handle.unmount()
 
 Blessed has several community forks on npm:
 
-- **[neo-blessed](https://github.com/embarklabs/neo-blessed)** — drop-in fork with compatibility and bug fixes (`0.2.0` on npm, last published 2022).
-- **[reblessed](https://www.npmjs.com/package/reblessed)** — community fork (`0.2.1` on npm, last published 2023).
-- **[@terminal-junkies/neo-blessed](https://www.npmjs.com/package/@terminal-junkies/neo-blessed)** — fork of `neo-blessed` (`1.0.5` on npm, last published 2022).
+- **[neo-blessed](https://github.com/embarklabs/neo-blessed)** — drop-in fork with compatibility and bug fixes (`0.2.0` on npm, released June 2018).
+- **[@terminal-junkies/neo-blessed](https://www.npmjs.com/package/@terminal-junkies/neo-blessed)** — fork of `neo-blessed` (`1.0.5` on npm, released October 2020).
+- **[reblessed](https://www.npmjs.com/package/reblessed)** — community fork (`0.2.1` on npm, released February 2023).
 
 These forks keep the Blessed API usable on newer Node.js versions while retaining its curses-style imperative architecture.
 

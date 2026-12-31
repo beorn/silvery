@@ -238,7 +238,7 @@ Present only when `capabilities.palette = true` AND `palettePolicy !== "freeze"`
 
 ## Built-in guests
 
-`Island`, `snapshotGuest`, and `sandbox` are all exported directly from `silvery` (no extra install needed). Engine-specific guests live in optional peer packages — for example, `xtermGuest` comes from `@termless/xtermjs` (`npm install @termless/xtermjs`). `replayGuest` is still future work, so replay consumers should use `snapshotGuest` for static frames until a replay guest ships.
+`Island`, `snapshotGuest`, and `sandbox` are all exported directly from `silvery` (no extra install needed). Engine-specific guests live in separate packages — for example, `xtermGuest` comes from `@termless/xtermjs` (`npm install @termless/xtermjs`). `replayGuest` is still future work, so replay consumers should use `snapshotGuest` for static frames until a replay guest ships.
 
 ### snapshotGuest
 
