@@ -127,7 +127,7 @@
     "@silvery/signals": "0.34.1",
     "@silvery/syntax": "0.34.1",
     "@termless/core": ">=0.12.0 <1.0.0",
-    "@types/node": "*",
+    "@types/node": ">=22.0.0 <100.0.0",
     "css-select": "7.0.0",
     "css-what": "8.1.0",
     "flexily": "0.8.6",
@@ -201,7 +201,7 @@
   },
   "tsdown": {
     "banner": {
-      "dts": "/// <reference types=\"node\" />"
+      "dts": "/// <reference types=\"node\" />\n/// <reference lib=\"esnext.disposable\" />"
     },
     "clean": true,
     "deps": {
