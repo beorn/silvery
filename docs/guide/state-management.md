@@ -1,20 +1,21 @@
 # State Management
 
-::: danger Coming Soon — Silvertea (`@silvery/create`)
-This page documents **Silvertea**, the composable app + state-management layer that ships as `@silvery/create`. Silvertea is in active development — the `createApp()`, `pipe()`, plugin, and TEA / store / signals APIs shown below are **not yet released**.
+::: danger Planned — not released yet (`@silvery/create`)
+`createApp()` and `useApp()` from `silvery/runtime` work today (see [Building an App](/guide/terminal-apps)). The slices (`createSlice`), commands, plugin `pipe()`, and effect-runner APIs described below (`@silvery/create`) are **planned and not yet released**.
 
 **For shipped state management today**, use:
 
-- **`useState`** / **`useReducer`** — standard React, works out of the box with `render(<App />).run()`.
-- **Zustand**, **Jotai**, **Redux**, or any React state library — Silvery is BYO-state. Wire them in via normal React patterns.
+- **`useState`** / **`useReducer`** — standard React, works out of the box with `render(<App />).run()` or `run(<App />)`.
+- **`createApp()`** / **`useApp()`** — shipped in `silvery/runtime` for shared stores and centralized event handlers.
+- **Zustand**, **Jotai**, **Redux**, or any React state library — wire them in via normal React hooks.
 
-Track Silvertea progress on the [silvery roadmap](https://github.com/beorn/silvery). The patterns described on this page show the design direction; the code samples will compile once `@silvery/create` ships.
+The patterns described on this page show the planned design direction; the `@silvery/create` samples will compile once that package ships.
 :::
 
 Start with `useState` — standard React. When state gets shared across components, move to a store. When you need undo or replay, make state transitions into data. When side effects need testing, return them as data too. Each step makes your app more testable and composable — take them one at a time, when the complexity justifies it.
 
 ::: tip Most apps stop early
-Most apps only need `useState` or `useReducer`. The higher-level patterns (stores, TEA, signals) are part of Silvertea — coming soon.
+Most apps only need `useState`, `useReducer`, or `createApp()` from `silvery/runtime`. The slice, command, and effect-runner APIs below are planned and not released yet.
 :::
 
 For the full conceptual progression with both state management _and_ event handling evolving together, see [Building an App](/guide/terminal-apps).

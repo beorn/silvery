@@ -110,7 +110,7 @@ const app = createApp<Record<string, never>, TodoStore>(
 )
 ```
 
-Components subscribe to only the slices they need via `useApp(selector)`. Because `createApp()` enables mouse tracking by default in fullscreen mode, `<Box>` accepts `onClick` and `onDoubleClick` directly — no extra plugin needed:
+Components subscribe to only the slices they need via `useApp(selector)`. Passing `{ alternateScreen: true }` to `app.run()` switches to the alternate screen and enables mouse tracking, so `<Box>` accepts `onClick` and `onDoubleClick` directly — no extra plugin needed:
 
 ```tsx
 function TodoList() {
@@ -149,6 +149,7 @@ const handle = await app.run(
     <TodoList />
     <StatusBar />
   </Box>,
+  { alternateScreen: true },
 )
 await handle.waitUntilExit()
 ```

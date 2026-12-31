@@ -58,7 +58,7 @@ batch(() => {
 // → one notification, one re-render
 ```
 
-Signals are orthogonal to the levels — you can use them at Level 2 or Level 5. They're a performance optimization, not a conceptual shift. If your app doesn't have performance issues with selectors, skip them.
+Signals are orthogonal to how you structure your app — you can use them alongside `useState` or inside a `createApp()` store. They're a performance optimization, not a conceptual shift. If your app doesn't have performance issues with selectors, skip them.
 
 > **Silvery:** `@silvery/signals` provides the reactive core (alien-signals) plus `createStore()` for deep objects, `createResource()` for async, and `/react` bindings (`useSignal`). React integration via `useSyncExternalStore`.
 
@@ -90,6 +90,6 @@ return {
 
 ## See Also
 
-- [Building an App](../guide/terminal-apps.md) — the guide that introduces shared stores at Level 2
-- [State Management](../guide/state-management.md) — createApp, createSlice API reference
+- [Building an App](../guide/terminal-apps.md) — shared stores with `createApp()` and `useApp()`
+- [State Management (draft)](../guide/state-management.md) — planned slices and effect-runner design (not released yet)
 - [Hooks Reference](hooks.md) — useApp, useBoxRectDangerously

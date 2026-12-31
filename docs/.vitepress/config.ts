@@ -401,7 +401,7 @@ export default withMermaid(
             { text: "Text Sizing", link: "/reference/text-sizing" },
             { text: "Style", link: "/reference/style" },
             { text: "Scroll Regions", link: "/reference/scroll-regions" },
-            { text: "Robust Ops", link: "/reference/robust-ops" },
+            // "Robust Ops" gated: documents planned ops-as-data (@silvery/create), not yet released — see /reference/robust-ops
             { text: "Terminal Capabilities", link: "/reference/terminal-capabilities" },
             { text: "Terminal Matrix", link: "/reference/terminal-matrix" },
             { text: "Term — the I/O umbrella", link: "/reference/term" },
