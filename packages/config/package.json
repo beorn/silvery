@@ -55,6 +55,16 @@
   },
   "tsdown": {
     "clean": true,
+    "deps": {
+      "neverBundle": [
+        "@silvery/commander",
+        "alien-signals",
+        "commander",
+        "cosmiconfig",
+        "yaml",
+        "zod"
+      ]
+    },
     "dts": true,
     "entry": [
       "src/index.ts",
@@ -64,14 +74,6 @@
       "devExports": true,
       "packageJson": false
     },
-    "external": [
-      "@silvery/commander",
-      "alien-signals",
-      "commander",
-      "cosmiconfig",
-      "yaml",
-      "zod"
-    ],
     "format": "esm"
   },
   "engines": {

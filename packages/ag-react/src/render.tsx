@@ -425,7 +425,7 @@ function SilveryApp({
 
     function processSingleKey(input: string, key: Key) {
       log.debug?.(`processSingleKey: ${JSON.stringify(input)}`)
-      if (input === "\x03" && exitOnCtrlCRef.current) {
+      if (input === "c" && key.ctrl && key.eventType !== "release" && exitOnCtrlCRef.current) {
         handleExitRef.current()
         return
       }

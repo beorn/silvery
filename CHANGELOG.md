@@ -19,6 +19,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - An element that swaps one property for another, as in `<Text testID="x">` to `<Text color="red">`, shows the new one. So do a changed `fitWidth`, `containerType` or `containSize` on `Box`, and a `Text` whose `wrap` changes while its words stay.
 - Changing the Kitty keyboard flags while an app runs no longer leaves the shell in the special keyboard mode afterwards, and going from pixel mouse positions to plain ones turns the pixel positions off.
 - The type files bring Node's types along (`@types/node` is now a dependency), so `tsc` without `skipLibCheck` no longer reports `NodeJS`, `Buffer`, `Disposable` and `AsyncDisposable` as unknown.
+- Ctrl+C ends an app started with `await render(<App />).run()`, as the Quick Start says.
 - `silvery/test` loads under Yarn Plug'n'Play when `@termless/ghostty` or `@termless/ghostty-native` isn't installed.
 - The Delete key in `TextInput` and `TextArea` now deletes the character after the cursor instead of deleting backward like Backspace.
 - Bracketed paste split across terminal reads no longer arrives as typed keys or absorbs a preceding Escape key when an Escape or incomplete control sequence immediately precedes the paste.

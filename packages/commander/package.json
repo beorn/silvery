@@ -47,6 +47,13 @@
   },
   "tsdown": {
     "clean": true,
+    "deps": {
+      "neverBundle": [
+        "commander",
+        "zod",
+        "@silvery/ansi"
+      ]
+    },
     "dts": true,
     "entry": [
       "src/index.ts",
@@ -56,11 +63,6 @@
       "devExports": true,
       "packageJson": false
     },
-    "external": [
-      "commander",
-      "zod",
-      "@silvery/ansi"
-    ],
     "format": "esm"
   },
   "engines": {
