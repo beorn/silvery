@@ -10,7 +10,7 @@
  * - Edge cases: `null` colorLevel, TTY/non-TTY, COLORTERM, TERM_PROGRAM
  */
 
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import {
   createTerminalProfile,
   probeTerminalProfile,
@@ -18,6 +18,9 @@ import {
   detectTerminalProfileFromEnv,
 } from "../src/profile"
 import { defaultCaps } from "../src/caps"
+import { detectPalette, probeColors, type ProbeInputOwner } from "../src/theme/detect"
+import { deriveTheme } from "../src/theme/derive"
+import { defaultDarkScheme, defaultLightScheme, ansi16LightTheme } from "../src/theme/default-schemes"
 
 const tty = { isTTY: true }
 const nonTty = { isTTY: false }
@@ -1219,5 +1222,140 @@ describe("createTerminalProfile — immutability invariants", () => {
     expect(() => {
       ;(profile as unknown as { theme: unknown }).theme = undefined
     }).toThrow(TypeError)
+  })
+})
+
+describe("detectPalette / probeColors / probeTerminalProfile — light fallback & ST OSC 4 (#49350 row 8)", () => {
+  const lightTheme = deriveTheme(defaultLightScheme)
+  const darkTheme = deriveTheme(defaultDarkScheme)
+
+  const silentOwner: ProbeInputOwner = {
+    async probe() {
+      return null
+    },
+  }
+
+  test("unanswered probe with caps.maybeDarkBackground=false yields light theme on terminal default background", async () => {
+    const result = await detectPalette({
+      caps: { colorLevel: "truecolor", maybeDarkBackground: false },
+      input: silentOwner,
+      timeoutMs: 10,
+    })
+    expect(result.state).toBe("unanswered")
+    expect(result.theme.bg).toBe("$default")
+    expect(result.theme["bg-default"]).toBe("$default")
+    expect(result.theme["bg-surface-default"]).toBe("$default")
+    expect(result.theme.fg).toBe(lightTheme.fg)
+    expect(result.theme.fg).not.toBe(darkTheme.fg)
+
+    const skipped = await detectPalette({
+      caps: { colorLevel: "ansi16", maybeDarkBackground: false },
+    })
+    expect(skipped.state).toBe("skipped")
+    expect(skipped.theme).toEqual(ansi16LightTheme)
+  })
+
+  test("unanswered probe with no caps stays dark on terminal default background", async () => {
+    const result = await detectPalette({ input: silentOwner, timeoutMs: 10 })
+    expect(result.state).toBe("unanswered")
+    expect(result.theme.bg).toBe("$default")
+    expect(result.theme.fg).toBe(darkTheme.fg)
+  })
+
+  test("answered foreground alone decides dark/light before caps guess", async () => {
+    const fgOwner = (rgb: string): ProbeInputOwner => ({
+      async probe({ query, parse }) {
+        if (query.startsWith("\x1b]10;")) {
+          const parsed = parse(`\x1b]10;rgb:${rgb}\x1b\\`)
+          return parsed ? parsed.result : null
+        }
+        return null
+      },
+    })
+    // Light text (#f0f0f0) implies a dark background even when caps says light
+    const lightFg = await detectPalette({
+      caps: { colorLevel: "truecolor", maybeDarkBackground: false },
+      input: fgOwner("f0f0/f0f0/f0f0"),
+      timeoutMs: 10,
+    })
+    expect(lightFg.state).toBe("answered")
+    expect(lightFg.theme.bg).toBe(darkTheme.bg)
+
+    // Dark text (#111111) implies a light background even when caps says dark
+    const darkFg = await detectPalette({
+      caps: { colorLevel: "truecolor", maybeDarkBackground: true },
+      input: fgOwner("1111/1111/1111"),
+      timeoutMs: 10,
+    })
+    expect(darkFg.state).toBe("answered")
+    expect(darkFg.theme.bg).toBe(lightTheme.bg)
+  })
+
+  test("standalone probeColors parses all 16 ST-terminated (ESC \\) and mixed BEL/ST OSC 4 palette answers", async () => {
+    async function runStandaloneWith(osc4Reply: string) {
+      const origStdinTty = Object.getOwnPropertyDescriptor(process.stdin, "isTTY")
+      const origStdoutTty = Object.getOwnPropertyDescriptor(process.stdout, "isTTY")
+      const origSetRaw = Object.getOwnPropertyDescriptor(process.stdin, "setRawMode")
+      const origIsRaw = Object.getOwnPropertyDescriptor(process.stdin, "isRaw")
+      const writeSpy = vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
+        const text = typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8")
+        if (text.includes("\x1b]4;15;?")) {
+          queueMicrotask(() => {
+            process.stdin.emit("data", Buffer.from(osc4Reply))
+          })
+        }
+        return true
+      })
+      Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true })
+      Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true })
+      Object.defineProperty(process.stdin, "isRaw", { value: true, configurable: true })
+      Object.defineProperty(process.stdin, "setRawMode", { value: () => process.stdin, configurable: true })
+      try {
+        return await probeColors({ timeoutMs: 25 })
+      } finally {
+        writeSpy.mockRestore()
+        if (origStdinTty) Object.defineProperty(process.stdin, "isTTY", origStdinTty)
+        else delete (process.stdin as unknown as Record<string, unknown>).isTTY
+        if (origStdoutTty) Object.defineProperty(process.stdout, "isTTY", origStdoutTty)
+        else delete (process.stdout as unknown as Record<string, unknown>).isTTY
+        if (origSetRaw) Object.defineProperty(process.stdin, "setRawMode", origSetRaw)
+        else delete (process.stdin as unknown as Record<string, unknown>).setRawMode
+        if (origIsRaw) Object.defineProperty(process.stdin, "isRaw", origIsRaw)
+        else delete (process.stdin as unknown as Record<string, unknown>).isRaw
+      }
+    }
+
+    const expected = Array.from({ length: 16 }, (_, i) => {
+      const hex = (i * 16 + 1).toString(16).padStart(2, "0")
+      return `#${hex}${hex}${hex}`
+    })
+    const allSt = Array.from({ length: 16 }, (_, i) => {
+      const h = (i * 16 + 1).toString(16).padStart(2, "0")
+      return `\x1b]4;${i};rgb:${h}${h}/${h}${h}/${h}${h}\x1b\\`
+    }).join("")
+    const mixed = Array.from({ length: 16 }, (_, i) => {
+      const h = (i * 16 + 1).toString(16).padStart(2, "0")
+      const term = i % 2 === 0 ? "\x1b\\" : "\x07"
+      return `\x1b]4;${i};rgb:${h}${h}/${h}${h}/${h}${h}${term}`
+    }).join("")
+
+    const stRes = await runStandaloneWith(allSt)
+    expect(stRes?.ansi).toEqual(expected)
+
+    const mixedRes = await runStandaloneWith(mixed)
+    expect(mixedRes?.ansi).toEqual(expected)
+  })
+
+  test("probeTerminalProfile passes maybeDarkBackground=false so an unanswered light terminal gets the light theme", async () => {
+    const profile = await probeTerminalProfile({
+      env: { TERM: "xterm-256color", COLORTERM: "truecolor", COLORFGBG: "0;15" },
+      stdout: tty,
+      input: silentOwner,
+      timeoutMs: 10,
+    })
+    expect(profile.caps.maybeDarkBackground).toBe(false)
+    expect(profile.paletteProbe).toBe("unanswered")
+    expect(profile.theme?.bg).toBe("$default")
+    expect(profile.theme?.fg).toBe(lightTheme.fg)
   })
 })

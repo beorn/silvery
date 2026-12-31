@@ -124,6 +124,7 @@ export async function probeColors(
           return
         }
         const timer = setTimeout(() => {
+          stdin.removeListener("data", check)
           resolve(buffer.length > 0 ? buffer : null)
           buffer = ""
         }, ms)
@@ -152,22 +153,10 @@ export async function probeColors(
     const remaining = buffer
     buffer = ""
     if (remaining) {
-      const oscPrefix = "\x1b]4;"
-      let pos = 0
-      while (pos < remaining.length) {
-        const nextOsc = remaining.indexOf(oscPrefix, pos)
-        if (nextOsc === -1) break
-        let end = remaining.indexOf("\x07", nextOsc)
-        if (end === -1) end = remaining.indexOf("\x1b\\", nextOsc)
-        if (end === -1) break
-        const chunk = remaining.slice(nextOsc, end + 1)
-        const parsed = parsePaletteResponse(chunk)
-        if (parsed && parsed.index >= 0 && parsed.index < 16) ansi[parsed.index] = parsed.color
-        pos = end + 1
-      }
+      scanOsc4Responses(remaining, ansi)
     }
 
-    const dark = bg ? isDarkColor(bg) : true
+    const dark = bg ? isDarkColor(bg) : fg ? !isDarkColor(fg) : true
     const palette: Partial<ColorScheme> = { dark }
     if (bg) palette.background = bg
     if (fg) palette.foreground = fg
@@ -296,32 +285,14 @@ async function probeColorsViaOwner(
       // but DO NOT consume bytes here — let the full accumulated window
       // eventually time out and be dropped. (The owner's drain will call
       // this parser on each incoming chunk; idempotent scanning is fine.)
-      let pos = 0
-      while (pos < acc.length) {
-        const next = acc.indexOf(oscPrefix, pos)
-        if (next === -1) break
-        let end = acc.indexOf(BEL, next)
-        let termLen = 1
-        if (end === -1) {
-          end = acc.indexOf(`${ESC}\\`, next)
-          termLen = 2
-          if (end === -1) break
-        }
-        const chunk = acc.slice(next, end + termLen)
-        const parsed = parsePaletteResponse(chunk)
-        if (parsed && parsed.index >= 0 && parsed.index < 16 && ansi[parsed.index] == null) {
-          ansi[parsed.index] = parsed.color
-          filled++
-        }
-        pos = end + termLen
-      }
+      filled += scanOsc4Responses(acc, ansi, true)
       if (filled === 16) return { result: true, consumed: acc.length }
       return null
     },
     timeoutMs,
   })
 
-  const dark = bg ? isDarkColor(bg) : true
+  const dark = bg ? isDarkColor(bg) : fg ? !isDarkColor(fg) : true
   const palette: Partial<ColorScheme> = { dark }
   if (bg) palette.background = bg
   if (fg) palette.foreground = fg
@@ -381,10 +352,10 @@ export interface DetectThemeOptions {
   fallbackLight?: ColorScheme
   /** Timeout per OSC query in ms (default 150). */
   timeoutMs?: number
-  /** Terminal capabilities (from detectTerminalCaps). When provided:
+  /** Terminal capabilities (from detectTerminalCaps / createTerminalProfile). When provided:
    * - colorLevel `"mono"` / `"ansi16"` skips OSC detection and returns ANSI 16 theme
-   * - darkBackground informs fallback selection when detection fails */
-  caps?: { colorLevel?: string; darkBackground?: boolean }
+   * - maybeDarkBackground (or legacy darkBackground) informs fallback selection when detection fails */
+  caps?: { colorLevel?: string; maybeDarkBackground?: boolean; darkBackground?: boolean }
   /** Optional InputOwner — routes OSC queries through the session's stdin
    * owner instead of directly mutating process.stdin raw mode. See
    * {@link ProbeColorsOptions.input}. */
@@ -432,13 +403,19 @@ export function withTerminalDefaultCanvas(theme: Theme): Theme {
  * was answered. {@link detectTheme} is this without the state.
  */
 export async function detectPalette(opts: DetectThemeOptions = {}): Promise<DetectedPalette> {
+  const capsDark = opts.caps?.maybeDarkBackground ?? opts.caps?.darkBackground
   const colorLevel = opts.caps?.colorLevel
   if (colorLevel === "mono" || colorLevel === "ansi16") {
-    const isDark = opts.caps?.darkBackground ?? true
+    const isDark = capsDark ?? true
     return { theme: isDark ? ansi16DarkTheme : ansi16LightTheme, state: "skipped" }
   }
   const detected = await probeColors({ timeoutMs: opts.timeoutMs, input: opts.input })
-  const isDark = detected?.dark ?? opts.caps?.darkBackground ?? true
+  const probedDark = detected?.bg
+    ? isDarkColor(detected.bg)
+    : detected?.fg
+      ? !isDarkColor(detected.fg)
+      : undefined
+  const isDark = probedDark ?? capsDark ?? true
   const fallback =
     opts.fallback ??
     (isDark ? (opts.fallbackDark ?? defaultDarkScheme) : (opts.fallbackLight ?? defaultLightScheme))
@@ -447,7 +424,7 @@ export async function detectPalette(opts: DetectThemeOptions = {}): Promise<Dete
   if (!detected || !probeAnswered(detected)) {
     return { theme: withTerminalDefaultCanvas(deriveTheme(fallback)), state: "unanswered" }
   }
-  const merged: ColorScheme = { ...fallback, ...stripNulls(detected.palette) }
+  const merged: ColorScheme = { ...fallback, ...stripNulls(detected.palette), dark: isDark }
   return { theme: deriveTheme(merged), state: "answered" }
 }
 
@@ -466,6 +443,42 @@ function stripNulls(partial: Partial<ColorScheme>): Partial<ColorScheme> {
     if (v != null) result[k] = v
   }
   return result as Partial<ColorScheme>
+}
+
+function scanOsc4Responses(
+  text: string,
+  ansi: (string | null)[],
+  onlyUnset = false,
+): number {
+  const oscPrefix = `${ESC}]4;`
+  const st = `${ESC}\\`
+  let added = 0
+  let pos = 0
+  while (pos < text.length) {
+    const next = text.indexOf(oscPrefix, pos)
+    if (next === -1) break
+    const belEnd = text.indexOf(BEL, next)
+    const stEnd = text.indexOf(st, next)
+    let end: number
+    let termLen: number
+    if (belEnd !== -1 && (stEnd === -1 || belEnd < stEnd)) {
+      end = belEnd
+      termLen = 1
+    } else if (stEnd !== -1) {
+      end = stEnd
+      termLen = 2
+    } else {
+      break
+    }
+    const chunk = text.slice(next, end + termLen)
+    const parsed = parsePaletteResponse(chunk)
+    if (parsed && parsed.index >= 0 && parsed.index < 16 && (!onlyUnset || ansi[parsed.index] == null)) {
+      if (ansi[parsed.index] == null) added++
+      ansi[parsed.index] = parsed.color
+    }
+    pos = end + termLen
+  }
+  return added
 }
 
 function isDarkColor(hex: string): boolean {
