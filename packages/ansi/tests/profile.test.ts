@@ -1281,7 +1281,6 @@ describe("detectPalette / probeColors / probeTerminalProfile — light fallback 
     expect(lightFg.state).toBe("answered")
     expect(lightFg.theme.bg).toBe(darkTheme.bg)
 
-    // Dark text (#111111) implies a light background even when caps says dark
     const darkFg = await detectPalette({
       caps: { colorLevel: "truecolor", maybeDarkBackground: true },
       input: fgOwner("1111/1111/1111"),
