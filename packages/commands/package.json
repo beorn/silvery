@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@silvery/ag": "0.29.0",
-    "@silvery/command": "0.33.0"
+    "@silvery/command": "0.34.0"
   },
   "tsdown": {
     "clean": true,

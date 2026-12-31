@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-30
+
 ### Changed
 
 - `setForegroundColor`, `setBackgroundColor`, `setCursorColor` and `setPaletteColor` throw a `TypeError` for a value that isn't a color. Names, `#rrggbb`, `rgb:rr/gg/bb` and CSS forms such as `rgb(1, 2, 3)` work as before.
