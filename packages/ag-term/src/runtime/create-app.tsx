@@ -5021,6 +5021,7 @@ async function initApp<I extends Record<string, unknown>, S extends Record<strin
         if (
           data.input === "z" &&
           data.key.ctrl &&
+          data.key.eventType !== "release" &&
           suspendOption &&
           !canRouteKeyToFocusedIsland(data.input, data.key, focusManager)
         ) {
@@ -5056,6 +5057,7 @@ async function initApp<I extends Record<string, unknown>, S extends Record<strin
         if (
           data.input === "c" &&
           data.key.ctrl &&
+          data.key.eventType !== "release" &&
           exitOnCtrlCOption &&
           !canRouteKeyToFocusedIsland(data.input, data.key, focusManager)
         ) {
@@ -5746,7 +5748,7 @@ async function initApp<I extends Record<string, unknown>, S extends Record<strin
       // Intercept lifecycle keys (Ctrl+C) — same as processEventBatch but for
       // headless/press() path. parseKey returns input="c" with key.ctrl=true
       // for Ctrl+C (not the raw "\x03" byte).
-      if (input === "c" && parsedKey.ctrl && exitOnCtrlCOption) {
+      if (input === "c" && parsedKey.ctrl && parsedKey.eventType !== "release" && exitOnCtrlCOption) {
         const prevented = onInterruptHook?.() === false
         if (!prevented) {
           exit()

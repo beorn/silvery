@@ -51,7 +51,15 @@ export interface RenderBarrierEffect extends Effect {
  * shape: `input: "c"` with `key.ctrl: true`.
  */
 export function isCtrlC(input: string, key: KeyShape): boolean {
-  return input === "c" && !!key.ctrl && !key.shift && !key.meta && !key.super
+  return (
+    input === "c" &&
+    !!key.ctrl &&
+    key.eventType !== "release" &&
+    !key.shift &&
+    !key.meta &&
+    !key.super &&
+    !key.hyper
+  )
 }
 
 /**
@@ -59,7 +67,15 @@ export function isCtrlC(input: string, key: KeyShape): boolean {
  * Matches `parseKey`: `input: "z"` with `key.ctrl: true`.
  */
 export function isCtrlZ(input: string, key: KeyShape): boolean {
-  return input === "z" && !!key.ctrl && !key.shift && !key.meta && !key.super
+  return (
+    input === "z" &&
+    !!key.ctrl &&
+    key.eventType !== "release" &&
+    !key.shift &&
+    !key.meta &&
+    !key.super &&
+    !key.hyper
+  )
 }
 
 // ---------------------------------------------------------------------------

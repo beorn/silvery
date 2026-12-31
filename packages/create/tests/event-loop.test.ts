@@ -25,6 +25,7 @@ import {
 import { pipe } from "../src/pipe"
 import { createBaseApp } from "../src/runtime/base-app"
 import { eventToOp, runEventBatch, type BatchedEvent } from "../src/runtime/event-loop"
+import { isCtrlC, isCtrlZ } from "../src/runtime/lifecycle-effects"
 import { withFocusChain } from "../src/runtime/with-focus-chain"
 import { withInputChain } from "../src/runtime/with-input-chain"
 import { withPasteChain } from "../src/runtime/with-paste-chain"
@@ -141,6 +142,77 @@ describe("runEventBatch — lifecycle interception", () => {
     // it up) — but the suspend/exit was prevented.
     expect(app.terminal.modifiers.ctrl).toBe(true)
     expect(onRender).toHaveBeenCalledTimes(1) // resize
+  })
+
+  test("Kitty Ctrl+C and Ctrl+Z release events and Hyper combos do not trigger lifecycle effects (#49350 row 9)", async () => {
+    expect(isCtrlC("c", { ctrl: true, eventType: "release" })).toBe(false)
+    expect(isCtrlZ("z", { ctrl: true, eventType: "release" })).toBe(false)
+    expect(isCtrlC("c", { ctrl: true, hyper: true })).toBe(false)
+    expect(isCtrlZ("z", { ctrl: true, hyper: true })).toBe(false)
+
+    const app = mkApp()
+    const onInterrupt = vi.fn(() => false)
+    const onSuspend = vi.fn(() => false)
+    const onExit = vi.fn()
+    const onSuspendEffect = vi.fn()
+    const batch: BatchedEvent[] = [
+      { type: "term:key", input: "c", key: { ctrl: true, eventType: "press" } },
+      { type: "term:key", input: "c", key: { ctrl: true, eventType: "release" } },
+      { type: "term:key", input: "z", key: { ctrl: true, eventType: "press" } },
+      { type: "term:key", input: "z", key: { ctrl: true, eventType: "release" } },
+    ]
+    const exited = await runEventBatch(
+      app,
+      batch,
+      { onExit, onSuspend: onSuspendEffect },
+      { lifecycle: { onInterrupt, onSuspend } },
+    )
+    expect(exited).toBe(false)
+    expect(onInterrupt).toHaveBeenCalledTimes(1)
+    expect(onSuspend).toHaveBeenCalledTimes(1)
+    expect(onExit).not.toHaveBeenCalled()
+    expect(onSuspendEffect).not.toHaveBeenCalled()
+  })
+
+  test("withTerminalChain clears released modifier keys on Kitty release events (#49350 row 9)", () => {
+    const app = withTerminalChain()(createBaseApp())
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "leftsuper", super: true, eventType: "press" },
+    })
+    expect(app.terminal.modifiers.super).toBe(true)
+
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "leftsuper", super: true, eventType: "release" },
+    })
+    expect(app.terminal.modifiers.super).toBe(false)
+
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "leftcontrol", ctrl: true, eventType: "press" },
+    })
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "leftcontrol", ctrl: true, eventType: "release" },
+    })
+    expect(app.terminal.modifiers.ctrl).toBe(false)
+
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "lefthyper", hyper: true, eventType: "press" },
+    })
+    app.apply({
+      type: "input:key",
+      input: "",
+      key: { isModifierOnly: true, modifierName: "lefthyper", hyper: true, eventType: "release" },
+    })
+    expect(app.terminal.modifiers.hyper).toBe(false)
   })
 })
 

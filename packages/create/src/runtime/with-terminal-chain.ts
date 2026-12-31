@@ -85,6 +85,7 @@ export interface KeyShape {
   hyper?: boolean
   alt?: boolean
   eventType?: "press" | "repeat" | "release" | undefined
+  modifierName?: string
   /**
    * True iff the key itself is a modifier key (Shift, Ctrl, …) pressed
    * in isolation. Authoritative — do NOT derive from `input === ""` +
@@ -139,13 +140,31 @@ export function withTerminalChain(
         // Observer lane: peek the modifiers, never consume.
         const key = (op as { key?: KeyShape }).key
         if (key) {
-          store.modifiers = {
-            ctrl: !!key.ctrl,
-            shift: !!key.shift,
-            alt: !!key.alt || !!key.meta,
-            meta: !!key.meta,
-            super: !!key.super,
-            hyper: !!key.hyper,
+          if (key.eventType === "release" && key.modifierName) {
+            const name = key.modifierName
+            const isCtrl = name === "leftcontrol" || name === "rightcontrol"
+            const isShift = name === "leftshift" || name === "rightshift"
+            const isMeta = name === "leftmeta" || name === "rightmeta"
+            const isAlt = name === "leftalt" || name === "rightalt" || isMeta
+            const isSuper = name === "leftsuper" || name === "rightsuper"
+            const isHyper = name === "lefthyper" || name === "righthyper"
+            store.modifiers = {
+              ctrl: store.modifiers.ctrl && !isCtrl,
+              shift: store.modifiers.shift && !isShift,
+              alt: store.modifiers.alt && !isAlt,
+              meta: store.modifiers.meta && !isMeta,
+              super: store.modifiers.super && !isSuper,
+              hyper: store.modifiers.hyper && !isHyper,
+            }
+          } else {
+            store.modifiers = {
+              ctrl: !!key.ctrl,
+              shift: !!key.shift,
+              alt: !!key.alt || !!key.meta,
+              meta: !!key.meta,
+              super: !!key.super,
+              hyper: !!key.hyper,
+            }
           }
         }
         return prev(op)

@@ -25,13 +25,14 @@
  */
 
 import React, { useEffect, useState } from "react"
+import { EventEmitter } from "node:events"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { createTermless } from "@silvery/test"
-import { Box, Text } from "../../src/index.js"
+import { Box, Text, useInput } from "../../src/index.js"
 import { createApp } from "../../packages/ag-term/src/runtime/create-app"
 import { run } from "../../packages/ag-term/src/runtime/run"
 import { type Scope, setDisposeErrorSink, type DisposeErrorContext } from "@silvery/scope"
@@ -617,6 +618,77 @@ describe("createApp/run wires @silvery/scope as the app root scope", () => {
       releaseDisposal()
       await settled
       setDisposeErrorSink(() => {})
+    }
+  })
+
+  test("Kitty press+release of Ctrl+C and Ctrl+Z invoke onInterrupt/onSuspend once and never leak release to app (#49350 row 9)", async () => {
+    const stdin = new EventEmitter() as NodeJS.ReadStream
+    ;(stdin as { isTTY: boolean }).isTTY = true
+    ;(stdin as { isRaw: boolean }).isRaw = false
+    stdin.setRawMode = ((raw: boolean) => {
+      ;(stdin as { isRaw: boolean }).isRaw = raw
+      return stdin
+    }) as typeof stdin.setRawMode
+    stdin.resume = (() => stdin) as typeof stdin.resume
+    stdin.pause = (() => stdin) as typeof stdin.pause
+    stdin.setEncoding = (() => stdin) as typeof stdin.setEncoding
+
+    const stdout = {
+      columns: 40,
+      rows: 10,
+      isTTY: true,
+      write: () => true,
+      on: () => stdout,
+      off: () => stdout,
+      removeListener: () => stdout,
+    } as unknown as NodeJS.WriteStream
+
+    const received: string[] = []
+    let interrupts = 0
+    let suspends = 0
+
+    function Probe() {
+      useInput((input, key) => {
+        received.push(`${input}:${key.ctrl ? "ctrl" : ""}:${key.eventType ?? "press"}`)
+      })
+      return <Text>ready</Text>
+    }
+
+    const handle = await run(<Probe />, {
+      cols: 40,
+      rows: 10,
+      stdout,
+      stdin,
+      guardOutput: false,
+      kitty: false,
+      textSizing: false,
+      widthDetection: false,
+      onInterrupt: () => {
+        interrupts++
+        return false
+      },
+      onSuspend: () => {
+        suspends++
+        return false
+      },
+    } as never)
+
+    try {
+      stdin.emit("data", "\x1b[99;5u")
+      await settle(25)
+      stdin.emit("data", "\x1b[99;5:3u")
+      await settle(25)
+
+      stdin.emit("data", "\x1b[122;5u")
+      await settle(25)
+      stdin.emit("data", "\x1b[122;5:3u")
+      await settle(25)
+
+      expect(interrupts).toBe(1)
+      expect(suspends).toBe(1)
+      expect(received).toEqual([])
+    } finally {
+      await handle.unmount()
     }
   })
 })

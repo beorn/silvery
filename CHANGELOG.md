@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Bracketed paste split across terminal reads no longer arrives as typed keys or absorbs a preceding Escape key when an Escape or incomplete control sequence immediately precedes the paste.
 - `keyToAnsi` and `keyToKittyAnsi` no longer hang on `Super++`, unknown `Super`/`Hyper` key names, or non-BMP characters; `keyToKittyAnsi` also now emits the Kitty CSI u sequence for `+` combinations instead of a plain `+`.
 - Typing a shifted character such as `?` no longer also triggers an unshifted single-character hotkey like `/` (Option/Alt, Caps Lock, and modifier shortcuts are unchanged).
+- Releasing Ctrl+C or Ctrl+Z under Kitty key-release reporting no longer fires interrupt or suspend a second time, and releasing a modifier key such as Cmd/Super clears it in `withTerminalChain` instead of leaving it latched.
 - **Apps on light terminals will look different after this update:** when a terminal does not answer the palette probe (or runs at `ansi16`/`mono`), `detectPalette`, `detectTheme`, and `probeTerminalProfile` now follow a probed foreground color and `caps.maybeDarkBackground` to pick the light fallback theme on the terminal's own background instead of defaulting to dark colors. Standalone `probeColors` also now reads `ESC \`-terminated and mixed OSC 4 palette answers.
 
 ## [0.34.0] - 2026-12-30
