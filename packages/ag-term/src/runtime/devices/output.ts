@@ -130,7 +130,7 @@ export function createOutput(defaultOptions?: OutputOptions, router?: ConsoleRou
       try {
         stderrFd = openSync(stderrLog, "a")
       } catch {
-        // If we can't open the log file, fall back to suppression
+        bufferStderr = true
       }
     }
 
@@ -169,52 +169,40 @@ export function createOutput(defaultOptions?: OutputOptions, router?: ConsoleRou
     // the router (instead of patching console.* directly here) is what makes
     // the Console tap + Output sink coexist regardless of activation order
     // (Pro review 2026-04-22 P0-3 structural fix).
-    unregisterSink = _router.registerSink({
-      // If we have a fd to redirect to, drive the router's writeSync path.
-      // Otherwise we'd want to buffer/drop — the router currently supports
-      // suppress + redirect, so we emulate "buffer" by intercepting in our
-      // own observer-style sink extension (via a tap that appends to the
-      // stderrBuffer). Keep the canonical flow simple: fd-redirect is the
-      // production case; buffering is the test case.
-      redirectFd: stderrFd,
-    })
     if (bufferStderr && stderrFd === null) {
-      // Test/buffer mode: register a second sink that captures console.* into
-      // stderrBuffer. The last-registered sink wins; register AFTER the
-      // redirect sink so this one is active. Buffering also counts toward
-      // redirectedCount so consumers see an accurate tally.
-      unregisterSink?.()
-      unregisterSink = _router.registerSink({
-        // The router's sink currently has suppress/redirect semantics only;
-        // buffering requires the caller to also register a tap for side effects.
-        // We use suppress + a tap below.
+      const unregisterBufferSink = _router.registerSink({
         suppress: true,
       })
-      // Tap: every call gets appended to stderrBuffer + counted.
       const unregisterBufferTap = _router.registerTap((call) => {
         const str = call.args.map((a) => (typeof a === "string" ? a : String(a))).join(" ") + "\n"
         redirectedCount++
         stderrBuffer.push(str)
       })
-      const prevUnregister = unregisterSink
       unregisterSink = () => {
         unregisterBufferTap()
-        prevUnregister()
+        unregisterBufferSink()
       }
     } else {
-      // Count fd-redirected writes by registering a tap alongside the redirect
-      // sink. The tap fires BEFORE the sink runs writeSync, so count is in sync.
+      const unregisterPrimarySink = _router.registerSink(
+        stderrFd !== null ? { redirectFd: stderrFd } : { suppress: true },
+      )
       const unregisterCountTap = _router.registerTap(() => {
         redirectedCount++
       })
-      const prevUnregister = unregisterSink
       unregisterSink = () => {
         unregisterCountTap()
-        prevUnregister!()
+        unregisterPrimarySink()
       }
     }
 
-    log?.info?.("activated" + (stderrLog ? ` (stderr -> ${stderrLog})` : " (stderr suppressed)"))
+    log?.info?.(
+      "activated" +
+        (stderrFd !== null
+          ? ` (stderr -> ${stderrLog})`
+          : bufferStderr
+            ? " (stderr buffered)"
+            : " (stderr suppressed)"),
+    )
   }
 
   function deactivate(): void {

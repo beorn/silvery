@@ -3,10 +3,14 @@
  *
  * Run: bun vitest run tests/features/output.test.ts
  */
+import React from "react"
+import { EventEmitter } from "node:events"
 import { describe, expect, test, afterEach } from "vitest"
 import { effect } from "@silvery/signals"
+import { createConsoleRouter } from "../../packages/ag-term/src/runtime/devices/console-router"
 import { createOutput, type Output } from "@silvery/ag-term/runtime/devices/output"
 import { createTerm } from "@silvery/ag-term"
+import { render, Text } from "../../src/index.js"
 import { readFileSync, unlinkSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -395,5 +399,150 @@ describe("term.output", () => {
 
     output.dispose()
     process.stdout.write = setupWrite
+  })
+
+  test("bare output.activate() drops console.* instead of leaking to original console (#49350 row 10)", () => {
+    const origDebugLog = process.env.DEBUG_LOG
+    delete process.env.DEBUG_LOG
+    const leaked: unknown[][] = []
+    const fakeConsole = {
+      log: (...a: unknown[]) => leaked.push(["log", ...a]),
+      info: (...a: unknown[]) => leaked.push(["info", ...a]),
+      warn: (...a: unknown[]) => leaked.push(["warn", ...a]),
+      error: (...a: unknown[]) => leaked.push(["error", ...a]),
+      debug: (...a: unknown[]) => leaked.push(["debug", ...a]),
+    } as unknown as Console
+    const router = createConsoleRouter(fakeConsole)
+    const output = createOutput(undefined, router)
+    try {
+      output.activate()
+      fakeConsole.log("dropped-log")
+      fakeConsole.warn("dropped-warn")
+      expect(leaked).toEqual([])
+      expect(output.redirectedCount).toBe(2)
+    } finally {
+      output.dispose()
+      router.dispose()
+      if (origDebugLog !== undefined) process.env.DEBUG_LOG = origDebugLog
+    }
+  })
+
+  test("output.activate() buffers and replays console.* and stderr when stderrLog cannot be opened (#49350 row 10)", () => {
+    const origDebugLog = process.env.DEBUG_LOG
+    delete process.env.DEBUG_LOG
+    const leaked: unknown[][] = []
+    const replayed: string[] = []
+    const fakeConsole = {
+      log: (...a: unknown[]) => leaked.push(["log", ...a]),
+      info: (...a: unknown[]) => leaked.push(["info", ...a]),
+      warn: (...a: unknown[]) => leaked.push(["warn", ...a]),
+      error: (...a: unknown[]) => leaked.push(["error", ...a]),
+      debug: (...a: unknown[]) => leaked.push(["debug", ...a]),
+    } as unknown as Console
+    const setupStderr = process.stderr.write
+    process.stderr.write = ((chunk: unknown) => {
+      replayed.push(typeof chunk === "string" ? chunk : String(chunk))
+      return true
+    }) as typeof process.stderr.write
+    const router = createConsoleRouter(fakeConsole)
+    const output = createOutput({ stderrLog: "/nonexistent-silvery-dir-49350/missing.log" }, router)
+    try {
+      output.activate()
+      fakeConsole.log("fallback-console")
+      process.stderr.write("fallback-stderr\n")
+      expect(leaked).toEqual([])
+      expect(replayed).toEqual([])
+      output.deactivate()
+      expect(replayed).toContain("fallback-console\n")
+      expect(replayed).toContain("fallback-stderr\n")
+    } finally {
+      output.dispose()
+      router.dispose()
+      process.stderr.write = setupStderr
+      if (origDebugLog !== undefined) process.env.DEBUG_LOG = origDebugLog
+    }
+  })
+
+  test("render() in alternateScreen buffers console.* and replays after leaving alternate screen (#49350 row 10)", async () => {
+    const origDebugLog = process.env.DEBUG_LOG
+    delete process.env.DEBUG_LOG
+    const setupStdout = process.stdout.write
+    const setupStderr = process.stderr.write
+    const setupConsoleLog = console.log
+    const setupConsoleError = console.error
+    const origIsTTY = process.stdout.isTTY
+    const timeline: Array<{ stream: "stdout" | "stderr"; text: string }> = []
+    const leakedConsole: unknown[][] = []
+    console.log = (...args: unknown[]) => leakedConsole.push(["log", ...args])
+    console.error = (...args: unknown[]) => leakedConsole.push(["error", ...args])
+    process.stdout.write = ((chunk: unknown) => {
+      timeline.push({ stream: "stdout", text: typeof chunk === "string" ? chunk : String(chunk) })
+      return true
+    }) as typeof process.stdout.write
+    process.stderr.write = ((chunk: unknown) => {
+      timeline.push({ stream: "stderr", text: typeof chunk === "string" ? chunk : String(chunk) })
+      return true
+    }) as typeof process.stderr.write
+    Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true })
+
+    const mockStdin = new EventEmitter() as NodeJS.ReadStream
+    ;(mockStdin as { isTTY: boolean }).isTTY = false
+    mockStdin.destroy = (() => mockStdin) as typeof mockStdin.destroy
+    mockStdin.resume = (() => mockStdin) as typeof mockStdin.resume
+    mockStdin.pause = (() => mockStdin) as typeof mockStdin.pause
+
+    let instance: Awaited<ReturnType<typeof render>> | null = null
+    try {
+      instance = await render(
+        React.createElement(Text, null, "fullscreen"),
+        { stdout: process.stdout, stdin: mockStdin },
+        { alternateScreen: true },
+      )
+
+      console.log("first-49350-msg")
+      console.error("second-49350-msg")
+
+      const duringScreen = timeline.map((e) => e.text).join("")
+      expect(leakedConsole).toEqual([])
+      expect(duringScreen).not.toContain("first-49350-msg")
+      expect(duringScreen).not.toContain("second-49350-msg")
+
+      instance.unmount()
+      instance = null
+
+      const leaveIdx = timeline.findIndex(
+        (e) => e.stream === "stdout" && e.text.includes("\x1b[?1049l"),
+      )
+      const firstIdx = timeline.findIndex(
+        (e) => e.stream === "stderr" && e.text.includes("first-49350-msg"),
+      )
+      const secondIdx = timeline.findIndex(
+        (e) => e.stream === "stderr" && e.text.includes("second-49350-msg"),
+      )
+      const stdoutJoined = timeline
+        .filter((e) => e.stream === "stdout")
+        .map((e) => e.text)
+        .join("")
+
+      expect(stdoutJoined).toContain("\x1b[?2004l")
+      expect(stdoutJoined).toContain("\x1b[<u")
+      expect(leaveIdx).toBeGreaterThan(-1)
+      expect(firstIdx).toBeGreaterThan(leaveIdx)
+      expect(secondIdx).toBeGreaterThan(firstIdx)
+      expect(
+        timeline.filter((e) => e.text.includes("first-49350-msg")).length,
+      ).toBe(1)
+      expect(
+        timeline.filter((e) => e.text.includes("second-49350-msg")).length,
+      ).toBe(1)
+    } finally {
+      instance?.unmount()
+      console.log = setupConsoleLog
+      console.error = setupConsoleError
+      process.stdout.write = setupStdout
+      process.stderr.write = setupStderr
+      Object.defineProperty(process.stdout, "isTTY", { value: origIsTTY, configurable: true })
+      if (origDebugLog !== undefined) process.env.DEBUG_LOG = origDebugLog
+    }
   })
 })

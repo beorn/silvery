@@ -662,7 +662,7 @@ class SilveryInstance {
     if (this.alternateScreen && this.stdout === process.stdout) {
       this.output = options.termOutput ?? createOutput()
       this.ownsOutput = options.termOutput === undefined
-      this.output.activate()
+      this.output.activate({ bufferStderr: !process.env.DEBUG_LOG })
     }
 
     // Set up container
@@ -789,40 +789,35 @@ class SilveryInstance {
     this.resizeCleanup?.()
     this.signalCleanup?.()
 
-    // Dispose output owner BEFORE terminal protocol cleanup — restores original
-    // stdout/stderr write methods so the cleanup sequences go through unimpeded.
+    const protocolOut = {
+      write: (data: string) => {
+        this.writeTerminalProtocol(data)
+        return true
+      },
+    } as unknown as NodeJS.WriteStream
+
+    if (this.stdout.isTTY) {
+      if (this.mouseEnabled) this.disableMouseTracking()
+      disableBracketedPaste(protocolOut)
+      this.writeTerminalProtocol(disableKittyKeyboard())
+    }
+
+    if (this.stdout.isTTY) {
+      resetWindowTitle(protocolOut)
+    }
+
+    if (this.alternateScreen) {
+      this.writeTerminalProtocol(leaveAlternateScreen())
+    } else if (this.mode === "inline") {
+      this.writeTerminalProtocol(`${ANSI.SYNC_END}${ANSI.CURSOR_SHOW}\n`)
+    } else {
+      this.writeTerminalProtocol(ANSI.SYNC_END)
+    }
+
     if (this.output) {
       if (this.ownsOutput) this.output.dispose()
       else this.output.deactivate()
       this.output = null
-    }
-
-    // Disable Kitty keyboard protocol, SGR mouse tracking, and bracketed
-    // paste before leaving. Order matches create-app.tsx cleanup: disable
-    // the protocols the terminal might still emit bytes for BEFORE we drop
-    // raw mode (subscribeToInput cleanup), so any queued release / mouse
-    // bytes are routed to /dev/null rather than the shell prompt.
-    if (this.stdout.isTTY) {
-      if (this.mouseEnabled) this.disableMouseTracking()
-      disableBracketedPaste(this.stdout)
-      this.stdout.write(disableKittyKeyboard())
-    }
-
-    // Reset window title so the terminal reverts to its default
-    if (this.stdout.isTTY) {
-      resetWindowTitle(this.stdout)
-    }
-
-    // Leave alternate screen if we entered it (leaveAlternateScreen includes
-    // SYNC_END as a safety belt). For inline mode, show cursor and move to
-    // next line. Otherwise emit SYNC_END as a safety belt.
-    if (this.alternateScreen) {
-      this.stdout.write(leaveAlternateScreen())
-    } else if (this.mode === "inline") {
-      // Show cursor and move to line after content
-      this.stdout.write(`${ANSI.SYNC_END}${ANSI.CURSOR_SHOW}\n`)
-    } else {
-      this.stdout.write(ANSI.SYNC_END)
     }
 
     // Destroy the stdin stream to stop its internal I/O watcher from pulling
