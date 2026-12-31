@@ -365,6 +365,7 @@ export function createModes(opts: CreateModesOptions): Modes {
   })
 
   let kittySeeded = false
+  let kittyPushed = false
   const stopKittyEffect = effect(() => {
     const flags = kittyKeyboard()
     if (!kittySeeded) {
@@ -374,13 +375,16 @@ export function createModes(opts: CreateModesOptions): Modes {
     if (disposed && !disposing) return
     if (flags !== false) touchedKittyKeyboard = true
     try {
-      write(flags === false ? disableKittyKeyboard() : enableKittyKeyboard(flags))
+      const popPrevious = kittyPushed ? disableKittyKeyboard() : ""
+      kittyPushed = flags !== false
+      write(popPrevious + (flags === false ? "" : enableKittyKeyboard(flags)))
     } catch {
       // Terminal may already be gone
     }
   })
 
   let mouseSeeded = false
+  let mouseEnabled = false
   const stopMouseEffect = effect(() => {
     const on = mouse()
     if (!mouseSeeded) {
@@ -390,7 +394,9 @@ export function createModes(opts: CreateModesOptions): Modes {
     if (disposed && !disposing) return
     if (on) touchedMouse = true
     try {
-      write(on ? enableMouse({ pixels: on === "pixel" }) : disableMouse())
+      const resetPrevious = mouseEnabled ? disableMouse() : ""
+      mouseEnabled = on !== false
+      write(resetPrevious + (on ? enableMouse({ pixels: on === "pixel" }) : ""))
     } catch {
       // Terminal may already be gone
     }

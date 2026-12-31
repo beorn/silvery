@@ -14,6 +14,45 @@ import { Box, Text } from "@silvery/ag-react"
 import { Box as InkBox, Text as InkText, render } from "../../packages/ink/src/ink"
 import createStdout from "../compat/ink/helpers/create-stdout"
 
+describe("one prop for another on rerender", () => {
+  test.each<[string, React.ReactElement, React.ReactElement]>([
+    ["an id for a color", <Text testID="x">hi</Text>, <Text color="red">hi</Text>],
+    [
+      "an id for a width",
+      <Box testID="x" borderStyle="single" alignSelf="flex-start">
+        <Text>hi</Text>
+      </Box>,
+      <Box width={12} borderStyle="single" alignSelf="flex-start">
+        <Text>hi</Text>
+      </Box>,
+    ],
+    [
+      "one fitWidth for another",
+      <Box fitWidth={[18]} borderStyle="single" alignSelf="flex-start">
+        <Text>hi</Text>
+      </Box>,
+      <Box fitWidth={[8]} borderStyle="single" alignSelf="flex-start">
+        <Text>hi</Text>
+      </Box>,
+    ],
+    [
+      "truncating for wrapping",
+      <Box width={5} flexDirection="column">
+        <Text wrap="truncate">hello world</Text>
+        <Text>end</Text>
+      </Box>,
+      <Box width={5} flexDirection="column">
+        <Text wrap="wrap">hello world</Text>
+        <Text>end</Text>
+      </Box>,
+    ],
+  ])("%s looks like a fresh render", (_name, from, to) => {
+    const app = createRenderer({ cols: 20, rows: 5 })(from)
+    app.rerender(to)
+    expect(app.ansi).toBe(createRenderer({ cols: 20, rows: 5 })(to).ansi)
+  })
+})
+
 describe("prop removal on rerender", () => {
   test("marginLeft is removed", () => {
     const r = createRenderer({ cols: 20, rows: 5 })

@@ -116,6 +116,8 @@ export function createNode(
     // Cache for measure results - avoid recalculating if text and constraints unchanged
     // Cache multiple (width, widthMode) -> result entries since layout calls measure with different widths
     let cachedText: string | null = null
+    let cachedWrap: TextProps["wrap"]
+    let cachedTransform: TextProps["internal_transform"]
     const measureCache = new Map<string, { width: number; height: number }>()
 
     layoutNode.setMeasureFunc((width, widthMode, height, heightMode) => {
@@ -142,10 +144,13 @@ export function createNode(
       } else {
         measureStats.textCollects++
         const newText = collectNodeTextContent(node)
-        // Only clear measurement cache if text actually changed
-        if (newText !== cachedText) {
+        const { wrap: newWrap, internal_transform: newTransform } = node.props as TextProps
+        // Only clear measurement cache if something the size depends on actually changed
+        if (newText !== cachedText || newWrap !== cachedWrap || newTransform !== cachedTransform) {
           measureCache.clear()
         }
+        cachedWrap = newWrap
+        cachedTransform = newTransform
         text = newText
         cachedText = text
         // Clear CONTENT_BIT so subsequent measure calls in same layout pass use cache.

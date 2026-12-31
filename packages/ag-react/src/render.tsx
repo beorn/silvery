@@ -796,6 +796,8 @@ class SilveryInstance {
       },
     } as unknown as NodeJS.WriteStream
 
+    // Protocols go off before raw mode does (unmountFiberRoot below), so late mouse and key-release bytes
+    // don't land at the shell prompt.
     if (this.stdout.isTTY) {
       if (this.mouseEnabled) this.disableMouseTracking()
       disableBracketedPaste(protocolOut)
@@ -806,6 +808,7 @@ class SilveryInstance {
       resetWindowTitle(protocolOut)
     }
 
+    // leaveAlternateScreen includes SYNC_END. The output owner is released last: all of this goes through it.
     if (this.alternateScreen) {
       this.writeTerminalProtocol(leaveAlternateScreen())
     } else if (this.mode === "inline") {

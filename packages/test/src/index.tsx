@@ -192,18 +192,23 @@ import { micros, type OutputEvent } from "@termless/core/io"
 // └──────────────────────────────────────────────────────────────────────────────┘
 
 function missingOptionalPeer(error: unknown, name: string): boolean {
-  if (
-    error === null ||
-    typeof error !== "object" ||
-    !("code" in error) ||
-    error.code !== "ERR_MODULE_NOT_FOUND"
-  ) {
-    return false
-  }
+  if (error === null || typeof error !== "object") return false
   const message = error instanceof Error ? error.message : String(error)
+  if ("pnpCode" in error) return message.includes(`tried to access ${name}`)
+  if (!("code" in error) || error.code !== "ERR_MODULE_NOT_FOUND") return false
   return (
     message.includes(`Cannot find package '${name}'`) ||
     message.includes(`Cannot find module '${name}'`)
+  )
+}
+
+const notInstalled = new Set<string>()
+
+function requireInstalled(...names: string[]): void {
+  const name = names.find((candidate) => notInstalled.has(candidate))
+  if (name === undefined) return
+  throw new Error(
+    `[silvery/test] ${name} isn't installed. Run: npm install -D "${name}@>=0.12.0 <1.0.0"`,
   )
 }
 
@@ -212,6 +217,7 @@ try {
   nativeBackend = (await import("@termless/ghostty-native")).createGhosttyNativeBackend
 } catch (error) {
   if (!missingOptionalPeer(error, "@termless/ghostty-native")) throw error
+  notInstalled.add("@termless/ghostty-native")
 }
 
 // Preload the available @termless emulator backends into ag-term's loader cache: it is the
@@ -224,12 +230,11 @@ try {
 try {
   await preloadStrictTerminalBackends({ ghostty: true, initGhosttyWasm: false })
 } catch (error) {
-  if (
-    !missingOptionalPeer(error, "@termless/xtermjs") &&
-    !missingOptionalPeer(error, "@termless/ghostty")
-  ) {
-    throw error
-  }
+  const name = ["@termless/xtermjs", "@termless/ghostty"].find((candidate) =>
+    missingOptionalPeer(error, candidate),
+  )
+  if (name === undefined) throw error
+  notInstalled.add(name)
 }
 
 /**
@@ -908,15 +913,13 @@ export function createTermless(
 
   let backend: import("@silvery/ag-term").TermEmulatorBackend
   if (choice === "ghostty") {
+    requireInstalled("@termless/xtermjs", "@termless/ghostty")
     backend = createTermlessBackend("ghostty")
   } else if (choice === "ghostty-native") {
-    if (nativeBackend === undefined) {
-      throw new Error(
-        '[silvery/test] createTermless("ghostty-native") requires the optional @termless/ghostty-native peer',
-      )
-    }
-    backend = nativeBackend()
+    requireInstalled("@termless/ghostty-native")
+    backend = nativeBackend!()
   } else if (choice === "xterm") {
+    requireInstalled("@termless/xtermjs")
     backend = createTermlessBackend("xterm")
   } else {
     throw new Error(

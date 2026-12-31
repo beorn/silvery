@@ -56,6 +56,10 @@ export const LAYOUT_PROPS = new Set([
   "overflow",
   "overflowX",
   "overflowY",
+  "containerType",
+  "containSize",
+  "containerQueries",
+  "fitWidth",
   // Viewport leaf dimensions (silvery-viewport host element — see bead
   // @km/silvery/15513). cols/rows pin the layout node's width/height; their
   // changes must mark the layout node dirty so the parent re-flows.
@@ -197,29 +201,25 @@ export function classifyPropChanges(
     }
   }
 
-  // Check for keys added in newProps (present in newProps but absent in oldProps).
-  // If key counts are the same and we found changes above, all keys that exist in
-  // newProps also exist in oldProps (no new keys were added). Skip this loop.
-  if (!sameKeyCount) {
-    for (const key of keysB) {
-      if (!(key in oldProps)) {
-        anyChanged = true
-        if (LAYOUT_PROPS.has(key)) layoutChanged = true
-        if (contentChanged !== "text") {
-          if (key === "children") {
-            const newIsPrimitive =
-              typeof newProps[key] === "string" || typeof newProps[key] === "number"
-            if (newIsPrimitive) {
-              contentChanged = "text"
-            }
-          } else if (TEXT_CONTENT_PROPS.has(key)) {
+  // Keys added in newProps. Equal counts say nothing: one prop can go while another comes.
+  for (const key of keysB) {
+    if (!(key in oldProps)) {
+      anyChanged = true
+      if (LAYOUT_PROPS.has(key)) layoutChanged = true
+      if (contentChanged !== "text") {
+        if (key === "children") {
+          const newIsPrimitive =
+            typeof newProps[key] === "string" || typeof newProps[key] === "number"
+          if (newIsPrimitive) {
             contentChanged = "text"
-          } else if (contentChanged !== "style" && STYLE_PROPS.has(key)) {
-            contentChanged = "style"
           }
+        } else if (TEXT_CONTENT_PROPS.has(key)) {
+          contentChanged = "text"
+        } else if (contentChanged !== "style" && STYLE_PROPS.has(key)) {
+          contentChanged = "style"
         }
-        if (layoutChanged && contentChanged === "text") break
       }
+      if (layoutChanged && contentChanged === "text") break
     }
   }
 

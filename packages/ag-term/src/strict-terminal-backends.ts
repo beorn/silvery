@@ -31,7 +31,7 @@
  * sync GET that throws LOUD on a cache miss (no silent fallback — a missing
  * backend must be diagnosable, not swallowed). Preload is awaited at the two
  * async boundaries that precede any strict frame:
- *   - `@silvery/test`'s top-level await when the optional peers are installed
+ *   - `@silvery/test`'s top-level await when the packages are installed
  *     (test path; fresh consumers without them can still import the barrel).
  *   - the live `run()` setup (the SILVERY_STRICT_TERMINAL / cursor debugging path).
  *

@@ -156,16 +156,15 @@ describe("createModes — kittyKeyboard", () => {
     expect(writes.length).toBe(count)
   })
 
-  it("emits fresh enable sequence when flags change from one bitfield to another", () => {
+  it("replaces its flags on the terminal's stack when they change", () => {
     const { stdin } = createMockStdin()
     const { write, writes } = createRecordingWrite()
     const modes = createModes({ write, stdin })
 
     modes.kittyKeyboard(1)
     modes.kittyKeyboard(3)
-    // Two distinct enable writes — values changed.
-    const enables = writes.filter((w) => /\[>\d+u/.test(w))
-    expect(enables).toEqual(["\x1b[>1u", "\x1b[>3u"])
+    modes.kittyKeyboard(false)
+    expect(writes).toEqual(["\x1b[>1u", "\x1b[<u\x1b[>3u", "\x1b[<u"])
   })
 })
 
@@ -185,7 +184,7 @@ describe("createModes — mouse", () => {
     expect(modes.mouse()).toBe(false)
   })
 
-  it("emits SGR-Pixels enable when mouse mode is pixel", () => {
+  it("turns pixel positions on, and off again for the plain mouse", () => {
     const { stdin } = createMockStdin()
     const { write, writes } = createRecordingWrite()
     const modes = createModes({ write, stdin })
@@ -193,6 +192,9 @@ describe("createModes — mouse", () => {
     modes.mouse("pixel")
     expect(writes.at(-1)).toBe("\x1b[?1003h\x1b[?1006h\x1b[?1016h")
     expect(modes.mouse()).toBe("pixel")
+
+    modes.mouse(true)
+    expect(writes.at(-1)).toBe("\x1b[?1016l\x1b[?1006l\x1b[?1003l\x1b[?1003h\x1b[?1006h")
   })
 })
 
