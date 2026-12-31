@@ -211,6 +211,14 @@ function normalizeModifier(mod: string): string {
   return MODIFIER_ALIASES[mod.toLowerCase()] ?? mod
 }
 
+/** Split a Playwright-style key combo into modifier parts and main key, preserving '+' and '++'. */
+function splitKeyCombo(key: string): { mainKey: string; parts: string[] } {
+  if (key === "+") return { mainKey: "+", parts: [] }
+  if (key.endsWith("++")) return { mainKey: "+", parts: key.slice(0, -2).split("+") }
+  const parts = key.split("+")
+  return { mainKey: parts.pop()!, parts }
+}
+
 /**
  * Convert Playwright-style key string to ANSI sequence.
  *
@@ -228,13 +236,6 @@ function normalizeModifier(mod: string): string {
  * keyToAnsi('j')           // 'j'
  * ```
  */
-function splitKeyCombo(key: string): { mainKey: string; parts: string[] } {
-  if (key === "+") return { mainKey: "+", parts: [] }
-  if (key.endsWith("++")) return { mainKey: "+", parts: key.slice(0, -2).split("+") }
-  const parts = key.split("+")
-  return { mainKey: parts.pop()!, parts }
-}
-
 export function keyToAnsi(key: string): string {
   const { mainKey, parts } = splitKeyCombo(key)
   // Normalize modifier aliases: ctrl->Control, shift->Shift, alt->Alt, meta->Meta
