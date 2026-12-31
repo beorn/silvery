@@ -135,6 +135,26 @@ describe("TextInput editing preserves cursor position", () => {
     expect(app.text).toContain("val:helloxworld")
   })
 
+  test("Delete key deletes forward at cursor and leaves cursor position unchanged", async () => {
+    const render = createRenderer({ cols: 40, rows: 5 })
+    const app = render(<ControlledInput initial="hello world" />)
+
+    // At end of line, forward Delete must be a no-op (not delete 'd' backward)
+    await app.press("Delete")
+    expect(app.text).toContain("val:hello world")
+
+    // Move cursor to position 5 (after "hello", on the space)
+    await app.press("ctrl+a")
+    for (let i = 0; i < 5; i++) await app.press("ctrl+f")
+
+    // Forward Delete (\x1b[3~) deletes the space at cursor, keeping cursor at 5
+    await app.press("Delete")
+    expect(app.text).toContain("val:helloworld")
+
+    await app.press("x")
+    expect(app.text).toContain("val:helloxworld")
+  })
+
   test("Ctrl+W (kill word backward) keeps cursor at deletion point", async () => {
     const render = createRenderer({ cols: 40, rows: 5 })
     const app = render(<ControlledInput initial="hello world" />)

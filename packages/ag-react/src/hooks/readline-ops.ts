@@ -216,8 +216,8 @@ export function handleReadlineKey(
     return { value, cursor, yankState: null }
   }
 
-  // Backspace / Delete key
-  if (key.backspace || key.delete) {
+  // Backspace key: delete char before cursor
+  if (key.backspace) {
     if (cursor > 0) {
       return {
         value: value.slice(0, cursor - 1) + value.slice(cursor),
@@ -228,8 +228,8 @@ export function handleReadlineKey(
     return { value, cursor, yankState: null }
   }
 
-  // Ctrl+D: delete at cursor
-  if (key.ctrl && input === "d") {
+  // Delete key / Ctrl+D: delete char at cursor
+  if (key.delete || (key.ctrl && input === "d")) {
     if (cursor < value.length) {
       return { value: value.slice(0, cursor) + value.slice(cursor + 1), cursor, yankState: null }
     }
