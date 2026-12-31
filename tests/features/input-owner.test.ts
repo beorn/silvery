@@ -371,6 +371,84 @@ describe("InputOwner", () => {
     expect(pastes.join("")).toBe(pieces.join(""))
   })
 
+  it("buffers bracketed paste when PASTE_START itself is split across stdin chunks", () => {
+    const { stdin, stdout, send } = createMockIO()
+    using owner = createInputOwner(stdin, stdout, { enableBracketedPaste: false })
+
+    const keys: string[] = []
+    const pastes: string[] = []
+    owner.onKey((e) => keys.push(e.input))
+    owner.onPaste((e) => pastes.push(e.text))
+
+    send("\x1b[200")
+    send("~hello\x1b[201~")
+
+    expect(keys).toEqual([])
+    expect(pastes).toEqual(["hello"])
+  })
+
+  it("flushes Escape before a split paste so slow continuation stays a paste (#49350 row 5)", async () => {
+    const { stdin, stdout, send } = createMockIO()
+    using owner = createInputOwner(stdin, stdout, { enableBracketedPaste: false })
+
+    const events: string[] = []
+    owner.onKey((e) => events.push(e.key.escape ? "key:ESC" : `key:${e.input}:${e.sequence}`))
+    owner.onPaste((e) => events.push(`paste:${e.text}`))
+
+    send("\x1b\x1b[200~hello")
+    await new Promise<void>((r) => setTimeout(r, 45))
+    send(" world\x1b[201~")
+    await new Promise<void>((r) => setTimeout(r, 40))
+
+    expect(events).toEqual(["key:ESC", "paste:hello world"])
+  })
+
+  it("flushes Escape before a split paste so fast continuation does not splice ESC (#49350 row 5)", async () => {
+    const { stdin, stdout, send } = createMockIO()
+    using owner = createInputOwner(stdin, stdout, { enableBracketedPaste: false })
+
+    const events: string[] = []
+    owner.onKey((e) => events.push(e.key.escape ? "key:ESC" : `key:${e.input}:${e.sequence}`))
+    owner.onPaste((e) => events.push(`paste:${e.text}`))
+
+    send("\x1b\x1b[200~hello")
+    await new Promise<void>((r) => setTimeout(r, 5))
+    send(" world\x1b[201~")
+    await new Promise<void>((r) => setTimeout(r, 40))
+
+    expect(events).toEqual(["key:ESC", "paste:hello world"])
+  })
+
+  it("flushes incomplete CSI before a split paste so continuation after 150 ms stays a paste (#49350 row 5)", async () => {
+    const { stdin, stdout, send } = createMockIO()
+    using owner = createInputOwner(stdin, stdout, { enableBracketedPaste: false })
+
+    const events: string[] = []
+    owner.onKey((e) => events.push(e.key.escape ? "key:ESC" : `key:${e.input}`))
+    owner.onPaste((e) => events.push(`paste:${e.text}`))
+
+    send("\x1b[1\x1b[200~hello")
+    await new Promise<void>((r) => setTimeout(r, 180))
+    send(" world\x1b[201~")
+    await new Promise<void>((r) => setTimeout(r, 40))
+
+    expect(events).toEqual(["key:ESC", "key:[", "key:1", "paste:hello world"])
+  })
+
+  it("dispatches Escape before a complete paste even when a key follows in the same chunk (#49350 row 5)", async () => {
+    const { stdin, stdout, send } = createMockIO()
+    using owner = createInputOwner(stdin, stdout, { enableBracketedPaste: false })
+
+    const events: string[] = []
+    owner.onKey((e) => events.push(e.key.escape ? "key:ESC" : `key:${e.input}`))
+    owner.onPaste((e) => events.push(`paste:${e.text}`))
+
+    send("\x1b\x1b[200~hello\x1b[201~a")
+    await new Promise<void>((r) => setTimeout(r, 40))
+
+    expect(events).toEqual(["key:ESC", "paste:hello", "key:a"])
+  })
+
   it("preserves trailing input after complete paste protocols in one stdin chunk", () => {
     const cases = [
       { chunk: "\x1b[200~bracketed\x1b[201~\r", text: "bracketed" },

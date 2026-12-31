@@ -788,6 +788,26 @@ export function createInputOwner(
     return ""
   }
 
+  function flushPendingSequence(receivedAt?: number, inputBatchId?: number): void {
+    const current = incompleteSequence
+    if (current === null) return
+    incompleteSequence = null
+    replyStartedAt = null
+    if (current === "\x1b") dispatchSequence("\x1b", receivedAt, inputBatchId)
+    else if (current.startsWith("\x1b]")) flushIncompleteOsc(current, receivedAt, inputBatchId)
+    else flushIncompleteCsi(current, receivedAt, inputBatchId)
+    if (!hasIncompleteEnvelope()) {
+      clearIncompleteTimer()
+      incompleteEnvelopeStartedAt = null
+    }
+  }
+
+  function dispatchBeforeEnvelope(prefix: string, receivedAt?: number, inputBatchId?: number): void {
+    if (prefix.length === 0) return
+    dispatchRawChunk(prefix, receivedAt, inputBatchId)
+    flushPendingSequence(receivedAt, inputBatchId)
+  }
+
   function flushIncompleteNotification(): void {
     const raw = incompleteNotification
     incompleteNotification = null
@@ -1082,7 +1102,7 @@ export function createInputOwner(
         if (isProtocolError(err)) {
           const startIdx = remaining.indexOf(PASTE_START)
           if (startIdx > 0) {
-            dispatchRawChunk(remaining.slice(0, startIdx), receivedAt, inputBatchId)
+            dispatchBeforeEnvelope(remaining.slice(0, startIdx), receivedAt, inputBatchId)
           }
           log?.debug?.(
             `bracketed paste parser buffered incomplete input: ${err.reason} (parser=${err.parser}, len=${err.inputLength})`,
@@ -1118,7 +1138,11 @@ export function createInputOwner(
         (!clipboardEnvelope || notificationEnvelope.start <= clipboardEnvelope.start)
 
       if (notificationIsFirst) {
-        dispatchRawChunk(remaining.slice(0, notificationEnvelope.start), receivedAt, inputBatchId)
+        dispatchBeforeEnvelope(
+          remaining.slice(0, notificationEnvelope.start),
+          receivedAt,
+          inputBatchId,
+        )
         if (notificationEnvelope.status === "incomplete") {
           incompleteNotification = remaining.slice(notificationEnvelope.start)
           if (utf8Bytes(incompleteNotification) > INCOMPLETE_NOTIFICATION_MAX_BYTES) {
@@ -1136,14 +1160,18 @@ export function createInputOwner(
       }
 
       if (pasteEnvelope && (!clipboardEnvelope || pasteEnvelope.start <= clipboardEnvelope.start)) {
-        dispatchRawChunk(remaining.slice(0, pasteEnvelope.start), receivedAt, inputBatchId)
+        dispatchBeforeEnvelope(remaining.slice(0, pasteEnvelope.start), receivedAt, inputBatchId)
         fire(pasteHandlers, { text: pasteEnvelope.result.content })
         remaining = remaining.slice(pasteEnvelope.end)
         continue
       }
 
       if (clipboardEnvelope) {
-        dispatchRawChunk(remaining.slice(0, clipboardEnvelope.start), receivedAt, inputBatchId)
+        dispatchBeforeEnvelope(
+          remaining.slice(0, clipboardEnvelope.start),
+          receivedAt,
+          inputBatchId,
+        )
         fire(pasteHandlers, { text: clipboardEnvelope.text })
         remaining = remaining.slice(clipboardEnvelope.end)
         continue
