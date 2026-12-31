@@ -19,7 +19,7 @@ await render(<App />, term)
 Flexily is a pure JavaScript layout engine with a Yoga-compatible API. It's the recommended choice because:
 
 - **No WASM** - Works everywhere, no binary dependencies
-- **Smaller bundle** — ~19 KB gzipped vs ~53 KB for Yoga
+- **Smaller bundle** — 29 KB gzipped vs 52 KB for Yoga
 - **Synchronous initialization** - No async dance needed
 - **Better for testing** - Deterministic, no platform-specific WASM behavior
 
@@ -135,7 +135,7 @@ if (!isLayoutEngineInitialized()) {
 | ------------------- | ------------------------ | --------------------- |
 | Initialization      | Async (WASM loading)     | Sync                  |
 | Performance         | Faster for large trees   | Good for small-medium |
-| Bundle size (gzip)  | ~53 KB                   | ~19 KB                |
+| Bundle size (gzip)  | 52 KB                   | 29 KB                |
 | Environment support | Needs WASM runtime       | Works everywhere      |
 | Spec compliance     | Reference implementation | Yoga-compatible       |
 
